@@ -1,0 +1,115 @@
+class_name Location
+extends Node3D
+## 야외 장소(농장·마을)의 공통 부분.
+##   - 땅 셰이더에 흙길·돌 포장 광장 모양을 넘긴다.
+##   - 둘레에 보이지 않는 벽을 세워 맵 밖으로 나가지 못하게 한다.
+##   - 장소에 맞는 음악과 날씨에 맞는 배경 소리를 튼다.
+##   - 마지막에 World.enter() 로 들어왔다고 알린다(출발점에 서기, 새 하루 시작).
+## 이어받는 씬은 _build() 를 채운다.
+
+@export var location_id: StringName = &"farm"
+@export var music := "mus_spring_day_a"
+@export var ambience := "amb_farm_day"
+## 걸어 다닐 수 있는 범위 (x, z, 너비, 깊이).
+@export var bounds := Rect2(-20, -15, 46, 42)
+## 흙길 선분 (ax, az, bx, bz). 최대 12개.
+@export var paths: Array[Vector4] = []
+## 돌 포장 원 (x, z, 반지름, 0). 최대 4개.
+@export var plazas: Array[Vector4] = []
+
+
+func _ready() -> void:
+	_build()
+	_apply_ground()
+	_make_bounds()
+	World.weather_changed.connect(func(_w: StringName) -> void: _play_audio())
+	_play_audio()
+	World.enter(self, location_id)
+
+
+## 이어받는 씬이 월드를 만든다.
+func _build() -> void:
+	pass
+
+
+func _apply_ground() -> void:
+	var mesh := get_node_or_null("Ground/Mesh") as MeshInstance3D
+	if mesh == null:
+		return
+	var mat := mesh.mesh.surface_get_material(0) as ShaderMaterial
+	if mat == null:
+		return
+	var segs := PackedVector4Array()
+	segs.resize(12)
+	for i in mini(paths.size(), 12):
+		segs[i] = paths[i]
+	var circles := PackedVector4Array()
+	circles.resize(4)
+	for i in mini(plazas.size(), 4):
+		circles[i] = plazas[i]
+	mat.set_shader_parameter("path_segs", segs)
+	mat.set_shader_parameter("path_count", mini(paths.size(), 12))
+	mat.set_shader_parameter("plazas", circles)
+	mat.set_shader_parameter("plaza_count", mini(plazas.size(), 4))
+
+
+func _make_bounds() -> void:
+	var r := bounds
+	var walls := [
+		[Vector3(r.get_center().x, 1.0, r.position.y), Vector3(r.size.x + 2.0, 2.0, 1.0)],
+		[Vector3(r.get_center().x, 1.0, r.end.y), Vector3(r.size.x + 2.0, 2.0, 1.0)],
+		[Vector3(r.position.x, 1.0, r.get_center().y), Vector3(1.0, 2.0, r.size.y + 2.0)],
+		[Vector3(r.end.x, 1.0, r.get_center().y), Vector3(1.0, 2.0, r.size.y + 2.0)],
+	]
+	for w: Array in walls:
+		var body := StaticBody3D.new()
+		body.name = "Bound"
+		body.position = w[0]
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = w[1]
+		shape.shape = box
+		body.add_child(shape)
+		add_child(body)
+
+
+func _play_audio() -> void:
+	AudioDirector.play_music(music)
+	AudioDirector.play_ambience("amb_rain" if World.is_raining() else ambience)
+
+
+## 바람에 흔들리는 나무 한 그루(충돌 기둥 포함)를 parent 아래 세운다.
+func spawn_tree(parent: Node, scene: PackedScene, pos: Vector3, rng: RandomNumberGenerator) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	var shape := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.45
+	cyl.height = 2.0
+	shape.shape = cyl
+	shape.position.y = 1.0
+	body.add_child(shape)
+	var tree := scene.instantiate() as Node3D
+	tree.rotation.y = rng.randf() * TAU
+	tree.scale = Vector3.ONE * rng.randf_range(0.85, 1.15)
+	WindMaterial.apply(tree, 0.08, 4.2, 0.9)
+	body.add_child(tree)
+	parent.add_child(body)
+
+
+## 모델 하나를 상자 충돌과 함께 세운다. yaw 는 도(degree).
+func spawn_prop(parent: Node, scene: PackedScene, pos: Vector3, yaw: float, box: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.position = pos
+	body.rotation_degrees.y = yaw
+	if box != Vector3.ZERO:
+		var shape := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = box
+		shape.shape = b
+		shape.position.y = box.y * 0.5
+		body.add_child(shape)
+	if scene:
+		body.add_child(scene.instantiate())
+	parent.add_child(body)
+	return body

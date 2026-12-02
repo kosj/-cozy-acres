@@ -1,0 +1,242 @@
+extends Node
+## 장소(농장·마을) 사이 이동, 하루가 끝나는 순서, 날씨를 맡는다.
+##
+## 장소 씬은 _ready 에서 World.enter(self, id) 를 부른다. 그러면
+##   - 이동해 온 경우 지정한 출발점(Spawns/<이름>)에 플레이어를 세우고
+##   - 새 하루가 시작돼야 하면 GameClock.start_day() 를 부른다.
+## 장소를 떠날 때 그 씬의 저장 대상(밭, 출하 상자 등)은 SaveGame.stash 로 맡겨 두었다가
+## 다시 들어오면 각 노드가 SaveGame.claim 으로 되찾는다. 그래서 마을에 다녀와도 밭이 그대로다.
+##
+## 하루가 끝나면(잠자기·26시 쓰러짐) 어디에 있든 농장으로 돌아와
+## 출하 정산 → 밤사이 작물 성장(비 오는 날은 자동 물주기, 계절이 바뀌면 시듦) → 기력 회복 → 정산 화면 → 저장 → 아침 순서로 진행한다.
+## 저장 대상.
+
+signal location_changed(id: StringName)
+signal weather_changed(weather: StringName)
+
+const LOCATIONS := {
+	&"farm": "res://scenes/farm.tscn",
+	&"town": "res://scenes/town.tscn",
+}
+const SUNNY := &"sunny"
+const RAIN := &"rain"
+const FADE_SECONDS := 0.35
+const WEEKDAYS := ["월", "화", "수", "목", "금", "토", "일"]
+
+var save_key := "world"
+## 지금 있는 장소 id.
+var location: StringName = &""
+var weather: StringName = SUNNY
+var tomorrow: StringName = SUNNY
+## 테스트용: 하루 정산 화면을 기다리지 않는다.
+var auto_continue := false
+## 테스트용: 비우지 않으면 날씨를 이 값으로 고정한다.
+var forced_weather: StringName = &""
+
+var _current: Node
+var _pending_spawn: StringName = &""
+var _needs_day_start := true
+var _busy := false
+var _rng := RandomNumberGenerator.new()
+var _fade: ColorRect
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group(&"saveable")
+	_rng.randomize()
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.05, 0.04, 0.07, 0.0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_fade)
+	EventBus.day_ended.connect(_on_day_ended)
+
+
+# ---------------------------------------------------------------- 게임 시작
+
+## 첫 화면에서 부른다. 저장이 있으면 불러오고 농장 아침에서 시작한다.
+func begin_game() -> void:
+	if SaveGame.has_save():
+		SaveGame.load_slot()
+	else:
+		weather = _roll_weather(1)
+		tomorrow = _roll_weather(2)
+	_needs_day_start = true
+	_pending_spawn = &"wake"
+	var next: Node = (load(LOCATIONS[&"farm"]) as PackedScene).instantiate()
+	var old := get_tree().current_scene
+	get_tree().root.add_child(next)
+	get_tree().current_scene = next
+	if old:
+		old.queue_free()
+
+
+## 장소 씬이 _ready 끝에서 부른다.
+func enter(scene: Node, id: StringName) -> void:
+	_current = scene
+	location = id
+	if _pending_spawn != &"":
+		_place_player(_pending_spawn)
+		_pending_spawn = &""
+	location_changed.emit(id)
+	if _needs_day_start:
+		_needs_day_start = false
+		GameClock.start_day()
+
+
+func current_scene() -> Node:
+	return _current
+
+
+func is_busy() -> bool:
+	return _busy
+
+
+func is_raining() -> bool:
+	return weather == RAIN
+
+
+func weekday() -> String:
+	return WEEKDAYS[(GameClock.day - 1) % 7]
+
+
+func weather_name(w: StringName = &"") -> String:
+	if w == &"":
+		w = weather
+	return "비" if w == RAIN else "맑음"
+
+
+# ---------------------------------------------------------------- 장소 이동
+
+## 출입구(LocationExit)가 부른다. 화면을 어둡게 하고 장소를 바꾼 뒤 다시 밝힌다.
+func travel(to: StringName, spawn: StringName) -> void:
+	if _busy or not LOCATIONS.has(to) or not GameClock.running:
+		return
+	_busy = true
+	get_tree().paused = true
+	EventBus.prompt_changed.emit("")
+	await _fade_to(1.0)
+	_swap(to, spawn)
+	await get_tree().process_frame
+	get_tree().paused = false
+	await _fade_to(0.0)
+	_busy = false
+
+
+func _swap(to: StringName, spawn: StringName) -> void:
+	var parent: Node = get_tree().root
+	var was_current := true
+	if is_instance_valid(_current):
+		parent = _current.get_parent()
+		was_current = _current == get_tree().current_scene
+		SaveGame.stash(_current)
+		parent.remove_child(_current)
+		_current.queue_free()
+	_current = null
+	_pending_spawn = spawn
+	var next: Node = (load(LOCATIONS[to]) as PackedScene).instantiate()
+	parent.add_child(next)
+	if was_current:
+		get_tree().current_scene = next
+
+
+func _place_player(spawn: StringName) -> void:
+	if not is_instance_valid(_current):
+		return
+	var marker := _current.get_node_or_null("Spawns/%s" % spawn) as Node3D
+	var player := _current.get_node_or_null("Player") as Player
+	if marker == null or player == null:
+		return
+	player.global_position = marker.global_position
+	player.velocity = Vector3.ZERO
+	player.face_direction(marker.global_basis.z)
+	var cam := _current.get_node_or_null("CameraRig") as Node3D
+	if cam:
+		cam.global_position = marker.global_position
+
+
+func _fade_to(alpha: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", alpha, FADE_SECONDS)
+	await tw.finished
+
+
+# ---------------------------------------------------------------- 하루 끝
+
+func _on_day_ended(_finished_day: int) -> void:
+	# GameClock 은 이미 날짜를 넘긴 상태다(계절이 바뀌었으면 새 계절).
+	_busy = true
+	if location != &"farm" or not is_instance_valid(_current):
+		get_tree().paused = true
+		await _fade_to(1.0)
+		_swap(&"farm", &"wake")
+		await get_tree().process_frame
+		get_tree().paused = false
+		_fade.color.a = 0.0
+	var farm := _current
+	# 26시에 쓰러지면 가진 돈 일부를 잃는다(정산 전 돈 기준).
+	var lost := 0
+	if GameClock.passed_out:
+		lost = Balance.data.pass_out_penalty(PlayerState.money)
+		PlayerState.add_money(-lost)
+	var sales: Dictionary = farm.call("settle_shipping")
+	PlayerState.add_money(sales["total"])
+
+	weather = forced_weather if forced_weather != &"" else tomorrow
+	tomorrow = _roll_weather(GameClock.day + 1)
+	farm.call("advance_night", is_raining())
+	PlayerState.rest(GameClock.passed_out, GameClock.ended_at_minutes)
+	weather_changed.emit(weather)
+
+	if not auto_continue:
+		EventBus.show_day_summary.emit({
+			"date": "%s (%s)" % [GameClock.format_date(), weekday()],
+			"lines": sales["lines"],
+			"total": sales["total"],
+			"passed_out": GameClock.passed_out,
+			"lost": lost,
+			"money": PlayerState.money,
+			"weather": weather_name(weather),
+			"tomorrow": weather_name(tomorrow),
+		})
+		await EventBus.day_summary_closed
+	SaveGame.save()
+	_place_player(&"wake")
+	_busy = false
+	GameClock.start_day()
+
+
+## 그 날(day: 이번 계절 안의 날짜) 날씨를 정한다. 계절 첫날은 늘 맑다.
+func _roll_weather(day: int) -> StringName:
+	if forced_weather != &"":
+		return forced_weather
+	if day > GameClock.DAYS_PER_SEASON or day == 1:
+		return SUNNY
+	var fixed: Dictionary = Balance.data.first_spring_weather
+	if GameClock.year == 1 and GameClock.season == GameClock.Season.SPRING and fixed.has(day):
+		return fixed[day]
+	return RAIN if _rng.randf() < Balance.data.rain_chance[GameClock.season] else SUNNY
+
+
+## 테스트·디버그용: 오늘 날씨를 바로 바꾼다.
+func set_weather(w: StringName) -> void:
+	weather = w
+	weather_changed.emit(w)
+
+
+# ---------------------------------------------------------------- 저장
+
+func to_dict() -> Dictionary:
+	return {"weather": String(weather), "tomorrow": String(tomorrow), "rng_state": _rng.state}
+
+
+func from_dict(d: Dictionary) -> void:
+	weather = StringName(d.get("weather", SUNNY))
+	tomorrow = StringName(d.get("tomorrow", SUNNY))
+	if d.has("rng_state"):
+		_rng.state = int(d["rng_state"])
+	weather_changed.emit(weather)

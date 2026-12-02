@@ -130,3 +130,17 @@ LOW는 예산(드로우콜 150, 삼각형 15만, 텍스처 150 MB) 안이다. LO
 4. 자동 리깅 가중치: 팔꿈치·앞치마·모자가 동작 중에 찌그러진다 → Weight Paint 손질.
 5. 걷기 동작과 이동 속도 맞추기(발 미끄러짐) → `player.gd`의 `walk_anim_speed` 조정.
 6. 농사 동작(괭이질, 물주기, 수확)은 직접 키 애니메이션.
+
+## 에셋 목록과 상태 (M3)
+
+| 이름 | 등급 | 삼각형 | 텍스처 | 크기(m) | 비고 |
+| --- | --- | --- | --- | --- | --- |
+| npc_mira / npc_bau / npc_hanul / npc_sol | A | 약 7,000 | 1024 | 키 1.62 / 1.52 / 1.72 / 1.58 | VARCO 리메시 + 리깅 + 걷기·대기. 가중치·앞치마 얼룩은 손 폴리싱 |
+| bld_general_store | A | 7,000 | 1024 | 7.2 × 7.1 × 6.6 | 차양·진열 상자 포함 |
+| bld_cottage_a / bld_cottage_b | B | 6,500 | 1024 | 5.6 폭 | 파란 지붕 / 초가지붕 |
+| prop_fountain | B | 1,500 | 1024 | 3.6 × 2.3 | 마을 광장 가운데, 원통 충돌 |
+| prop_bench / prop_lamp_post / prop_notice_board / prop_signpost | B·C | 600~1,200 | 512~1024 | | 가로등은 밤에 빛나는 공을 붙인다 |
+| crop_strawberry / crop_cauliflower / crop_garlic | B | 1,000~1,400 | 512~1024 | | 잎이 얇아 `--keep-uv` |
+
+미리보기는 `docs/previews/`, 변환 기록은 `docs/asset-reports/`에 있다. 알려진 문제: 표지판 왼쪽 화살표가 VARCO 생성 단계에서 접혀 나왔다(다시 생성하거나 Blender에서 손본다).
+

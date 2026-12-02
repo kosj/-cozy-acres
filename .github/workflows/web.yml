@@ -35,6 +35,21 @@ jobs:
       - name: Smoke test
         run: godot --headless --path . res://tests/smoke_test.tscn
 
+      # 난이도 곡선이 기준 게임(스타듀 밸리 봄 1년차) 범위 안인지, 시뮬레이터가 실제 게임 규칙과 같은지 본다.
+      - name: Balance test (curve vs reference)
+        run: godot --headless --path . res://tests/balance/balance_test.tscn -- --out=$GITHUB_WORKSPACE/balance_report.csv
+
+      - name: Fidelity test (simulator vs real game)
+        run: godot --headless --path . res://tests/balance/fidelity_test.tscn
+
+      - name: Upload balance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: balance-report
+          path: balance_report.csv
+          if-no-files-found: ignore
+
       - name: Export web
         run: |
           mkdir -p build/web

@@ -1,0 +1,17 @@
+{
+  "out": "assets/models/characters/npc_mira.glb",
+  "bones": 23,
+  "animations": {
+    "walk_loop": [
+      1.6,
+      110.4
+    ],
+    "idle_loop": [
+      1.6,
+      245.6
+    ]
+  },
+  "tris": 6955,
+  "height_m": 1.62,
+  "weights": "VARCO 자동 리깅에서 자동 전이 (손질 필요)"
+}

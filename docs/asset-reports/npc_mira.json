@@ -1,0 +1,18 @@
+{
+  "name": "npc_mira",
+  "source": "varco_remesh",
+  "high": "npc_mira_raw.glb",
+  "high_tris": 200000,
+  "low_tris": 6955,
+  "budget_tris": 8000,
+  "texture_px": 1024,
+  "normal_map": true,
+  "dimensions_m": [
+    1.523,
+    0.408,
+    1.62
+  ],
+  "islands_before_cleanup": 10,
+  "faces_removed_as_debris": 130,
+  "out": "art_source/varco/npc_mira_low.glb"
+}

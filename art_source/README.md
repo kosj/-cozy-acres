@@ -46,3 +46,37 @@ VARCO 흐름 `36eeaa83-211b-4fba-a8ad-e547e2cdb697`(Untitled)의 캔버스 y≈8
 | tool_pickaxe | https://3d.varco.ai/api/objects/b246674c7c40f3931e866b93bebe79a7.glb |
 | char_player_rig_pickup | https://3d.varco.ai/api/objects/da67c08aa94a613e71601689016eac61.glb |
 | char_player_rig_hammer (미사용) | https://3d.varco.ai/api/objects/3f8e5661ecf30130881b3c4da1c729c2.glb |
+
+## M3 에셋 원본
+
+같은 흐름의 y≈92400~101100 구역(컨셉 이미지 → 3D 생성, 주민은 리메시 → 리깅 → 걷기·대기).
+
+| 파일 | 링크 |
+| --- | --- |
+| `varco/bld_general_store_raw.glb` | https://3d.varco.ai/api/objects/f942cfba63c38d2829f12cb52fec9f71.glb |
+| `varco/bld_cottage_a_raw.glb` | https://3d.varco.ai/api/objects/9897ff093352fa91b0c84436a92f24b2.glb |
+| `varco/bld_cottage_b_raw.glb` | https://3d.varco.ai/api/objects/557a9ce1c929d259c658135521a3ec7d.glb |
+| `varco/prop_fountain_raw.glb` | https://3d.varco.ai/api/objects/b0440e5ef8747e70917f7b85a66e793c.glb |
+| `varco/prop_bench_raw.glb` | https://3d.varco.ai/api/objects/9b2f30e8a98aef00a1a1cd10e91726cd.glb |
+| `varco/prop_lamp_post_raw.glb` | https://3d.varco.ai/api/objects/edb418afed67c720b98b500bbf3e9cd6.glb |
+| `varco/prop_notice_board_raw.glb` | https://3d.varco.ai/api/objects/e7e0ae915c45c78ceb2b4115cb78a331.glb |
+| `varco/prop_signpost_raw.glb` | https://3d.varco.ai/api/objects/cbf15b97dc033e9bc995ea7e4d5eec37.glb |
+| `varco/crop_strawberry_raw.glb` | https://3d.varco.ai/api/objects/3ac8c9af78c4b1f9ce81c842389f41b6.glb |
+| `varco/crop_cauliflower_raw.glb` | https://3d.varco.ai/api/objects/dbd69f2ea7141202a12bfdc5759759ce.glb |
+| `varco/crop_garlic_raw.glb` | https://3d.varco.ai/api/objects/6e6b3a0a60fe6cc830789f9d1569ed27.glb |
+| `varco/npc_mira_raw.glb` | https://3d.varco.ai/api/objects/4341ec66835dae211a83eaa8664455a3.glb |
+| `varco/npc_bau_raw.glb` | https://3d.varco.ai/api/objects/bbf92dbb410fb932b1918022bbf67ce0.glb |
+| `varco/npc_hanul_raw.glb` | https://3d.varco.ai/api/objects/49404c619eb64c7d31a527c01074dc71.glb |
+| `varco/npc_sol_raw.glb` | https://3d.varco.ai/api/objects/0ee2fbe1b18786fe9c42178e6a05bb26.glb |
+| `varco/npc_mira_remesh.glb` | https://3d.varco.ai/api/objects/3359b2e0b32ba0c70fd5b453a474e7ec.glb |
+| `varco/npc_bau_remesh.glb` | https://3d.varco.ai/api/objects/1aedb8716e93c8178800b9d7975a3686.glb |
+| `varco/npc_hanul_remesh.glb` | https://3d.varco.ai/api/objects/614e00ed5757e4b439891bdd5bca7af2.glb |
+| `varco/npc_sol_remesh.glb` | https://3d.varco.ai/api/objects/7c2880df21b614e5f96ac1c1d08fedb5.glb |
+| `varco/npc_mira_rig_walk.glb` | https://3d.varco.ai/api/objects/a427b7276588e0376320099a12c1ab5c.glb |
+| `varco/npc_mira_rig_idle.glb` | https://3d.varco.ai/api/objects/9c630a1c27b09278e2846aa98edf4b32.glb |
+| `varco/npc_bau_rig_walk.glb` | https://3d.varco.ai/api/objects/f0ade99a93984f6b97c0e124fe215ccb.glb |
+| `varco/npc_bau_rig_idle.glb` | https://3d.varco.ai/api/objects/bacd9af34bbfa8a57cb4456eeb43de1a.glb |
+| `varco/npc_hanul_rig_walk.glb` | https://3d.varco.ai/api/objects/4825abbc23c4c5867065242dd71f0461.glb |
+| `varco/npc_hanul_rig_idle.glb` | https://3d.varco.ai/api/objects/bf1e738da306a6d14b32ea615b9ef6d0.glb |
+| `varco/npc_sol_rig_walk.glb` | https://3d.varco.ai/api/objects/e137a7ef085f52d18c771230ce396480.glb |
+| `varco/npc_sol_rig_idle.glb` | https://3d.varco.ai/api/objects/e98786786eb122df66fe668d5899dc5b.glb |

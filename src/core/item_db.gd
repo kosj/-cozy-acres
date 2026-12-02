@@ -25,12 +25,18 @@ func crop(id: StringName) -> CropData:
 	return crops.get(id)
 
 
-## 상점에서 파는 아이템, 가격 순.
-func shop_items() -> Array[ItemData]:
+## 상점에서 파는 아이템, 가격 순. season 을 주면 그 계절에 심을 수 있는 씨앗만,
+## day 를 주면 그 날짜부터 파는 것만.
+func shop_items(season: int = -1, day: int = 99) -> Array[ItemData]:
 	var out: Array[ItemData] = []
 	for it: ItemData in items.values():
-		if it.buy_price > 0:
-			out.append(it)
+		if it.buy_price <= 0 or it.shop_from_day > day or (day <= 28 and it.shop_until_day < day):
+			continue
+		if season >= 0 and it.kind == ItemData.Kind.SEED:
+			var c := crop(it.crop_id)
+			if c == null or not c.seasons.has(season):
+				continue
+		out.append(it)
 	out.sort_custom(func(a: ItemData, b: ItemData) -> bool: return a.buy_price < b.buy_price)
 	return out
 

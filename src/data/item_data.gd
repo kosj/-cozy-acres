@@ -15,6 +15,10 @@ enum Tool { NONE, HOE, WATERING_CAN, AXE, PICKAXE }
 @export var buy_price: int = 0
 @export var stack_max: int = 99
 ## 씨앗이면 심었을 때 자랄 작물 id.
+## 상점이 이 계절 이 날짜부터 판다(딸기처럼 봄 중순에 들어오는 씨앗).
+@export var shop_from_day: int = 1
+## 이 날짜까지만 판다. 딸기 씨앗은 13일 하루만 들어온다(기준 게임의 봄 축제와 같은 자리).
+@export var shop_until_day: int = 28
 @export var crop_id: StringName
 ## 아이콘이 생기기 전까지 핫바에 쓰는 색.
 @export var color: Color = Color(0.8, 0.8, 0.8)

@@ -55,6 +55,22 @@ func claim(node: Node) -> void:
 	_restore(node)
 
 
+## 장소를 떠날 때 부른다. root 아래 저장 대상의 지금 상태를 맡아 두었다가,
+## 다시 들어와서 claim() 하면 돌려준다. 맡아 둔 상태는 저장할 때도 함께 쓴다.
+func stash(root: Node) -> void:
+	for node in get_tree().get_nodes_in_group(SAVEABLE_GROUP):
+		if not root.is_ancestor_of(node):
+			continue
+		var key: String = node.get("save_key")
+		if not key.is_empty() and node.has_method("to_dict"):
+			_pending[key] = node.call("to_dict")
+
+
+## 새 게임: 맡아 둔 상태를 모두 버린다.
+func clear_pending() -> void:
+	_pending.clear()
+
+
 ## 웹: 저장 파일을 내려받게 한다. 데스크톱: 문서 폴더에 사본을 쓴다.
 func export_to_download(slot: int = 0) -> void:
 	if not has_save(slot):
@@ -77,6 +93,10 @@ func _collect() -> Dictionary:
 		if key.is_empty() or not node.has_method("to_dict"):
 			continue
 		systems[key] = node.call("to_dict")
+	# 지금 씬에 없는 장소(예: 마을에 있을 때의 밭)는 맡아 둔 상태로 저장한다.
+	for key: String in _pending:
+		if not systems.has(key):
+			systems[key] = _pending[key]
 	return {
 		"version": SAVE_VERSION,
 		"saved_at": Time.get_datetime_string_from_system(true),

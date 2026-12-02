@@ -65,6 +65,7 @@ amb_farm_evening,amb,amb/amb_farm_evening.ogg,sfx,1,20,,"Calm countryside evenin
 amb_farm_night,amb,amb/amb_farm_night.ogg,sfx,1,20,,"Quiet countryside night ambience, crickets and frogs, very soft breeze, no music, seamless loop",todo
 amb_rain,amb,amb/amb_rain.ogg,sfx,1,20,,"Gentle steady rain on grass and leaves, soft drips, cozy, no thunder, seamless loop",todo
 amb_indoor,amb,amb/amb_indoor.ogg,sfx,1,20,,"Cozy cottage interior room tone, faint crackling fireplace, clock ticking softly, seamless loop",todo
+amb_town_day,amb,amb/amb_town_day.ogg,sfx,1,20,,"Small village plaza daytime ambience, gentle stone fountain water splashing, distant birdsong, soft footsteps and faint murmurs far away, no music, seamless loop",todo
 mus_title,music,music/mus_title.ogg,music,1,120,,"Cozy acoustic title theme for a farming life game, warm acoustic guitar, light glockenspiel, soft strings, gentle and hopeful, 90 BPM, no vocals",todo
 mus_spring_day_a,music,music/mus_spring_day_a.ogg,music,1,120,,"Cheerful spring farm daytime background music, acoustic guitar fingerpicking, ukulele, light flute melody, soft hand percussion, 100 BPM, relaxed, no vocals, loopable",todo
 mus_spring_day_b,music,music/mus_spring_day_b.ogg,music,1,120,,"Gentle spring morning background music, piano and pizzicato strings, birdsong-like flute, 92 BPM, carefree, no vocals, loopable",todo

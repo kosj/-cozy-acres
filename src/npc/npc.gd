@@ -1,0 +1,327 @@
+class_name Npc
+extends Interactable
+## 마을 사람. NpcData 의 일과대로 표식 사이를 걸어 다니고, 말을 걸거나 선물을 주면 반응한다.
+## 물리 엔진으로 걷지 않고 직접 옮긴다(길은 마을 씬이 막힘 없게 만들어 둔다). 분수 같은 둥근 장애물만 돌아간다.
+## 플레이어가 몸을 뚫고 지나가지 않도록 AnimatableBody3D 를 하나 붙인다.
+
+const TALK_HOLD := 3.5
+const SHOP_OPEN := 9 * 60
+const SHOP_CLOSE := 17 * 60
+const GIFT_VOICE := {&"loved": "vo_npc_yay", &"liked": "vo_npc_oh", &"neutral": "vo_npc_hmm", &"disliked": "vo_npc_sigh"}
+## 모델 없는 임시 모습의 피부색
+const SKIN := Color(0.96, 0.8, 0.66)
+
+var data: NpcData
+## 일과 표식(Marker3D)들이 들어 있는 노드.
+var markers: Node3D
+## 피해 갈 둥근 장애물 (x, z, 반지름).
+var obstacles: Array[Vector3] = []
+
+var _steps: Array[Dictionary] = []
+var _next := 0
+var _route: Array[Vector3] = []
+var _going_inside := false
+var _arrive_facing := Vector3.BACK
+## 지금 서 있는 표식 이름(걷는 중이면 빈 값).
+var _at: StringName = &""
+var _hold := 0.0
+var _facing := Vector3.BACK
+var _visual: Node3D
+var _anim: AnimationPlayer
+var _body: AnimatableBody3D
+var _walk_t := 0.0
+
+
+func _ready() -> void:
+	super._ready()
+	# 가게 주인은 계산대 너머에 서 있으므로 손 닿는 거리를 넓힌다.
+	radius = 1.25 if data.shop_marker != &"" else 0.55
+	name = String(data.id)
+	_build_visual()
+	_build_body()
+	EventBus.day_started.connect(func(_d: int) -> void: _plan_day())
+	World.weather_changed.connect(func(_w: StringName) -> void: _plan_day())
+	_plan_day()
+
+
+# ---------------------------------------------------------------- 일과
+
+func _plan_day() -> void:
+	_steps = data.steps(World.is_raining())
+	_sync_to_time(GameClock.minutes)
+
+
+## 지금 시각에 있어야 할 곳에 바로 세운다(장소에 들어왔을 때, 새 하루, 날씨가 바뀔 때).
+func _sync_to_time(now: int) -> void:
+	_route.clear()
+	_hold = 0.0
+	var last := -1
+	for i in _steps.size():
+		if _steps[i]["t"] <= now:
+			last = i
+	_next = last + 1
+	if last < 0:
+		_set_inside(true, _marker(data.home))
+		return
+	var s: Dictionary = _steps[last]
+	var m := _marker(s["to"])
+	if s["inside"]:
+		_set_inside(true, m)
+	else:
+		_set_inside(false, m)
+		_at = s["to"]
+		if m:
+			_face_now(m.global_basis.z)
+
+
+func _process(delta: float) -> void:
+	while _next < _steps.size() and GameClock.minutes >= _steps[_next]["t"]:
+		_start_step(_steps[_next])
+		_next += 1
+	if _hold > 0.0:
+		_hold -= delta
+		_animate(false, delta)
+		_turn(delta)
+		return
+	var walking := not _route.is_empty()
+	if walking:
+		_walk(delta)
+	_animate(walking, delta)
+	_turn(delta)
+
+
+func _start_step(s: Dictionary) -> void:
+	var m := _marker(s["to"])
+	if m == null:
+		return
+	if not visible:
+		# 집(가게) 문에서 나온다.
+		_set_inside(false, _marker(data.home))
+	_at = &""
+	_going_inside = s["inside"]
+	_arrive_facing = m.global_basis.z
+	_route = _plan_route(global_position, m.global_position)
+	set_meta("target", s["to"])
+
+
+func _walk(delta: float) -> void:
+	var target := _route[0]
+	var to := target - global_position
+	to.y = 0.0
+	var step := data.walk_speed * delta
+	if to.length() <= step:
+		global_position = Vector3(target.x, global_position.y, target.z)
+		_route.pop_front()
+		if _route.is_empty():
+			_arrive()
+	else:
+		global_position += to.normalized() * step
+		_facing = to.normalized()
+
+
+func _arrive() -> void:
+	_at = get_meta("target", &"")
+	if _going_inside:
+		_set_inside(true, null)
+		AudioDirector.play_sfx("sfx_door_close")
+	else:
+		_facing = _arrive_facing
+
+
+## a → b 직선이 둥근 장애물을 지나면 옆으로 비켜 가는 점을 하나 넣는다.
+func _plan_route(a: Vector3, b: Vector3) -> Array[Vector3]:
+	var route: Array[Vector3] = [b]
+	var a2 := Vector2(a.x, a.z)
+	var b2 := Vector2(b.x, b.z)
+	var ab := b2 - a2
+	for o in obstacles:
+		var c := Vector2(o.x, o.y)
+		var r := o.z + 0.45
+		var t := clampf((c - a2).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		var closest := a2 + ab * t
+		if closest.distance_to(c) >= r or a2.distance_to(c) < r or b2.distance_to(c) < r:
+			continue
+		var side := closest - c
+		if side.length() < 0.01:
+			side = Vector2(-ab.y, ab.x)
+		var p := c + side.normalized() * (r + 0.35)
+		route.push_front(Vector3(p.x, 0.0, p.y))
+	return route
+
+
+func _set_inside(inside: bool, at: Node3D) -> void:
+	visible = not inside
+	_body.process_mode = Node.PROCESS_MODE_DISABLED if inside else Node.PROCESS_MODE_INHERIT
+	(_body.get_child(0) as CollisionShape3D).disabled = inside
+	if at:
+		global_position = Vector3(at.global_position.x, 0.0, at.global_position.z)
+	if inside:
+		_route.clear()
+		_at = &""
+
+
+func _marker(id: StringName) -> Node3D:
+	if markers == null or id == &"":
+		return null
+	var m := markers.get_node_or_null(NodePath(String(id))) as Node3D
+	if m == null:
+		push_warning("%s: 표식 %s 이 없습니다" % [data.id, id])
+	return m
+
+
+# ---------------------------------------------------------------- 상호작용
+
+func is_at_counter() -> bool:
+	return (
+		visible and _route.is_empty() and data.shop_marker != &"" and _at == data.shop_marker
+		and GameClock.minutes >= SHOP_OPEN and GameClock.minutes < SHOP_CLOSE
+	)
+
+
+func get_prompt(_player: Node3D) -> String:
+	if is_at_counter():
+		return "가게"
+	if _giftable(Inventory.selected_item()) and Relationships.can_gift(data.id):
+		return "선물하기"
+	return "대화"
+
+
+func interact(player: Node3D) -> void:
+	_hold = TALK_HOLD
+	var to := player.global_position - global_position
+	to.y = 0.0
+	if to.length() > 0.05:
+		_facing = to.normalized()
+	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+	if dialogs == null:
+		return
+	var item := Inventory.selected_item()
+	var can_give := _giftable(item) and Relationships.can_gift(data.id)
+	if is_at_counter():
+		var options := PackedStringArray(["물건 사기", "이야기하기"])
+		if can_give:
+			options.append("%s 선물하기" % item.display_name)
+		var pick: int = await dialogs.choose(data, "어서 와요! 뭐가 필요해요?", options)
+		match pick:
+			0:
+				EventBus.open_shop.emit()
+			1:
+				await _talk(dialogs)
+			2:
+				await _gift(dialogs, item)
+		return
+	if can_give:
+		await _gift(dialogs, item)
+	elif _giftable(item) and Relationships.talked_today.has(data.id):
+		await dialogs.show_dialogue(data, Dialogue.pick(data.id, "gift_done"))
+	else:
+		await _talk(dialogs)
+	_hold = TALK_HOLD * 0.5
+
+
+func _talk(dialogs: Node) -> void:
+	var id := data.id
+	var text: String
+	if not Relationships.has_met(id):
+		text = Dialogue.pick(id, "intro")
+	elif Relationships.talked_today.has(id):
+		text = Dialogue.pick(id, "again", GameClock.minutes / 60)
+	else:
+		text = Dialogue.greeting(id, Relationships.hearts(id), World.is_raining())
+	var before := Relationships.hearts_f(id)
+	Relationships.talk(id)
+	AudioDirector.play_sfx("vo_npc_hey")
+	await dialogs.show_dialogue(data, text, before)
+
+
+func _gift(dialogs: Node, item: ItemData) -> void:
+	var before := Relationships.hearts_f(data.id)
+	var reaction := Relationships.gift(data.id, item.id)
+	if reaction == &"":
+		return
+	Inventory.remove_at(Inventory.selected, 1)
+	AudioDirector.play_sfx(GIFT_VOICE.get(reaction, "vo_npc_hmm"))
+	await dialogs.show_dialogue(data, Dialogue.pick(data.id, "gift_%s" % reaction), before)
+
+
+func _giftable(item: ItemData) -> bool:
+	return item != null and (item.kind == ItemData.Kind.PRODUCE or item.kind == ItemData.Kind.MATERIAL)
+
+
+# ---------------------------------------------------------------- 모습
+
+func _build_visual() -> void:
+	_visual = Node3D.new()
+	add_child(_visual)
+	if data.model:
+		_visual.add_child(data.model.instantiate())
+		_anim = _visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if _anim:
+			for a in [&"idle", &"walk"]:
+				if _anim.has_animation(a):
+					_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+			# 여러 사람이 같은 동작을 똑같이 하지 않게 시작 지점을 흩는다.
+			if _anim.has_animation(&"idle"):
+				_anim.play(&"idle")
+				_anim.seek(randf() * _anim.current_animation_length, true)
+		return
+	# 모델이 없을 때: 몸통(캡슐) + 머리(구)
+	var body := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.28
+	cap.height = 1.2
+	body.mesh = cap
+	body.position.y = 0.6
+	body.material_override = _flat(data.color)
+	_visual.add_child(body)
+	var head := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.24
+	sph.height = 0.48
+	head.mesh = sph
+	head.position.y = 1.4
+	head.material_override = _flat(SKIN)
+	_visual.add_child(head)
+
+
+func _flat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.85
+	return m
+
+
+func _build_body() -> void:
+	_body = AnimatableBody3D.new()
+	_body.sync_to_physics = false
+	var shape := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.28
+	cap.height = 1.6
+	shape.shape = cap
+	shape.position.y = 0.8
+	_body.add_child(shape)
+	add_child(_body)
+
+
+func _face_now(dir: Vector3) -> void:
+	dir.y = 0.0
+	if dir.length() > 0.01:
+		_facing = dir.normalized()
+		_visual.rotation.y = atan2(_facing.x, _facing.z)
+
+
+func _turn(delta: float) -> void:
+	_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(_facing.x, _facing.z), 1.0 - exp(-10.0 * delta))
+
+
+func _animate(walking: bool, delta: float) -> void:
+	if _anim:
+		var want := &"walk" if walking else &"idle"
+		if _anim.has_animation(want) and _anim.current_animation != want:
+			_anim.play(want, 0.25)
+		_anim.speed_scale = data.walk_speed / data.walk_anim_speed if walking else 1.0
+		return
+	# 임시 모습: 걸을 때 통통 튄다.
+	_walk_t = _walk_t + delta * 9.0 if walking else 0.0
+	_visual.position.y = absf(sin(_walk_t)) * 0.06

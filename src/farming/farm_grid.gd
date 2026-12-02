@@ -2,8 +2,9 @@ class_name FarmGrid
 extends Node3D
 ## 농사 땅. 칸(1m)마다 상태를 들고 있고, 갈린 흙·작물·잔해의 모습을 만든다.
 ##
-## 칸 상태: {"tilled": bool, "watered": bool, "crop": StringName, "age": int}
+## 칸 상태: {"tilled": bool, "watered": bool, "crop": StringName, "age": int, "dead": bool}
 ##   age = 물을 받고 지난 밤의 수. CropData.stage_days 합을 채우면 수확할 수 있다.
+##   dead = 계절이 바뀌어 시든 작물. 도구나 손으로 치운다.
 ## 잔해: 돌(곡괭이), 나뭇가지(도끼), 잡초(아무 도구나 손).
 ## 저장 대상.
 
@@ -15,16 +16,17 @@ signal cell_changed(cell: Vector2i)
 @export var weeds_per_night := 1
 @export var debris_seed := 20261202
 
+## 잔해. 기력은 도구면 Balance.data.tool_energy, 맨손(잡초)이면 weed_energy.
 const DEBRIS := {
-	&"stone": {"tool": ItemData.Tool.PICKAXE, "drop": &"stone", "energy": 3, "name": "돌"},
-	&"twig": {"tool": ItemData.Tool.AXE, "drop": &"wood", "energy": 3, "name": "나뭇가지"},
-	&"weed": {"tool": ItemData.Tool.NONE, "drop": &"fiber", "energy": 1, "name": "잡초"},
+	&"stone": {"tool": ItemData.Tool.PICKAXE, "drop": &"stone", "name": "돌"},
+	&"twig": {"tool": ItemData.Tool.AXE, "drop": &"wood", "name": "나뭇가지"},
+	&"weed": {"tool": ItemData.Tool.NONE, "drop": &"fiber", "name": "잡초"},
 }
-const TOOL_ENERGY := 2
 
 const SOIL_SHADER := preload("res://assets/shaders/tilled_soil.gdshader")
 ## 모든 작물이 같이 쓰는 성장 단계 모습: 새싹(0단계)과 어린 잎(중간 단계).
 const SPROUT := preload("res://assets/models/crops/crop_sprout.glb")
+const DEAD_TINT := Color(0.55, 0.42, 0.28)
 const YOUNG := preload("res://assets/models/crops/crop_young.glb")
 const DEBRIS_MODELS := {
 	&"stone": preload("res://assets/models/debris/rock_stone.glb"),
@@ -54,6 +56,8 @@ func _ready() -> void:
 	EventBus.quality_changed.connect(func(_p: int) -> void: _refresh_shadows())
 	for i in initial_debris:
 		_spawn_random_debris(_rng.randi_range(0, 2))
+	# 마을에 다녀왔거나 저장을 불러왔으면 맡겨 둔 상태로 되돌린다.
+	SaveGame.claim(self)
 
 
 func _process(_delta: float) -> void:
@@ -83,6 +87,10 @@ func has_crop(cell: Vector2i) -> bool:
 	return is_tilled(cell) and cells[cell]["crop"] != &""
 
 
+func is_dead(cell: Vector2i) -> bool:
+	return has_crop(cell) and cells[cell].get("dead", false)
+
+
 func can_water(cell: Vector2i) -> bool:
 	return is_tilled(cell) and not cells[cell]["watered"]
 
@@ -93,7 +101,7 @@ func can_plant(cell: Vector2i, crop_id: StringName) -> bool:
 
 
 func harvestable(cell: Vector2i) -> bool:
-	if not has_crop(cell):
+	if not has_crop(cell) or is_dead(cell):
 		return false
 	var crop := ItemDB.crop(cells[cell]["crop"])
 	return crop != null and crop.is_mature(cells[cell]["age"])
@@ -110,6 +118,8 @@ func tool_action(tool: ItemData.Tool, cell: Vector2i) -> StringName:
 	if d != &"":
 		var need: ItemData.Tool = DEBRIS[d]["tool"]
 		return &"clear" if need == ItemData.Tool.NONE or need == tool else &""
+	if is_dead(cell) and tool in [ItemData.Tool.HOE, ItemData.Tool.AXE, ItemData.Tool.PICKAXE]:
+		return &"clear_dead"
 	match tool:
 		ItemData.Tool.HOE:
 			return &"till" if in_area(cell) and not is_tilled(cell) else &""
@@ -119,9 +129,9 @@ func tool_action(tool: ItemData.Tool, cell: Vector2i) -> StringName:
 
 
 func energy_cost(action: StringName, cell: Vector2i) -> int:
-	if action == &"clear":
-		return DEBRIS[debris_at(cell)]["energy"]
-	return TOOL_ENERGY
+	if action == &"clear" and DEBRIS[debris_at(cell)]["tool"] == ItemData.Tool.NONE:
+		return Balance.data.weed_energy
+	return Balance.data.tool_energy
 
 
 # ---------------------------------------------------------------- 변경
@@ -130,7 +140,12 @@ func energy_cost(action: StringName, cell: Vector2i) -> int:
 func do_tool_action(action: StringName, cell: Vector2i) -> StringName:
 	match action:
 		&"till":
-			cells[cell] = {"tilled": true, "watered": false, "crop": &"", "age": 0}
+			# 비 오는 날 간 땅은 바로 젖는다.
+			cells[cell] = {"tilled": true, "watered": World.is_raining(), "crop": &"", "age": 0, "dead": false}
+		&"clear_dead":
+			cells[cell]["crop"] = &""
+			cells[cell]["age"] = 0
+			cells[cell]["dead"] = false
 		&"untill":
 			cells.erase(cell)
 		&"clear":
@@ -166,7 +181,10 @@ func harvest(cell: Vector2i) -> Dictionary:
 	if not harvestable(cell):
 		return {}
 	var crop := ItemDB.crop(cells[cell]["crop"])
-	var result := {"id": crop.product_id, "count": crop.harvest_count}
+	var count := crop.harvest_count
+	if crop.extra_chance > 0.0 and _rng.randf() < crop.extra_chance:
+		count += 1
+	var result := {"id": crop.product_id, "count": count}
 	if crop.regrow_days > 0:
 		cells[cell]["age"] = crop.total_days() - crop.regrow_days
 	else:
@@ -177,15 +195,28 @@ func harvest(cell: Vector2i) -> Dictionary:
 
 
 ## 밤사이 일어나는 일: 물 준 작물이 자라고, 흙이 마르고, 잡초가 조금 난다.
+## 새 계절(GameClock 은 이미 넘어가 있다)에 맞지 않는 작물은 시든다.
 func advance_day() -> void:
 	for cell: Vector2i in cells.keys():
 		var c: Dictionary = cells[cell]
-		if c["crop"] != &"" and c["watered"]:
-			c["age"] += 1
+		if c["crop"] != &"" and not c.get("dead", false):
+			var crop := ItemDB.crop(c["crop"])
+			if crop == null or not crop.seasons.has(GameClock.season):
+				c["dead"] = true
+			elif c["watered"]:
+				c["age"] += 1
 		c["watered"] = false
 		_update_crop_visual(cell)
 	for i in weeds_per_night:
 		_spawn_random_debris(2)
+	_soil_dirty = true
+
+
+## 비 오는 아침: 갈린 땅이 모두 젖는다.
+func water_all() -> void:
+	for cell: Vector2i in cells:
+		if cells[cell]["tilled"]:
+			cells[cell]["watered"] = true
 	_soil_dirty = true
 
 
@@ -195,7 +226,7 @@ func to_dict() -> Dictionary:
 	var out_cells := {}
 	for cell: Vector2i in cells:
 		var c: Dictionary = cells[cell]
-		out_cells["%d,%d" % [cell.x, cell.y]] = {"tilled": c["tilled"], "watered": c["watered"], "crop": String(c["crop"]), "age": c["age"]}
+		out_cells["%d,%d" % [cell.x, cell.y]] = {"tilled": c["tilled"], "watered": c["watered"], "crop": String(c["crop"]), "age": c["age"], "dead": c.get("dead", false)}
 	var out_debris := {}
 	for cell: Vector2i in debris:
 		out_debris["%d,%d" % [cell.x, cell.y]] = String(debris[cell])
@@ -213,7 +244,7 @@ func from_dict(d: Dictionary) -> void:
 	for key: String in src_cells:
 		var cell := _parse_cell(key)
 		var c: Dictionary = src_cells[key]
-		cells[cell] = {"tilled": bool(c.get("tilled", true)), "watered": bool(c.get("watered", false)), "crop": StringName(c.get("crop", "")), "age": int(c.get("age", 0))}
+		cells[cell] = {"tilled": bool(c.get("tilled", true)), "watered": bool(c.get("watered", false)), "crop": StringName(c.get("crop", "")), "age": int(c.get("age", 0)), "dead": bool(c.get("dead", false))}
 		_update_crop_visual(cell)
 	var src_debris: Dictionary = d.get("debris", {})
 	for key: String in src_debris:
@@ -273,9 +304,10 @@ func _update_crop_visual(cell: Vector2i) -> void:
 	var c: Dictionary = cells.get(cell, {})
 	var crop_id: StringName = c.get("crop", &"")
 	var want_key := ""
+	var dead: bool = c.get("dead", false)
 	if crop_id != &"":
 		var crop := ItemDB.crop(crop_id)
-		want_key = "%s:%d" % [crop_id, crop.stage_for_age(c["age"])]
+		want_key = "%s:%d%s" % [crop_id, crop.stage_for_age(c["age"]), ":dead" if dead else ""]
 	var node: Node3D = _crop_nodes.get(cell)
 	if node and node.get_meta("key", "") == want_key:
 		return
@@ -286,7 +318,7 @@ func _update_crop_visual(cell: Vector2i) -> void:
 		return
 	var crop := ItemDB.crop(crop_id)
 	var stage := crop.stage_for_age(c["age"])
-	node = _make_crop_visual(crop, stage)
+	node = _make_dead_visual(crop, stage) if dead else _make_crop_visual(crop, stage)
 	node.set_meta("key", want_key)
 	node.position = Player.cell_center(cell) + Vector3(0, 0.04, 0)
 	# 같은 작물이라도 칸마다 방향을 조금씩 달리해 줄 맞춘 느낌을 줄인다.
@@ -333,6 +365,25 @@ func _make_crop_visual(crop: CropData, stage: int) -> Node3D:
 		bi.mesh = bulb
 		bi.position.y = 0.02
 		root.add_child(bi)
+	return root
+
+
+## 시든 작물: 자라던 모습을 갈색으로 물들이고 납작하게 눕힌다. 바람에 흔들리지 않는다.
+func _make_dead_visual(_crop: CropData, stage: int) -> Node3D:
+	var root := Node3D.new()
+	var m: Node3D = (SPROUT if stage == 0 else YOUNG).instantiate()
+	m.scale = Vector3(1.0, 0.55, 1.0) * (0.8 if stage == 0 else 0.9)
+	m.rotation_degrees.x = 14.0
+	root.add_child(m)
+	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.get_active_material(i) as BaseMaterial3D
+			if src == null:
+				continue
+			var mat := src.duplicate() as BaseMaterial3D
+			mat.albedo_color = DEAD_TINT
+			mat.roughness = 1.0
+			mi.set_surface_override_material(i, mat)
 	return root
 
 

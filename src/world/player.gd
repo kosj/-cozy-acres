@@ -43,7 +43,7 @@ const HAND_REACH := 0.9
 ## 걷기 동작이 발 미끄러짐 없이 맞는 이동 속도(m/s). 동작 재생 속도를 여기에 맞춘다.
 @export var walk_anim_speed: float = 2.0
 
-## 농장 씬이 채워 준다.
+## 농장 씬이 채워 준다. 마을처럼 밭이 없는 곳에서는 null.
 var grid: FarmGrid
 ## 마지막으로 움직인 방향(월드, 수평 단위 벡터).
 var facing := Vector3.BACK
@@ -100,6 +100,16 @@ func _attach_tools() -> void:
 
 func is_busy() -> bool:
 	return _busy > 0.0
+
+
+## 그 방향을 바로 바라보게 한다(장소 이동으로 새로 섰을 때 등).
+func face_direction(dir: Vector3) -> void:
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		return
+	facing = dir.normalized()
+	_visual.rotation.y = atan2(facing.x, facing.z)
+	_update_facing_cell(true)
 
 
 ## 동작을 재생하고, 효과가 일어나는 순간에 effect 를 부른다. 그동안 손에 tool 을 든다.
@@ -235,10 +245,16 @@ func _face_cell(cell: Vector2i) -> void:
 # ---------------------------------------------------------------- 도구
 
 func use_tool() -> void:
-	if _busy > 0.0 or grid == null:
+	if _busy > 0.0:
 		return
 	var item := Inventory.selected_item()
 	if item == null:
+		return
+	if grid == null:
+		# 밭이 없는 곳: 도구는 휘두르기만 하고 아무 일도 없다.
+		if item.kind == ItemData.Kind.TOOL:
+			var anim := &"water" if item.tool == ItemData.Tool.WATERING_CAN else &"swing"
+			_act(anim, item.tool, func() -> void: pass)
 		return
 	var cell := target_cell
 	_face_cell(cell)
@@ -271,7 +287,7 @@ func _apply_tool_action(tool: int, action: StringName, cell: Vector2i, debris_ki
 	var drop := grid.do_tool_action(action, cell)
 	if drop != &"":
 		_give(drop, 1)
-	var fx: StringName = {&"stone": &"stone", &"twig": &"wood", &"weed": &"leaf"}.get(debris_kind, &"dirt")
+	var fx: StringName = {&"stone": &"stone", &"twig": &"wood", &"weed": &"leaf"}.get(debris_kind, &"leaf" if action == &"clear_dead" else &"dirt")
 	EventBus.fx_requested.emit(fx, cell)
 	AudioDirector.play_sfx({&"till": "sfx_hoe_till", &"untill": "sfx_pickaxe_hit"}.get(action, {&"stone": "sfx_rock_break", &"twig": "sfx_axe_chop", &"weed": "sfx_bush_rustle"}.get(debris_kind, "sfx_tool_swing")))
 	EventBus.tool_used.emit(tool, cell, true)
@@ -292,7 +308,7 @@ func _use_watering_can(cell: Vector2i) -> void:
 		EventBus.toast.emit("물뿌리개가 비었습니다. 연못에서 채우세요")
 		AudioDirector.play_sfx("sfx_water_empty")
 		return
-	if not PlayerState.use_energy(FarmGrid.TOOL_ENERGY):
+	if not PlayerState.use_energy(Balance.data.tool_energy):
 		EventBus.toast.emit("너무 지쳤습니다. 오늘은 쉬세요")
 		return
 	PlayerState.use_water()
@@ -327,17 +343,22 @@ func _give(id: StringName, count: int) -> bool:
 # ---------------------------------------------------------------- 상호작용
 
 func interact() -> void:
-	if grid == null or _busy > 0.0:
+	if _busy > 0.0:
 		return
-	var crop_cell: Variant = _harvest_candidate()
-	if crop_cell != null:
-		_harvest(crop_cell)
-		return
-	if grid.debris_at(target_cell) == &"weed":
+	if grid:
+		var crop_cell: Variant = _harvest_candidate()
+		if crop_cell != null:
+			_harvest(crop_cell)
+			return
 		var cell := target_cell
-		_face_cell(cell)
-		_act(&"pickup", -1, _apply_tool_action.bind(-1, &"clear", cell, &"weed"))
-		return
+		if grid.debris_at(cell) == &"weed":
+			_face_cell(cell)
+			_act(&"pickup", -1, _apply_tool_action.bind(-1, &"clear", cell, &"weed"))
+			return
+		if grid.is_dead(cell):
+			_face_cell(cell)
+			_act(&"pickup", -1, _apply_tool_action.bind(-1, &"clear_dead", cell, &""))
+			return
 	var obj := _interactable_candidate()
 	if obj:
 		_face_cell(Vector2i(floori(obj.global_position.x), floori(obj.global_position.z)))
@@ -370,7 +391,7 @@ func _harvest(cell: Vector2i) -> void:
 	var crop_id: StringName = grid.state(cell)["crop"]
 	var crop := ItemDB.crop(crop_id)
 	# 가방에 자리가 없으면 수확하지 않는다.
-	if not Inventory.can_add(crop.product_id, crop.harvest_count):
+	if not Inventory.can_add(crop.product_id, crop.harvest_count + (1 if crop.extra_chance > 0.0 else 0)):
 		EventBus.toast.emit("가방이 가득 찼습니다")
 		return
 	_act(&"pickup", -1, _apply_harvest.bind(cell, crop_id))
@@ -414,10 +435,12 @@ func _update_prompt() -> void:
 			text = "수확"
 		elif grid.debris_at(target_cell) == &"weed":
 			text = "잡초 뽑기"
-		else:
-			var obj := _interactable_candidate()
-			if obj:
-				text = obj.prompt
+		elif grid.is_dead(target_cell):
+			text = "시든 작물 치우기"
+	if text.is_empty():
+		var obj := _interactable_candidate()
+		if obj:
+			text = obj.get_prompt(self)
 	if text != _prompt:
 		_prompt = text
 		EventBus.prompt_changed.emit(text)

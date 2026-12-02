@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/npc_data.gd" id="1_npc"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/npc_mira.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_npc")
+id = &"mira"
+display_name = "미라"
+model = ExtResource("2_model")
+walk_speed = 1.6
+walk_anim_speed = 1.96
+role = "잡화점 주인"
+color = Color(0.42, 0.66, 0.62, 1)
+loved = PackedStringArray("strawberry")
+liked = PackedStringArray("carrot", "potato", "cauliflower", "turnip")
+disliked = PackedStringArray("stone", "fiber")
+home = &"StoreDoor"
+schedule = PackedStringArray("08:30 StoreCounter", "17:00 BenchWest", "19:00 StoreDoor inside")
+rain_schedule = PackedStringArray("08:30 StoreCounter", "17:00 StoreDoor inside")
+shop_marker = &"StoreCounter"

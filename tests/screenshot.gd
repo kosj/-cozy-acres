@@ -2,6 +2,7 @@ extends Node
 ## 화면 캡처 도구. 아트·조명 확인과 기기 크기별 UI 확인에 쓴다.
 ##   xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
+##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
 
 func _ready() -> void:
@@ -19,9 +20,21 @@ func _ready() -> void:
 	var save_path := SaveGame.SLOT_PATH % 0
 	if FileAccess.file_exists(save_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
-	var farm: Node = load("res://scenes/farm.tscn").instantiate()
+	if args.has("rain"):
+		World.weather = World.RAIN
+	var location: String = args.get("location", "farm")
+	var farm: Node = load("res://scenes/%s.tscn" % location).instantiate()
 	add_child(farm)
 	await get_tree().process_frame
+	if args.has("at"):
+		var xz: PackedStringArray = args["at"].split(",")
+		var p: Player = farm.get_node("Player")
+		p.global_position = Vector3(float(xz[0]), 0.0, float(xz[1]))
+		farm.get_node("CameraRig").global_position = p.global_position
+	if args.has("zoom"):
+		var rig: Node = farm.get_node("CameraRig")
+		rig.distance = float(args["zoom"])
+		rig.call("_apply_offset")
 	if args.has("demo"):
 		_build_demo(farm)
 	if args.has("touch"):
@@ -33,11 +46,15 @@ func _ready() -> void:
 			minutes += 24 * 60
 		GameClock.minutes = minutes
 		EventBus.time_changed.emit(minutes)
+		# 마을 사람을 그 시각에 있을 자리에 세운다.
+		for npc in get_tree().get_nodes_in_group(Interactable.GROUP):
+			if npc is Npc:
+				npc.call("_plan_day")
 	GameClock.running = false
 	# --env=속성:값,... 으로 Environment 값을 덮어써서 조명 실험을 할 수 있다(예: --env=ambient_light_energy:0).
 	if args.has("env"):
 		await get_tree().process_frame
-		farm.set_process(false)
+		farm.get_node("DayLighting").set_process(false)
 		var env: Environment = farm.get_node("WorldEnvironment").environment
 		for pair: String in args["env"].split(","):
 			var kv := pair.split(":")
@@ -61,6 +78,10 @@ func _ready() -> void:
 		ap.pause()
 	if args.has("shop"):
 		EventBus.open_shop.emit()
+	if args.has("talk"):
+		var who: Npc = farm.get_node("Npcs/%s" % args["talk"])
+		var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+		dialogs.call("show_dialogue", who.data, Dialogue.pick(who.data.id, "intro"), 1.0)
 	await get_tree().create_timer(1.5).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()

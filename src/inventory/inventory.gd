@@ -6,9 +6,8 @@ signal changed
 
 const SIZE := 24
 const HOTBAR_SIZE := 8
-const START_ITEMS := [
-	[&"hoe", 1], [&"watering_can", 1], [&"axe", 1], [&"pickaxe", 1], [&"turnip_seeds", 15],
-]
+## 처음 드는 도구. 씨앗은 Balance.data.start_seeds 에서 더한다.
+const START_TOOLS := [&"hoe", &"watering_can", &"axe", &"pickaxe"]
 
 var save_key := "inventory"
 var slots: Array[Dictionary] = []
@@ -24,8 +23,11 @@ func reset() -> void:
 	slots.clear()
 	for i in SIZE:
 		slots.append({})
-	for pair in START_ITEMS:
-		add_item(pair[0], pair[1])
+	for id: StringName in START_TOOLS:
+		add_item(id, 1)
+	var seeds: Dictionary = Balance.data.start_seeds
+	for id: StringName in seeds:
+		add_item(id, int(seeds[id]))
 	selected = 0
 	changed.emit()
 

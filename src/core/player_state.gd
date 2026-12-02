@@ -4,26 +4,30 @@ extends Node
 signal energy_changed(current: int, maximum: int)
 signal water_changed(current: int, maximum: int)
 
-const START_MONEY := 500
-const MAX_ENERGY := 120
-const MAX_WATER := 30
-## 26:00까지 깨어 있다가 쓰러지면 다음 날 기력이 이만큼만 찬다.
-const PASS_OUT_ENERGY_RATIO := 0.5
+## 수치(시작 돈, 최대 기력, 물뿌리개 용량)는 Balance.data 에서 읽는다.
 
 var save_key := "player"
-var money: int = START_MONEY
-var energy: int = MAX_ENERGY
-var water: int = MAX_WATER
+var money: int = 0
+var energy: int = 0
+var water: int = 0
+## 최대값. Balance.data 를 따른다.
+var max_energy: int:
+	get: return Balance.data.max_energy
+var max_water: int:
+	get: return Balance.data.water_capacity
 
 
 func _ready() -> void:
 	add_to_group(SaveGame.SAVEABLE_GROUP)
+	money = Balance.data.start_money
+	energy = max_energy
+	water = max_water
 
 
 func reset() -> void:
-	money = START_MONEY
-	energy = MAX_ENERGY
-	water = MAX_WATER
+	money = Balance.data.start_money
+	energy = max_energy
+	water = max_water
 	_emit_all()
 
 
@@ -44,7 +48,7 @@ func use_energy(amount: int) -> bool:
 	if energy < amount:
 		return false
 	energy -= amount
-	energy_changed.emit(energy, MAX_ENERGY)
+	energy_changed.emit(energy, max_energy)
 	return true
 
 
@@ -52,18 +56,19 @@ func use_water() -> bool:
 	if water <= 0:
 		return false
 	water -= 1
-	water_changed.emit(water, MAX_WATER)
+	water_changed.emit(water, max_water)
 	return true
 
 
 func refill_water() -> void:
-	water = MAX_WATER
-	water_changed.emit(water, MAX_WATER)
+	water = max_water
+	water_changed.emit(water, max_water)
 
 
-func rest(passed_out: bool) -> void:
-	energy = int(MAX_ENERGY * PASS_OUT_ENERGY_RATIO) if passed_out else MAX_ENERGY
-	energy_changed.emit(energy, MAX_ENERGY)
+## 잠을 자고 일어날 때. 늦게 잘수록(24:00 이후) 기력이 덜 차고, 쓰러지면 절반만 찬다.
+func rest(passed_out: bool, bed_minutes: int = 0) -> void:
+	energy = Balance.data.energy_after_sleep(bed_minutes, passed_out)
+	energy_changed.emit(energy, max_energy)
 
 
 func to_dict() -> Dictionary:
@@ -71,13 +76,13 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> void:
-	money = int(d.get("money", START_MONEY))
-	energy = int(d.get("energy", MAX_ENERGY))
-	water = int(d.get("water", MAX_WATER))
+	money = int(d.get("money", Balance.data.start_money))
+	energy = int(d.get("energy", max_energy))
+	water = int(d.get("water", max_water))
 	_emit_all()
 
 
 func _emit_all() -> void:
 	EventBus.money_changed.emit(money)
-	energy_changed.emit(energy, MAX_ENERGY)
-	water_changed.emit(water, MAX_WATER)
+	energy_changed.emit(energy, max_energy)
+	water_changed.emit(water, max_water)

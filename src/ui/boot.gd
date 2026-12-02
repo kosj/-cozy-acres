@@ -2,8 +2,6 @@ extends Control
 ## 첫 화면. 웹 브라우저는 사용자가 화면을 누르기 전에 소리를 막으므로,
 ## 여기서 한 번 입력을 받아 오디오를 풀고 게임 씬으로 넘어간다.
 
-const GAME_SCENE := "res://scenes/farm.tscn"
-
 @onready var _hint: Label = %Hint
 @onready var _version: Label = %Version
 
@@ -39,4 +37,4 @@ func _start() -> void:
 	_hint.text = "불러오는 중…"
 	# 다음 프레임에 전환해야 "불러오는 중" 글자가 먼저 그려진다.
 	await get_tree().process_frame
-	get_tree().change_scene_to_file(GAME_SCENE)
+	World.begin_game()

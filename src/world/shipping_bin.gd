@@ -10,6 +10,7 @@ func _ready() -> void:
 	super._ready()
 	add_to_group(SaveGame.SAVEABLE_GROUP)
 	prompt = "출하 상자"
+	SaveGame.claim(self)
 
 
 func interact(_player: Node3D) -> void:

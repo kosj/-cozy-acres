@@ -1,0 +1,18 @@
+{
+  "name": "prop_bench",
+  "source": "decimate",
+  "high": "prop_bench_raw.glb",
+  "high_tris": 100000,
+  "low_tris": 1200,
+  "budget_tris": 1500,
+  "texture_px": 1024,
+  "normal_map": true,
+  "dimensions_m": [
+    1.798,
+    1.069,
+    1.309
+  ],
+  "islands_before_cleanup": 1,
+  "faces_removed_as_debris": 0,
+  "out": "assets/models/props/prop_bench.glb"
+}

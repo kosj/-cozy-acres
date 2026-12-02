@@ -12,6 +12,8 @@ extends Resource
 ## 0이면 수확 후 사라지고, 1 이상이면 그 날 수 뒤 다시 열린다.
 @export var regrow_days: int = 0
 @export var harvest_count: int = 1
+## 수확할 때 하나 더 나올 확률(감자 0.25).
+@export var extra_chance: float = 0.0
 ## 자랄 수 있는 계절(GameClock.Season 값).
 @export var seasons: PackedInt32Array = PackedInt32Array([0])
 ## 다 자란 모습. 비어 있으면 placeholder_color 로 임시 모양을 만든다.

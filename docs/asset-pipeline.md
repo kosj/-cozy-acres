@@ -32,6 +32,7 @@ VARCO는 형태와 색을 빨리 잡는 데 쓰고, 게임에 들어가는 메�
 
 M0 시범 3종에 쓴 VARCO 포인트: 컨셉 이미지 6장 300, 3D 생성 3개 600, 리메시·리깅·애니메이션 0. 합계 900.
 M2 15종: 컨셉 이미지 16장 800, 3D 생성 15개 3,000. 합계 3,800. 누적 4,700.
+M3 15종(주민 4, 건물 3, 마을 소품 5, 작물 3): 컨셉 이미지 19장 950, 3D 생성 15개 3,000, 리메시·리깅·동작 0. 합계 3,950. 누적 8,650.
 
 ## 3. 변환 (Blender, 자동)
 
@@ -98,10 +99,25 @@ blender -b --factory-startup --python tools/blender/render_icons.py -- --size 12
   turnip=assets/models/crops/crop_turnip.glb hoe=assets/models/tools/tool_hoe.glb
 ```
 
+### 씨앗 아이콘
+
+```bash
+python3 tools/icons/seed_pouch.py assets/ui/icons strawberry cauliflower garlic
+```
+
+작물 아이콘(`render_icons.py` 결과)을 씨앗 주머니 그림에 얹어 `<작물>_seeds.png`를 만든다.
+
 ### 텍스처 압축
 
 모델에서 풀린 텍스처는 VRAM 압축(`compress/mode=2`)으로 가져와야 한다. 압축하지 않으면 텍스처 메모리가 약 3배가 된다.
-새 모델을 넣은 뒤 `assets/models/**/*.png.import`의 `compress/mode`가 2인지 확인한다.
+새 모델을 넣은 뒤 아래를 돌린다(노멀맵은 노멀맵 압축도 켠다).
+웹 빌드는 데스크톱(S3TC)·모바일(ETC2) 두 형식을 다 담으므로 가져올 때 해상도 상한도 건다:
+건물·캐릭터·나무는 색 1024·노멀 512, 작물·소품·도구·잔해는 색 512·노멀 256.
+M3에서 에셋이 33종으로 늘었는데 웹 패키지는 106MB → 38.7MB로 줄었다(M2 50MB). 화면 차이는 캡처 비교로 보이지 않았다.
+
+```bash
+python3 tools/fix_texture_imports.py && godot --headless --path . --import
+```
 
 ## 4. 검수 (자동)
 

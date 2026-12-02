@@ -30,7 +30,8 @@ func _ready() -> void:
 	_energy.add_theme_stylebox_override("fill", _energy_fill)
 
 	EventBus.time_changed.connect(func(_m: int) -> void: _time.text = GameClock.format_time())
-	EventBus.day_started.connect(func(_d: int) -> void: _date.text = GameClock.format_date())
+	EventBus.day_started.connect(func(_d: int) -> void: _refresh_date())
+	World.weather_changed.connect(func(_w: StringName) -> void: _refresh_date())
 	EventBus.money_changed.connect(func(total: int) -> void: _money.text = "%d G" % total)
 	EventBus.prompt_changed.connect(_on_prompt_changed)
 	EventBus.toast.connect(_show_toast)
@@ -40,14 +41,15 @@ func _ready() -> void:
 	Inventory.changed.connect(_refresh_hotbar)
 	resized.connect(_layout_hotbar)
 
-	_date.text = GameClock.format_date()
+	_refresh_date()
 	_time.text = GameClock.format_time()
 	_money.text = "%d G" % PlayerState.money
-	_on_energy_changed(PlayerState.energy, PlayerState.MAX_ENERGY)
+	_on_energy_changed(PlayerState.energy, PlayerState.max_energy)
 	_on_prompt_changed("")
 	_toast.modulate.a = 0.0
 	_layout_hotbar()
 	_refresh_hotbar()
+	_build_menu_button()
 
 
 func _process(_delta: float) -> void:
@@ -70,6 +72,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			Inventory.select(k - KEY_1)
 			AudioDirector.play_ui("ui_hotbar_select")
 	# 마우스 휠로 칸을 넘기지 않는다(카메라 확대에 쓴다).
+
+
+## 왼쪽 위 "주민" 버튼: 마을 사람 호감도 목록을 연다.
+func _build_menu_button() -> void:
+	var b := Button.new()
+	b.text = "주민"
+	b.custom_minimum_size = Vector2(96, 56)
+	b.position = Vector2(20, 20)
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(func() -> void:
+		AudioDirector.play_ui("ui_click")
+		var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+		if dialogs and GameClock.running:
+			dialogs.call("open_social"))
+	add_child(b)
+
+
+func _refresh_date() -> void:
+	_date.text = "%s (%s) · %s" % [GameClock.format_date(), World.weekday(), World.weather_name()]
 
 
 func _on_energy_changed(current: int, maximum: int) -> void:

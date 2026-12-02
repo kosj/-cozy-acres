@@ -11,8 +11,9 @@ const DAY_END_MINUTES := 26 * 60
 const DAYS_PER_SEASON := 28
 const SEASON_NAMES := ["봄", "여름", "가을", "겨울"]
 
-## 현실 1초에 흐르는 게임 분. 디버그 때 높이면 빨리 감기가 된다.
-@export var game_minutes_per_second: float = 1.0
+## 현실 1초에 흐르는 게임 분. 기본은 Balance.data.seconds_per_game_minute 의 역수(0.7초 → 약 1.43분).
+## 디버그 때 높이면 빨리 감기가 된다.
+var game_minutes_per_second: float = 1.0
 
 var day: int = 1
 var season: Season = Season.SPRING
@@ -25,10 +26,18 @@ var _accum: float = 0.0
 var _paused_by_focus := false
 ## 마지막 하루가 26:00에 쓰러져서 끝났는지.
 var passed_out := false
+## 마지막 하루가 끝난 시각(분). 늦게 잘수록 다음 날 기력이 덜 찬다.
+var ended_at_minutes := DAY_START_MINUTES
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	game_minutes_per_second = default_speed()
+
+
+## 밸런스 수치에 맞는 시간 속도(게임 분/현실 초).
+func default_speed() -> float:
+	return 1.0 / maxf(Balance.data.seconds_per_game_minute, 0.01)
 
 
 func _process(delta: float) -> void:
@@ -70,6 +79,7 @@ func start_day() -> void:
 func end_day(fainted: bool = false) -> void:
 	running = false
 	passed_out = fainted
+	ended_at_minutes = minutes
 	var finished_day := day
 	var season_changed := false
 	day += 1
@@ -82,6 +92,11 @@ func end_day(fainted: bool = false) -> void:
 	EventBus.day_ended.emit(finished_day)
 	if season_changed:
 		EventBus.season_changed.emit(season)
+
+
+## 시즌을 넘어 이어지는 날 번호(0부터). 주(7일) 계산에 쓴다.
+func total_days() -> int:
+	return (year - 1) * DAYS_PER_SEASON * 4 + int(season) * DAYS_PER_SEASON + day - 1
 
 
 ## 06:00 = 0.0, 26:00 = 1.0. 하늘색과 조명 보간에 쓴다.

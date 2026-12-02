@@ -1,0 +1,10 @@
+id,seed,sell,days,regrow,extra,from_day,to_day,note,source
+parsnip,20,35,4,0,0,1,28,starter (15 given),https://stardewvalleywiki.com/Spring
+green_bean,60,40,10,3,0,1,28,trellis,https://stardewvalleywiki.com/Spring
+cauliflower,80,175,12,0,0,1,28,,https://stardewvalleywiki.com/Spring
+potato,50,80,6,0,0.25,1,28,~25% extra potato,https://stardewvalleywiki.com/Crops
+tulip,20,30,6,0,0,1,28,flower,https://stardewvalleywiki.com/Spring
+kale,70,110,6,0,0,1,28,,https://stardewvalleywiki.com/Spring
+blue_jazz,30,50,7,0,0,1,28,flower,https://stardewvalleywiki.com/Spring
+strawberry,100,120,8,4,0,13,13,seeds only at Egg Festival (spring 13),https://stardewvalleywiki.com/Spring
+garlic,40,60,4,0,0,99,99,year 2+ (role reference only),https://stardewvalleywiki.com/Spring

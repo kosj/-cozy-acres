@@ -20,6 +20,11 @@ func interact(_player: Node3D) -> void:
 	pass
 
 
+## 화면 안내와 터치 버튼에 보일 이름. 상황에 따라 바꿀 때 덮어쓴다.
+func get_prompt(_player: Node3D) -> String:
+	return prompt
+
+
 ## 지금 상호작용할 수 있는지. 가방 상태 등에 따라 막을 때 덮어쓴다.
 func can_interact(_player: Node3D) -> bool:
 	return true

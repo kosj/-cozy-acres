@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CropData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/crop_data.gd" id="1_crop"]
+[ext_resource type="PackedScene" path="res://assets/models/crops/crop_garlic.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"garlic"
+display_name = "마늘"
+product_id = &"garlic"
+stage_days = PackedInt32Array(1, 1, 1, 1)
+regrow_days = 0
+seasons = PackedInt32Array(0)
+model = ExtResource("2_model")
+mature_offset_y = -0.09
+placeholder_color = Color(0.93, 0.88, 0.92, 1)

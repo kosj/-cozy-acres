@@ -27,12 +27,15 @@ buses/default_bus_layout="res://default_bus_layout.tres"
 EventBus="*res://src/core/event_bus.gd"
 Platform="*res://src/core/platform.gd"
 Quality="*res://src/core/quality.gd"
+Balance="*res://src/core/balance.gd"
 GameClock="*res://src/core/game_clock.gd"
 SaveGame="*res://src/core/save_game.gd"
 AudioDirector="*res://src/core/audio_director.gd"
 ItemDB="*res://src/core/item_db.gd"
 PlayerState="*res://src/core/player_state.gd"
 Inventory="*res://src/inventory/inventory.gd"
+Relationships="*res://src/npc/relationships.gd"
+World="*res://src/core/world.gd"
 
 [display]
 

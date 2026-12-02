@@ -13,3 +13,4 @@ seasons = PackedInt32Array(0)
 model = ExtResource("2_model")
 mature_offset_y = -0.03
 placeholder_color = Color(0.72, 0.56, 0.36, 1)
+extra_chance = 0.25
