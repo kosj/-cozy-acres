@@ -28,6 +28,7 @@ func _build() -> void:
 	_place_fences()
 	_spawn_trees()
 	_place_town_sign()
+	_dress()
 	_player.target_changed.connect(_on_target_changed)
 	_on_target_changed(_player.target_cell)
 	EventBus.request_sleep.connect(_on_request_sleep)
@@ -118,3 +119,50 @@ func _spawn_trees() -> void:
 	rng.seed = 3
 	for p: Vector3 in TREE_SPOTS:
 		spawn_tree($Props, TREE, p, rng)
+
+
+## 꽃·덤불·숲 가장자리·작은 돌. 밭(괭이질하는 곳), 연못, 길, 나무 기둥은 비운다.
+func _dress() -> void:
+	var d := Decor.new()
+	d.name = "Decor"
+	d.setup(self)
+	var field := Rect2(Vector2(_grid.area.position), Vector2(_grid.area.size)).grow(0.9)
+	d.avoid_rects = [field, Rect2(-2.0, -3.8, 1.6, 1.6), Rect2(6.5, 18.5, 1.0, 1.0)]
+	d.avoid_circles = [Vector3(POND_CENTER.x, POND_CENTER.z, POND_RADIUS + 0.5)]
+	for t: Vector3 in TREE_SPOTS:
+		d.avoid_circles.append(Vector3(t.x, t.z, 0.9))
+
+	# 집 앞 화단: 문 양옆 덤불과 꽃
+	d.bush_line(Vector2(-8.0, -4.9), Vector2(-7.0, -4.9), 1.0, 21, 0.1, Vector2(0.75, 0.9))
+	d.bush_line(Vector2(-3.7, -4.9), Vector2(-2.4, -4.9), 1.3, 22, 0.1, Vector2(0.7, 0.85))
+	d.flowers(Vector2(-8.6, -3.4), 1.0, 14, 31, [Decor.Kind.DAISY, Decor.Kind.COSMOS])
+	d.flowers(Vector2(-3.4, -3.9), 0.7, 8, 32, [Decor.Kind.COSMOS, Decor.Kind.BUTTERCUP])
+	# 연못가: 제비꽃과 데이지, 작은 돌
+	d.flowers(Vector2(-9.3, 5.6), 1.1, 14, 41, [Decor.Kind.VIOLET, Decor.Kind.DAISY])
+	d.flowers(Vector2(-3.0, 9.1), 1.0, 12, 42, [Decor.Kind.VIOLET, Decor.Kind.DAISY])
+	d.flowers(Vector2(-7.6, 10.4), 0.9, 10, 43, [Decor.Kind.VIOLET])
+	d.rocks(Vector2(-8.9, 8.2), 0.5, 3, 44)
+	d.rocks(Vector2(-3.3, 5.6), 0.5, 2, 45)
+	# 밭 동쪽 풀밭과 마을 가는 길가
+	d.flowers(Vector2(19.0, 3.0), 1.6, 18, 51)
+	d.flowers(Vector2(18.4, 9.6), 1.2, 12, 52)
+	d.flowers(Vector2(6.3, 15.0), 0.9, 10, 53, [Decor.Kind.BUTTERCUP, Decor.Kind.DAISY])
+	d.flowers(Vector2(10.8, 17.2), 1.1, 12, 54)
+	d.flowers(Vector2(6.0, 22.4), 0.9, 9, 55, [Decor.Kind.COSMOS, Decor.Kind.DAISY])
+	d.flowers(Vector2(10.9, 25.2), 1.0, 10, 56, [Decor.Kind.BUTTERCUP])
+	d.rocks(Vector2(6.9, 13.4), 0.6, 2, 57)
+	d.rocks(Vector2(10.4, 21.0), 0.5, 2, 58)
+	# 넓은 들판 군데군데
+	for c: Vector3 in [Vector3(-14, -2, 2.0), Vector3(-12, 18, 2.0), Vector3(20, 18, 2.0), Vector3(14, -10, 1.8),
+			Vector3(-14, 24, 1.5), Vector3(0, 24, 1.6), Vector3(22, -10, 1.4), Vector3(-16, -11, 1.4), Vector3(-1, 16, 1.3)]:
+		d.flowers(Vector2(c.x, c.y), c.z, int(c.z * 11.0), int(c.x * 31.0 + c.y * 7.0))
+	# 맵 가장자리: 안쪽 덤불 띠(보이지 않는 벽을 가려 준다)와 바깥 숲
+	var b := bounds
+	d.bush_line(Vector2(b.position.x + 0.7, b.position.y + 2.0), Vector2(b.position.x + 0.7, b.end.y - 1.0), 2.2, 61)
+	d.bush_line(Vector2(b.end.x - 0.7, b.position.y + 2.0), Vector2(b.end.x - 0.7, b.end.y - 1.0), 2.2, 62)
+	d.bush_line(Vector2(b.position.x + 2.0, b.position.y + 0.7), Vector2(b.end.x - 2.0, b.position.y + 0.7), 2.4, 63)
+	d.bush_line(Vector2(b.position.x + 2.0, b.end.y - 0.7), Vector2(6.0, b.end.y - 0.7), 2.4, 64)
+	d.bush_line(Vector2(11.0, b.end.y - 0.7), Vector2(b.end.x - 2.0, b.end.y - 0.7), 2.4, 65)
+	d.tree_ring(b, 7.5, 3.7, 71, [Rect2(5.5, b.end.y - 1.0, 6.0, 20.0)])
+	d.build()
+	add_child(d)

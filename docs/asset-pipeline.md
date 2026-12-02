@@ -131,6 +131,18 @@ M3에서 에셋이 33종으로 늘었는데 웹 패키지는 106MB → 38.7MB로
 python3 tools/fix_texture_imports.py && godot --headless --path . --import
 ```
 
+### 월드 꾸미기 (꽃·덤불·숲 가장자리)
+
+`src/world/decor.gd`(Decor)가 장소마다 들꽃 무리, 덤불, 맵 둘레 숲, 작은 돌을 흩뿌린다. 무엇을 어디에 둘지는 `farm.gd`·`town.gd`의 `_dress()`에 적는다.
+
+- 종류마다 20m 칸으로 나눈 MultiMesh 하나씩이라 화면 밖 칸은 통째로 건너뛴다. 꽃 네 종류는 메시 하나를 같이 쓰고 인스턴스 custom data로 아틀라스 칸만 바꾼다.
+- 꽃: 사각형 한 장을 셰이더가 카메라 쪽으로 돌리고 윗부분을 살짝 젖힌다(`decor_flower.gdshader`). 그림자 없음.
+- 덤불: 덩어리 6개를 합친 메시에 잎 무늬를 세 방향에서 입힌다(`decor_bush.gdshader`). 걸어 다니는 범위 안 덤불에는 원기둥 충돌이 붙는다. 마을 사람이 다니는 길·일과 자리에는 두지 않는다.
+- 숲: `tools/blender/make_far_tree.py`로 tree_oak를 1,260 삼각형(원본 2,800, 45%)으로 줄인 `tree_oak_far.obj`를 쓰고, 재질은 원래 나무 것을 그대로 쓴다. 그림자를 끄고 땅 셰이더가 범위 밖을 숲 바닥 색으로 칠한다. 카메라가 남쪽 위에서 보므로 남쪽 줄은 4m 더 떨어뜨린다.
+- 텍스처(`assets/textures/decor/`)는 `tools/decor/make_decor_textures.py`가 코드로 그린다.
+- 품질이 낮으면 꽃·돌·숲 나무를 일부만 그린다(`visible_instance_count`).
+- `tests/decor_test.tscn`: 밭·길·광장·문 앞·일과 자리를 막지 않는지, 숲이 범위 밖인지, MultiMesh 40개·삼각형 26만 개 예산을 넘지 않는지 본다.
+
 ## 4. 검수 (자동)
 
 ```bash

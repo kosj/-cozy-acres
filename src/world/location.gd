@@ -51,6 +51,7 @@ func _apply_ground() -> void:
 	mat.set_shader_parameter("path_count", mini(paths.size(), 12))
 	mat.set_shader_parameter("plazas", circles)
 	mat.set_shader_parameter("plaza_count", mini(plazas.size(), 4))
+	mat.set_shader_parameter("walk_rect", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
 
 
 func _make_bounds() -> void:

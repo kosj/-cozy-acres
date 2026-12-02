@@ -67,6 +67,10 @@ jobs:
       - name: Tutorial test
         run: godot --headless --path . res://tests/tutorial_test.tscn
 
+      # 꽃·덤불·숲이 길과 밭을 막지 않는지, 그리기 예산을 넘지 않는지
+      - name: Decor test
+        run: godot --headless --path . res://tests/decor_test.tscn
+
       # 무작위로 며칠씩 놀아 보며 스크립트 오류가 나는지 본다.
       - name: Fuzz test (random play)
         run: |

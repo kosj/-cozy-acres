@@ -19,7 +19,8 @@
 | `assets/ui/icons/*` | 아이템 아이콘 | 위 3D 모델을 Blender로 찍음 (`tools/blender/render_icons.py`, `tools/icons/seed_pouch.py`) | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/paper_grain.png` | 크라프트지 결 | 이 프로젝트 (`tools/ui/make_paper_grain.py`) | 이 프로젝트 소유 | — |
 | `assets/ui/theme.tres` | UI 테마 | 이 프로젝트 (`tools/build_ui_theme.gd`) | 이 프로젝트 소유 | — |
-| `assets/shaders/*` | 땅·풀·물·흙 셰이더 | 이 프로젝트 | 이 프로젝트 소유 | — |
+| `assets/shaders/*` | 땅·풀·물·흙·들꽃·덤불 셰이더 | 이 프로젝트 | 이 프로젝트 소유 | — |
+| `assets/textures/*` | 들꽃 아틀라스, 덤불 잎 무늬 | 이 프로젝트 (`tools/decor/make_decor_textures.py`, 코드로 그림) | 이 프로젝트 소유 | — |
 | `assets/audio/*` | 소리 (아직 없음) | ElevenLabs Starter 플랜(유료)으로 만들 예정 | 유료 플랜 생성물은 상업 이용 가능 | 구독 중에 만든 것만 쓴다. 무료 플랜 생성물은 넣지 않는다 |
 | `icon.svg` | 게임 아이콘 | 이 프로젝트 | 이 프로젝트 소유 | — |
 

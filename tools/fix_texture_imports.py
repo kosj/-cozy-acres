@@ -10,6 +10,7 @@ VRAM 압축(mode=2)은 웹 빌드에 데스크톱(S3TC)과 모바일(ETC2) 두 �
 노멀맵은 색 텍스처의 절반이면 충분하다.
   건물·캐릭터·나무: 색 1024, 노멀 512
   작물·소품·도구·잔해: 색 512, 노멀 256
+assets/textures/ 의 꾸미기 텍스처(들꽃 아틀라스, 잎)도 같은 압축을 쓰고 밉맵을 만든다(멀리서 반짝이지 않게).
 
   python3 tools/fix_texture_imports.py && godot --headless --path . --import
 """
@@ -28,7 +29,8 @@ def size_limit(path: str) -> int:
 
 
 changed = 0
-for path in glob.glob("assets/models/**/*.png.import", recursive=True):
+paths = glob.glob("assets/models/**/*.png.import", recursive=True) + glob.glob("assets/textures/**/*.png.import", recursive=True)
+for path in paths:
     s = open(path, encoding="utf-8").read()
     t = re.sub(r"compress/mode=\d", "compress/mode=4", s)
     t = re.sub(r"compress/rdo_quality_loss=[\d.]+", "compress/rdo_quality_loss=2.0", t)
@@ -36,6 +38,8 @@ for path in glob.glob("assets/models/**/*.png.import", recursive=True):
     if path.endswith("_normal.png.import"):
         t = re.sub(r"compress/normal_map=\d", "compress/normal_map=1", t)
     t = re.sub(r"process/size_limit=\d+", f"process/size_limit={size_limit(path)}", t)
+    if "/textures/" in path:
+        t = re.sub(r"mipmaps/generate=\w+", "mipmaps/generate=true", t)
     if t != s:
         open(path, "w", encoding="utf-8").write(t)
         changed += 1

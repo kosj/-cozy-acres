@@ -24,6 +24,12 @@ uniform vec4 stone_b : source_color = vec4(0.60, 0.58, 0.55, 1.0);
 uniform vec4 mortar : source_color = vec4(0.42, 0.40, 0.36, 1.0);
 uniform float stone_size = 0.55;
 
+// 걸어 다니는 범위 (x, z, 너비, 깊이). 그 바깥은 숲 바닥처럼 어둡고 푸르게 바뀐다.
+uniform vec4 walk_rect = vec4(-1000.0, -1000.0, 2000.0, 2000.0);
+uniform vec4 forest_color : source_color = vec4(0.25, 0.36, 0.17, 1.0);
+// 풀밭 군데군데 아주 작은 흰·노란 꽃점(멀리서 보면 들판이 반짝인다). 0이면 없다.
+uniform float speck_amount : hint_range(0.0, 2.0) = 1.0;
+
 // 비 오는 날 땅을 조금 어둡고 윤기 나게 한다.
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 
@@ -74,9 +80,34 @@ void fragment() {
 	float dry = ca_noise(p * 0.045 + 17.0);
 	vec3 c = mix(color_a.rgb, color_b.rgb, smoothstep(0.32, 0.72, n));
 	c = mix(c, color_dry.rgb, smoothstep(0.62, 0.86, dry) * 0.55);
+	// 아주 넓은 밝기 얼룩(구름 그림자처럼 천천히 바뀌는 들판)
+	c *= 0.92 + ca_noise(p * 0.022 + 5.0) * 0.16;
 	// 아주 잔 얼룩
 	c *= 0.94 + ca_noise(p * 2.2) * 0.12;
 	float rough = 1.0;
+
+	// 꽃점: 20cm 칸마다 드물게 하나. 들판 노이즈가 높은 곳에 몰린다.
+	if (speck_amount > 0.0) {
+		vec2 g = p * 5.0;
+		vec2 cell = floor(g);
+		float h = ca_hash(cell + 3.7);
+		float meadow = smoothstep(0.5, 0.8, ca_noise(p * 0.09 + 41.0));
+		if (h > 1.0 - 0.07 * meadow * speck_amount) {
+			vec2 jit = vec2(ca_hash(cell + 1.1), ca_hash(cell + 2.3)) - 0.5;
+			float d = length(fract(g) - 0.5 - jit * 0.5);
+			float dot_m = 1.0 - smoothstep(0.1, 0.19, d);
+			float tone = ca_hash(cell + 9.1);
+			vec3 col = tone > 0.55 ? vec3(0.96, 0.94, 0.86) : (tone > 0.2 ? vec3(0.95, 0.8, 0.3) : vec3(0.72, 0.6, 0.86));
+			c = mix(c, col, dot_m * 0.9);
+		}
+	}
+
+	// 숲 바닥: 범위 밖으로 갈수록 어두운 풀색으로. 경계는 노이즈로 흔든다.
+	vec2 lo = p - walk_rect.xy;
+	vec2 hi = walk_rect.xy + walk_rect.zw - p;
+	float inside = min(min(lo.x, lo.y), min(hi.x, hi.y));
+	float forest = smoothstep(1.5, -4.0, inside + (ca_noise(p * 0.35) - 0.5) * 3.0);
+	c = mix(c, forest_color.rgb * (0.82 + ca_noise(p * 1.3 + 3.0) * 0.36), forest * 0.85);
 
 	float edge_n = ca_noise(p * 1.7) - 0.5;
 	if (path_count > 0) {
