@@ -9,6 +9,7 @@ enum Season { SPRING, SUMMER, FALL, WINTER }
 const DAY_START_MINUTES := 6 * 60
 const DAY_END_MINUTES := 26 * 60
 const DAYS_PER_SEASON := 28
+## 한국어 원문. 화면에 보일 때는 season_name()으로 옮긴다.
 const SEASON_NAMES := ["봄", "여름", "가을", "겨울"]
 
 ## 현실 1초에 흐르는 게임 분. 기본은 Balance.data.seconds_per_game_minute 의 역수(0.7초 → 약 1.43분).
@@ -109,8 +110,14 @@ func format_time() -> String:
 	return "%02d:%02d" % [hour, minutes % 60]
 
 
+## 예: "1년차 봄 5일" / "Spring 5, Year 1"
 func format_date() -> String:
-	return "%d년차 %s %d일" % [year, SEASON_NAMES[season], day]
+	return tr("{year}년차 {season} {day}일").format({"year": year, "season": season_name(), "day": day})
+
+
+## 지금 계절 이름(고른 언어로).
+func season_name(s: int = -1) -> String:
+	return tr(SEASON_NAMES[season if s < 0 else s])
 
 
 func to_dict() -> Dictionary:

@@ -264,7 +264,7 @@ func use_tool() -> void:
 		ItemData.Kind.SEED:
 			_plant(item, cell)
 		_:
-			EventBus.toast.emit("%s은(는) 출하 상자에 넣어 팔 수 있습니다" % item.display_name)
+			EventBus.toast.emit(tr("%s은(는) 출하 상자에 넣어 팔 수 있습니다") % tr(item.display_name))
 
 
 func _use_tool_item(item: ItemData, cell: Vector2i) -> void:
@@ -277,7 +277,7 @@ func _use_tool_item(item: ItemData, cell: Vector2i) -> void:
 		_act(&"swing", item.tool, func() -> void: EventBus.tool_used.emit(item.tool, cell, false))
 		return
 	if not PlayerState.use_energy(grid.energy_cost(action, cell)):
-		EventBus.toast.emit("너무 지쳤습니다. 오늘은 쉬세요")
+		EventBus.toast.emit(tr("너무 지쳤습니다. 오늘은 쉬세요"))
 		return
 	var debris_kind := grid.debris_at(cell)
 	_act(&"swing", item.tool, _apply_tool_action.bind(item.tool, action, cell, debris_kind))
@@ -299,17 +299,17 @@ func _use_watering_can(cell: Vector2i) -> void:
 		_act(&"water", tool, func() -> void:
 			PlayerState.refill_water()
 			EventBus.fx_requested.emit(&"water", cell)
-			EventBus.toast.emit("물뿌리개를 가득 채웠습니다")
+			EventBus.toast.emit(tr("물뿌리개를 가득 채웠습니다"))
 			AudioDirector.play_sfx("sfx_water_refill"))
 		return
 	if not grid.can_water(cell):
 		return
 	if PlayerState.water <= 0:
-		EventBus.toast.emit("물뿌리개가 비었습니다. 연못에서 채우세요")
+		EventBus.toast.emit(tr("물뿌리개가 비었습니다. 연못에서 채우세요"))
 		AudioDirector.play_sfx("sfx_water_empty")
 		return
 	if not PlayerState.use_energy(Balance.data.tool_energy):
-		EventBus.toast.emit("너무 지쳤습니다. 오늘은 쉬세요")
+		EventBus.toast.emit(tr("너무 지쳤습니다. 오늘은 쉬세요"))
 		return
 	PlayerState.use_water()
 	_act(&"water", tool, func() -> void:
@@ -329,13 +329,13 @@ func _plant(item: ItemData, cell: Vector2i) -> void:
 			EventBus.fx_requested.emit(&"dirt", cell)
 			AudioDirector.play_sfx("sfx_seed_plant"))
 	elif not grid.is_tilled(cell):
-		EventBus.toast.emit("괭이로 간 땅에만 심을 수 있습니다")
+		EventBus.toast.emit(tr("괭이로 간 땅에만 심을 수 있습니다"))
 
 
 func _give(id: StringName, count: int) -> bool:
 	var left := Inventory.add_item(id, count)
 	if left > 0:
-		EventBus.toast.emit("가방이 가득 찼습니다")
+		EventBus.toast.emit(tr("가방이 가득 찼습니다"))
 		return false
 	AudioDirector.play_sfx("sfx_item_pickup")
 	return true
@@ -393,7 +393,7 @@ func _harvest(cell: Vector2i) -> void:
 	var crop := ItemDB.crop(crop_id)
 	# 가방에 자리가 없으면 수확하지 않는다.
 	if not Inventory.can_add(crop.product_id, crop.harvest_count + (1 if crop.extra_chance > 0.0 else 0)):
-		EventBus.toast.emit("가방이 가득 찼습니다")
+		EventBus.toast.emit(tr("가방이 가득 찼습니다"))
 		return
 	_act(&"pickup", -1, _apply_harvest.bind(cell, crop_id))
 
@@ -433,11 +433,11 @@ func _update_prompt() -> void:
 	if grid:
 		var crop_cell: Variant = _harvest_candidate()
 		if crop_cell != null:
-			text = "수확"
+			text = tr("수확")
 		elif grid.debris_at(target_cell) == &"weed":
-			text = "잡초 뽑기"
+			text = tr("잡초 뽑기")
 		elif grid.is_dead(target_cell):
-			text = "시든 작물 치우기"
+			text = tr("시든 작물 치우기")
 	if text.is_empty():
 		var obj := _interactable_candidate()
 		if obj:

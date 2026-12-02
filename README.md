@@ -3,9 +3,11 @@
 농사, 채집, 마을 주민과의 관계를 다루는 3D 코지 농장 게임. Godot 4.7로 만들고 웹(데스크톱·모바일 브라우저)에 먼저 내고, 같은 프로젝트로 윈도우 버전을 낸다.
 
 - 플레이: main에 푸시하면 GitHub Pages로 자동 배포된다.
-- 현재 단계: **M3 봄 한 철** — 봄 28일을 처음부터 끝까지 할 수 있다: 농장 남쪽 길로 가는 마을, 주민 4명(일과·대화·선물·호감도),
-  마을 잡화점, 봄 작물 6종, 비 오는 날 자동 물주기, 계절이 바뀌면 시드는 작물. 난이도 곡선은 장르 기준(스타듀 밸리 1년차 봄)에 맞추고 자동으로 검사한다([밸런스](docs/balance.md)).
+- 현재 단계: **M4 다듬기와 웹 출시** — 봄 28일을 처음부터 끝까지 할 수 있다(마을, 주민 4명, 잡화점, 봄 작물 6종, 비, 계절).
+  M4에서 첫 주 튜토리얼, 웹 로딩 분할(첫 다운로드 19MB), 한국어·영어, "농부의 서류철" UI([UI 디자인](docs/ui-design.md)),
+  배포용 라이선스 정리([에셋과 라이선스](docs/licenses.md))를 더했다. 난이도 곡선은 장르 기준(스타듀 밸리 1년차 봄)에 맞추고 자동으로 검사한다([밸런스](docs/balance.md)).
   남은 것은 A등급 손 폴리싱(플레이어·농가·주민), 효과음·음악, 실제 휴대폰 확인이다.
+- 언어: 한국어, English. 첫 화면에서 고르고, 처음에는 브라우저 언어를 따른다.
 
 ## 실행
 
@@ -90,9 +92,13 @@ godot --headless --path . res://tests/smoke_test.tscn              # 농사 한 
 godot --headless --path . res://tests/balance/balance_test.tscn    # 난이도 곡선을 기준 게임과 비교 (1초)
 godot --headless --path . res://tests/balance/fidelity_test.tscn   # 시뮬레이터 = 실제 게임 규칙인지 (30초)
 godot --headless --path . res://tests/tutorial_test.tscn           # "할 일" 안내가 단계마다 넘어가는지, 장소 이동·저장 뒤에도 이어지는지 (25초)
+godot --headless --path . res://tests/i18n_test.tscn               # 화면 글·대사마다 영어가 있는지
+godot --headless --path . res://tests/assets_test.tscn             # 모든 에셋에 라이선스가 적혀 있는지, 글꼴에 모든 글자가 있는지
+godot --headless --path . res://tests/smoke_test.tscn -- --lang=en # 영어로 한 바퀴
 ```
 
-CI(`.github/workflows/web.yml`)가 푸시마다 세 테스트 → 웹 내보내기 → Pages 배포를 하고, 밸런스 결과 표(balance_report.csv)를 산출물로 올린다.
+CI(`.github/workflows/web.yml`)가 푸시마다 모든 테스트 → 웹 내보내기(+마을 묶음, 라이선스 표시) → Pages 배포를 하고,
+밸런스 결과 표(balance_report.csv)와 itch.io에 그대로 올릴 웹 빌드(cozy-acres-web)를 산출물로 올린다.
 윈도우 빌드는 `Windows build` 워크플로를 수동 실행하거나 `v*` 태그를 푸시하면 아티팩트로 나온다.
 
 ## 공정 문서
@@ -101,7 +107,13 @@ CI(`.github/workflows/web.yml`)가 푸시마다 세 테스트 → 웹 내보내�
 - [3D 에셋 공정](docs/asset-pipeline.md): VARCO → Blender 자동 변환 → 검수 → 폴리싱 → Godot
 - [사운드 공정](docs/audio-pipeline.md): ElevenLabs 목록, 생성 순서, 음량 맞추기
 - [밸런스](docs/balance.md): 기준 게임 수치와 출처, 난이도 곡선, 자동 검사 구조, 수치 바꾸는 법
+- [UI 디자인](docs/ui-design.md): "농부의 서류철" 방향, 색·글꼴·모양 원칙, UI 키트(`src/ui/kit`)와 테마 만드는 법
+- [언어](docs/localization.md): 한국어·영어, 글 더하는 법, 번역 검사
+- [웹 로딩 분할](docs/web-loading.md): 첫 다운로드와 마을 묶음
+- [에셋과 라이선스](docs/licenses.md): 배포해도 되는 에셋만 넣기
 
 ## 라이선스
 
-- 글꼴: Pretendard (SIL Open Font License 1.1, `assets/fonts/Pretendard-LICENSE.txt`)
+- 모든 에셋의 출처와 라이선스는 [에셋과 라이선스](docs/licenses.md)에 있다. 표에 없는 파일이 들어오면 CI가 실패한다.
+- 글꼴: Gaegu, Gowun Dodum (SIL Open Font License 1.1, `assets/fonts/*-OFL.txt`). 게임에 쓰는 글자만 남기고, Gaegu 한글은 영문과 크기를 맞췄다(`tools/fonts/subset.py`).
+- 게임 첫 화면의 "만든 것과 라이선스"와 빌드의 `THIRD-PARTY-NOTICES.txt`에 글꼴·Godot 엔진·VARCO 3D 표시가 들어 있다.

@@ -1,0 +1,9 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/Gaegu-Bold.ttf" id="1_me0k3"]
+[ext_resource type="FontFile" path="res://assets/fonts/GowunDodum-Regular.ttf" id="2_damht"]
+
+[resource]
+fallbacks = Array[Font]([ExtResource("2_damht")])
+base_font = ExtResource("1_me0k3")
+spacing_glyph = -1

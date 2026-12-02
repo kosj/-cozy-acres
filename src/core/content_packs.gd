@@ -122,7 +122,7 @@ func _next() -> void:
 		return
 	if not OS.has_feature("web"):
 		# 웹이 아닌데 표식이 없으면 받을 곳이 없다(내보내기 설정 문제).
-		_fail(id, "묶음이 빌드에 없습니다")
+		_fail(id, "묶음이 빌드에 없습니다")  # notr: 개발자 기록
 		return
 	_base_url = _page_base_url()
 	if not _manifest_loaded:
@@ -155,7 +155,7 @@ func _start_download(id: StringName) -> void:
 func _request(url: String) -> void:
 	var err := _http.request(url)
 	if err != OK:
-		_retry(_current, "요청 실패 (%s)" % error_string(err))
+		_retry(_current, "요청 실패 (%s)" % error_string(err))  # notr: 개발자 기록
 
 
 func _on_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -174,7 +174,7 @@ func _on_request_completed(result: int, code: int, _headers: PackedStringArray, 
 		return
 	var cached := _cache_path(id)
 	if not ok:
-		_retry(id, "받기 실패 (결과 %d, HTTP %d)" % [result, code])
+		_retry(id, "받기 실패 (결과 %d, HTTP %d)" % [result, code])  # notr: 개발자 기록
 		return
 	var sha: String = _manifest.get(String(id), {}).get("sha256", "")
 	if not sha.is_empty():
@@ -183,11 +183,11 @@ func _on_request_completed(result: int, code: int, _headers: PackedStringArray, 
 		ctx.update(body)
 		var got := ctx.finish().hex_encode()
 		if got != sha:
-			_retry(id, "파일이 손상됐습니다 (%d바이트, %s)" % [body.size(), got.substr(0, 12)])
+			_retry(id, "파일이 손상됐습니다 (%d바이트, %s)" % [body.size(), got.substr(0, 12)])  # notr: 개발자 기록
 			return
 	var f := FileAccess.open(cached, FileAccess.WRITE)
 	if f == null:
-		_retry(id, "저장 실패 (%s)" % error_string(FileAccess.get_open_error()))
+		_retry(id, "저장 실패 (%s)" % error_string(FileAccess.get_open_error()))  # notr: 개발자 기록
 		return
 	f.store_buffer(body)
 	f.close()
@@ -198,10 +198,10 @@ func _finish(id: StringName, path: String, sha: String) -> void:
 	# 이미 있는 파일(스크립트, 프로젝트 설정, uid 목록)은 덮어쓰지 않고 새 파일만 더한다.
 	if not ProjectSettings.load_resource_pack(path, false):
 		DirAccess.remove_absolute(path)
-		_retry(id, "묶음을 열 수 없습니다")
+		_retry(id, "묶음을 열 수 없습니다")  # notr: 개발자 기록
 		return
 	if not _has_marker(id):
-		_retry(id, "묶음에 필요한 파일이 없습니다")
+		_retry(id, "묶음에 필요한 파일이 없습니다")  # notr: 개발자 기록
 		return
 	_register_uids(id)
 	if not sha.is_empty():

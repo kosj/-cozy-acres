@@ -1,7 +1,8 @@
 class_name Dialogue
 extends RefCounted
 ## data/dialogue.csv 에서 대사를 고른다.
-## 열: npc, key, text. 같은 npc·key 줄이 여러 개면 날짜에 따라 하나를 고른다(같은 날에는 같은 줄).
+## 열: npc, key, text(한국어), text_en(영어). 고른 언어 열이 비어 있으면 한국어를 쓴다.
+## 같은 npc·key 줄이 여러 개면 날짜에 따라 하나를 고른다(같은 날에는 같은 줄, 언어와 상관없이 같은 줄).
 ## key 종류
 ##   intro          처음 만났을 때
 ##   day            평소 인사(봄 아무 날)
@@ -16,7 +17,10 @@ extends RefCounted
 
 const PATH := "res://data/dialogue.csv"
 
-static var _lines: Dictionary = {}  # "npc/key" -> PackedStringArray
+## 언어별 대사 열 이름. 없는 언어는 한국어(text)를 쓴다.
+const COLUMNS := {"ko": "text", "en": "text_en"}
+
+static var _lines: Dictionary = {}  # "npc/key" -> {"ko": PackedStringArray, "en": PackedStringArray}
 static var _loaded := false
 
 
@@ -30,22 +34,36 @@ static func _load() -> void:
 	var header := f.get_csv_line()
 	var col_npc := header.find("npc")
 	var col_key := header.find("key")
-	var col_text := header.find("text")
+	var cols := {}
+	for lang: String in COLUMNS:
+		cols[lang] = header.find(COLUMNS[lang])
 	while not f.eof_reached():
 		var row := f.get_csv_line()
-		if row.size() <= col_text or row[col_npc].is_empty():
+		if row.size() <= cols["ko"] or row[col_npc].is_empty():
 			continue
 		var k := "%s/%s" % [row[col_npc], row[col_key]]
-		# PackedStringArray 는 값으로 복사되므로 꺼내서 더한 뒤 다시 넣는다.
-		var pool: PackedStringArray = _lines.get(k, PackedStringArray())
-		pool.append(row[col_text].replace("\\n", "\n"))
-		_lines[k] = pool
+		var pools: Dictionary = _lines.get(k, {})
+		var ko: String = row[cols["ko"]].replace("\\n", "\n")
+		for lang: String in COLUMNS:
+			var c: int = cols[lang]
+			var text: String = row[c].replace("\\n", "\n") if c >= 0 and c < row.size() else ""
+			# PackedStringArray 는 값으로 복사되므로 꺼내서 더한 뒤 다시 넣는다.
+			var pool: PackedStringArray = pools.get(lang, PackedStringArray())
+			pool.append(text if not text.is_empty() else ko)
+			pools[lang] = pool
+		_lines[k] = pools
 
 
-static func lines(npc_id: StringName, key: String) -> PackedStringArray:
+## 그 npc·key 의 줄들(고른 언어로). lang 을 주면 그 언어로.
+static func lines(npc_id: StringName, key: String, lang: String = "") -> PackedStringArray:
 	if not _loaded:
 		_load()
-	return _lines.get("%s/%s" % [npc_id, key], PackedStringArray())
+	if lang.is_empty():
+		lang = TranslationServer.get_locale().substr(0, 2)
+	if not COLUMNS.has(lang):
+		lang = "ko"
+	var pools: Dictionary = _lines.get("%s/%s" % [npc_id, key], {})
+	return pools.get(lang, PackedStringArray())
 
 
 ## key 의 줄 하나를 날짜로 정해 고른다. 없으면 빈 문자열.

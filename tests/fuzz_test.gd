@@ -19,6 +19,8 @@ const MOVES := [&"move_left", &"move_right", &"move_up", &"move_down"]
 
 
 func _ready() -> void:
+	# 원문(한국어) 글과 비교하므로 기기 언어와 상관없이 한국어로 돌린다.
+	Locale.set_language("ko", false)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := {}
 	for a in OS.get_cmdline_user_args():

@@ -1,6 +1,6 @@
 class_name Tutorial
 extends PanelContainer
-## 처음 며칠 동안 왼쪽 위 "주민" 버튼 아래에 뜨는 "할 일" 카드.
+## 처음 며칠 동안 왼쪽 위 "주민" 버튼에 매달려 뜨는 "할 일" 꼬리표.
 ## 한 번에 한 단계만 보여 주고, 해낸 순간 체크 표시와 소리를 낸 뒤 다음 단계로 넘어간다.
 ## 이미 해 둔 단계(카드가 뜨기 전에 밭을 갈았다 등)는 건너뛴다.
 ##
@@ -25,7 +25,9 @@ const STEPS := [
 	{"id": &"done", "title": "이제 자유롭게!", "text": "농사도, 마을 사람과의 우정도 마음 가는 대로 해요. 호감도는 왼쪽 위 '주민'에서 볼 수 있어요."},
 ]
 const START_SEEDS := &"turnip_seeds"
-const WIDTH := 300.0
+const WIDTH := 310.0
+## 꼬리표 안쪽 글 폭(왼쪽 구멍 자리 44px, 오른쪽 여백 16px을 뺀 값)
+const BODY_WIDTH := WIDTH - 60.0
 ## 해낸 단계의 체크 표시를 보여 주는 시간(초)
 const CHECK_SECONDS := 1.0
 ## 마지막 카드("이제 자유롭게!")가 저절로 닫히는 시간(초)
@@ -168,12 +170,12 @@ func _complete() -> void:
 	_check.visible = true
 	_check.pop()
 	AudioDirector.play_ui("ui_quest_done")
-	_title.add_theme_color_override("font_color", Color(0.3, 0.55, 0.25))
+	_title.add_theme_color_override("font_color", Look.SPROUT)
 	_refresh_layout()
 	await get_tree().create_timer(CHECK_SECONDS, true, false, true).timeout
 	if not is_inside_tree():
 		return
-	_title.remove_theme_color_override("font_color")
+	_title.add_theme_color_override("font_color", Look.INK)
 	_check.visible = false
 	_busy = false
 	if step != at:
@@ -214,22 +216,14 @@ static func _any_cell(grid: FarmGrid, test: Callable) -> bool:
 # ---------------------------------------------------------------- 모습
 
 func _build() -> void:
-	position = Vector2(20, 88)
+	# 주민 수첩 버튼에 노끈으로 매달린 꼬리표
+	position = Vector2(26, 98)
 	custom_minimum_size.x = WIDTH
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.98, 0.94, 0.85, 0.92)
-	style.set_corner_radius_all(14)
-	style.set_border_width_all(3)
-	style.border_color = Color(0.55, 0.42, 0.3, 0.9)
-	style.content_margin_left = 16
-	style.content_margin_right = 14
-	style.content_margin_top = 10
-	style.content_margin_bottom = 12
-	add_theme_stylebox_override("panel", style)
+	theme_type_variation = &"TagPanel"
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 6)
+	vbox.add_theme_constant_override("separation", 4)
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(vbox)
 
@@ -237,19 +231,12 @@ func _build() -> void:
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(head)
-	var tag := Label.new()
-	tag.text = "할 일"
-	tag.add_theme_font_size_override("font_size", 17)
-	tag.add_theme_color_override("font_color", Color(0.6, 0.42, 0.2))
+	var tag := Look.hand(tr("할 일"), Look.SIZE_M, Look.INK_SOFT)
 	head.add_child(tag)
-	_progress = Label.new()
-	_progress.add_theme_font_size_override("font_size", 15)
-	_progress.add_theme_color_override("font_color", Color(0.55, 0.47, 0.4))
+	_progress = Look.hand("", Look.SIZE_S, Look.INK_SOFT)
 	_progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_progress)
-	_arrow = Label.new()
-	_arrow.add_theme_font_size_override("font_size", 15)
-	_arrow.add_theme_color_override("font_color", Color(0.55, 0.47, 0.4))
+	_arrow = Look.hand("", Look.SIZE_S, Look.INK_SOFT)
 	head.add_child(_arrow)
 
 	var title_row := HBoxContainer.new()
@@ -260,28 +247,23 @@ func _build() -> void:
 	_check.visible = false
 	title_row.add_child(_check)
 	# 제목은 짧아서 줄바꿈하지 않는다(줄바꿈 라벨은 폭이 정해지기 전 높이를 크게 잡아 카드가 길어진다).
-	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 21)
+	_title = Look.hand("", 25)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(_title)
 
 	_content = VBoxContainer.new()
-	_content.add_theme_constant_override("separation", 4)
+	_content.add_theme_constant_override("separation", 2)
 	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(_content)
 	# 한글은 글자 사이에서도 줄이 바뀌므로 띄어쓰기 단위로 직접 줄을 나눈다(_wrap_words).
-	_body = Label.new()
-	_body.custom_minimum_size.x = WIDTH - 32
-	_body.add_theme_font_size_override("font_size", 17)
-	_body.add_theme_color_override("font_color", Color(0.32, 0.25, 0.2))
+	_body = Look.body("", Look.SIZE_S + 2)
+	_body.custom_minimum_size.x = BODY_WIDTH
 	_content.add_child(_body)
 	_off_button = Button.new()
-	_off_button.text = "안내 끄기"
-	_off_button.flat = true
+	_off_button.text = tr("안내 끄기")
+	_off_button.theme_type_variation = &"LinkButtonFlat"
 	_off_button.focus_mode = Control.FOCUS_NONE
 	_off_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_off_button.add_theme_font_size_override("font_size", 15)
-	_off_button.add_theme_color_override("font_color", Color(0.55, 0.47, 0.4))
 	_off_button.pressed.connect(_ask_turn_off)
 	_content.add_child(_off_button)
 
@@ -305,7 +287,7 @@ func _ask_turn_off() -> void:
 	if dialogs == null:
 		turn_off()
 		return
-	var ok: bool = await dialogs.confirm("안내를 끌까요?\n다시 켤 수 없어요.", "끄기", "계속 보기")
+	var ok: bool = await dialogs.confirm(tr("안내를 끌까요?\n다시 켤 수 없어요."), tr("끄기"), tr("계속 보기"))
 	if ok:
 		turn_off()
 
@@ -322,10 +304,10 @@ func _refresh_text() -> void:
 	if _title == null:
 		return
 	var s: Dictionary = STEPS[mini(step, STEPS.size() - 1)]
-	_title.text = s["title"]
-	_body.text = _wrap_words(_fill(s["text"]), _body, WIDTH - 32)
+	_title.text = tr(s["title"])
+	_body.text = _wrap_words(_fill(tr(s["text"])), _body, BODY_WIDTH)
 	var total := STEPS.size() - 1
-	_progress.text = "  %d/%d" % [mini(step + 1, total), total] if current_id() != &"done" else "  다 했어요"
+	_progress.text = "  %d/%d" % [mini(step + 1, total), total] if current_id() != &"done" else "  " + tr("다 했어요")
 	_arrow.text = "▾" if collapsed else "▴"
 
 
@@ -356,8 +338,8 @@ static func _wrap_words(text: String, label: Label, width: float) -> String:
 func _fill(text: String) -> String:
 	var touch := Platform.is_touch
 	return text.format({
-		"use": "사용 버튼을 눌러요" if touch else "왼쪽 클릭(또는 C)",
-		"act": "행동 버튼을 눌러요" if touch else "오른쪽 클릭(또는 E)",
+		"use": tr("사용 버튼을 눌러요") if touch else tr("왼쪽 클릭(또는 C)"),
+		"act": tr("행동 버튼을 눌러요") if touch else tr("오른쪽 클릭(또는 E)"),
 		"seeds": Inventory.count_of(START_SEEDS),
 	})
 
@@ -403,6 +385,7 @@ class _CheckMark:
 
 	func _draw() -> void:
 		var c := Vector2(SIZE, SIZE) * 0.5
-		draw_circle(c, SIZE * 0.5, Color(0.42, 0.68, 0.32))
+		draw_circle(c, SIZE * 0.5, Look.SPROUT)
+		draw_arc(c, SIZE * 0.5, 0.0, TAU, 32, Look.INK, 1.5, true)
 		var pts := PackedVector2Array([c + Vector2(-6.5, 0.5), c + Vector2(-2.0, 5.0), c + Vector2(7.0, -5.0)])
-		draw_polyline(pts, Color(1, 1, 1), 3.0, true)
+		draw_polyline(pts, Look.PAGE, 3.0, true)

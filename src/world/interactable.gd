@@ -6,7 +6,7 @@ extends Node3D
 
 const GROUP := &"interactable"
 
-## 화면과 터치 버튼에 보일 짧은 이름.
+## 화면과 터치 버튼에 보일 짧은 이름(한국어 원문, 보일 때 tr로 옮긴다).
 @export var prompt: String = "살펴보기"
 ## 물체 중심에서 이 거리 + 플레이어 손 닿는 거리 안이면 상호작용할 수 있다(m).
 @export var radius: float = 0.7
@@ -22,7 +22,7 @@ func interact(_player: Node3D) -> void:
 
 ## 화면 안내와 터치 버튼에 보일 이름. 상황에 따라 바꿀 때 덮어쓴다.
 func get_prompt(_player: Node3D) -> String:
-	return prompt
+	return tr(prompt)
 
 
 ## 지금 상호작용할 수 있는지. 가방 상태 등에 따라 막을 때 덮어쓴다.

@@ -12,6 +12,13 @@ var _grid: FarmGrid
 
 
 func _ready() -> void:
+	# 기본은 한국어. -- --lang=en 으로 영어에서도 한 바퀴 돌려 본다(글 비교는 tr()로 한다).
+	var lang := "ko"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--lang="):
+			lang = a.trim_prefix("--lang=")
+	Locale.set_language(lang, false)
+	print("언어: %s" % lang)
 	_delete_save()
 	Inventory.reset()
 	PlayerState.reset()
@@ -200,7 +207,7 @@ func _test_town() -> void:
 	# 선물: 마늘은 솔이 아주 좋아한다(+80). 하루 한 번만.
 	Inventory.add_item(&"garlic", 2)
 	_select(&"garlic")
-	_expect(sol.get_prompt(_player) == "선물하기", "선물할 수 있는 물건을 들면 안내가 '선물하기'")
+	_expect(sol.get_prompt(_player) == tr("선물하기"), "선물할 수 있는 물건을 들면 안내가 '선물하기'")
 	sol.interact(_player)
 	await _frames(2)
 	await _close_dialog(dialogs)

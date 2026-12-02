@@ -1,21 +1,35 @@
 extends Control
-## 화면에 뜨는 창: 확인 창, 상점, 하루 정산(가운데), 마을 사람 대화와 고르기(아래).
-## 창이 열려 있는 동안 게임을 멈추고(get_tree().paused), 이 노드만 계속 돈다.
+## 화면에 뜨는 창: 확인 창, 상점(장부), 아침 정산(일력 + 출하 전표), 주민 수첩(줄 공책),
+## 마을 사람 대화와 고르기(아래쪽 크라프트지 + 말하는 사람 색 이름표).
+## 모양 규칙은 docs/ui-design.md. 창이 열려 있는 동안 게임을 멈추고(get_tree().paused), 이 노드만 계속 돈다.
 ## 마우스·터치(흉내 낸 마우스)로 버튼을 누를 수 있고, 키보드는 Enter/Esc 로 닫는다.
+##
+## 글: 호출하는 쪽이 넘기는 글(확인 문구, 대사, 고를 거리, 정산의 날짜·날씨)은 이미 번역된 글이다.
+## 리소스 이름(물건·주민 이름, 역할)은 여기서 보여 줄 때 tr() 한다.
 
 signal _closed(result: bool)
 signal _chosen(index: int)
 
-const DIM_CENTER := Color(0.12, 0.08, 0.05, 0.55)
-const DIM_TALK := Color(0.12, 0.08, 0.05, 0.22)
+const DIM_CENTER := Color(0.149, 0.208, 0.169, 0.45)
+const DIM_TALK := Color(0.149, 0.208, 0.169, 0.18)
+const DIM_NIGHT := Color(0.06, 0.07, 0.1, 0.92)
 ## 대사 글자가 하나씩 나오는 속도(초/글자).
 const TYPE_SECONDS := 0.028
+const TALK_MAX_WIDTH := 860.0
+const SHOP_WIDTH := 660.0
+const NOTEBOOK_WIDTH := 560.0
+## 공책 줄 간격(테마 NotebookPanel 의 rule_spacing, rule_top 과 맞춘다)
+const RULE := 34.0
+const RULE_TOP := 84.0
+const NOTE_PAD_TOP := 22.0
 
 var _dim: ColorRect
 var _open := false
 ## 대화창에서 글자가 다 나오기 전에 누르면 한 번에 다 보여 준다.
 var _typing: Tween
 var _talk_label: Label
+## 상점이 열려 있을 때 돈·버튼 상태를 다시 그리는 함수
+var _shop_refresh := Callable()
 
 
 func _ready() -> void:
@@ -37,20 +51,26 @@ func is_open() -> bool:
 	return _open
 
 
+# ---------------------------------------------------------------- 확인 창
+
 ## 예/아니오를 묻고 결과를 돌려준다. await dialogs.confirm(...)
-func confirm(text: String, ok_text: String = "확인", cancel_text: String = "취소") -> bool:
+## 글은 부르는 쪽에서 번역해 넘긴다. 버튼 글을 비우면 "확인"/"취소".
+func confirm(text: String, ok_text: String = "", cancel_text: String = "") -> bool:
+	if ok_text.is_empty():
+		ok_text = tr("확인")
+	if cancel_text.is_empty():
+		cancel_text = tr("취소")
 	var panel := _begin()
-	var vbox := _vbox(panel)
-	var label := Label.new()
-	label.text = text
+	var vbox := _vbox(panel, 420.0, 20)
+	var label := Look.body("", 24)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 26)
+	label.text = _wrap(text, label, 24, 420.0)
 	vbox.add_child(label)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	vbox.add_child(row)
-	var ok := _button(ok_text, func() -> void: _closed.emit(true))
+	var ok := _button(ok_text, func() -> void: _closed.emit(true), &"PrimaryButton")
 	var cancel := _button(cancel_text, func() -> void: _closed.emit(false))
 	row.add_child(ok)
 	row.add_child(cancel)
@@ -60,66 +80,110 @@ func confirm(text: String, ok_text: String = "확인", cancel_text: String = "�
 	return result
 
 
+# ---------------------------------------------------------------- 상점: 크라프트지 장부
+
 func open_shop() -> void:
 	if _open:
 		return
 	var panel := _begin()
-	var vbox := _vbox(panel)
-	var title := Label.new()
-	title.text = "잡화점"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
-	vbox.add_child(title)
+	var vbox := _vbox(panel, SHOP_WIDTH, 6)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	vbox.add_child(head)
+	var title := Look.hand(tr("잡화점"), Look.SIZE_TITLE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(InkIcon.new(InkIcon.Kind.COIN, 26.0))
+	var money := Look.hand("", 28)
+	head.add_child(money)
+
 	var stock := ItemDB.shop_items(GameClock.season, GameClock.day)
+	var buttons: Array[Dictionary] = []
 	if stock.is_empty():
-		var none := Label.new()
-		none.text = "이번 계절에 파는 씨앗이 없어요."
-		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var none := Look.body(tr("이번 계절에 파는 씨앗이 없어요."), Look.SIZE_M, Look.INK_SOFT)
 		vbox.add_child(none)
-	var money := Label.new()
-	money.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(money)
-	var refresh := func() -> void: money.text = "가진 돈 %d G" % PlayerState.money
+	else:
+		# 줄 머리: 씨앗 | 자라는 날 | 값 | 사기
+		var cols := _shop_row()
+		vbox.add_child(cols)
+		cols.get_child(0).add_child(Look.hand(tr("씨앗"), Look.SIZE_M, Look.INK_SOFT))
+		_right(cols.get_child(1), Look.hand(tr("자라는 날"), Look.SIZE_L, Look.INK_SOFT))
+		_right(cols.get_child(2), Look.hand(tr("값"), Look.SIZE_L, Look.INK_SOFT))
+		var buy_head := Look.hand(tr("사기"), Look.SIZE_L, Look.INK_SOFT)
+		buy_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		buy_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.get_child(3).add_child(buy_head)
+		for item in stock:
+			vbox.add_child(_Dashed.new())
+			var crop := ItemDB.crop(item.crop_id)
+			var row := _shop_row()
+			vbox.add_child(row)
+			var name_box: HBoxContainer = row.get_child(0)
+			var swatch := TextureRect.new()
+			swatch.texture = item.icon
+			swatch.custom_minimum_size = Vector2(44, 44)
+			swatch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			swatch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			name_box.add_child(swatch)
+			var name_label := Look.body(tr(item.display_name), 20)
+			name_label.clip_text = true
+			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			name_box.add_child(name_label)
+			_right(row.get_child(1), Look.body(tr("%d일") % crop.total_days() if crop else "", 20))
+			var price: HBoxContainer = row.get_child(2)
+			price.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
+			price.add_child(Look.hand(Look.number(item.buy_price), 24))
+			var buy: HBoxContainer = row.get_child(3)
+			for n in [1, 5]:
+				var b := _button(tr("%d개") % n, Callable())
+				b.custom_minimum_size = Vector2(72, 46)
+				b.pressed.connect(_on_buy_pressed.bind(item, n))
+				buy.add_child(b)
+				buttons.append({"button": b, "item": item, "count": n})
+		vbox.add_child(_Dashed.new())
+
+	var refresh := func() -> void:
+		money.text = Look.number(PlayerState.money)
+		for entry in buttons:
+			var it: ItemData = entry["item"]
+			var n: int = entry["count"]
+			(entry["button"] as Button).disabled = PlayerState.money < it.buy_price * n or not Inventory.can_add(it.id, n)
 	refresh.call()
+	_shop_refresh = refresh
 
-	for item in stock:
-		var crop := ItemDB.crop(item.crop_id)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		var swatch := TextureRect.new()
-		swatch.texture = item.icon
-		swatch.custom_minimum_size = Vector2(44, 44)
-		swatch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		swatch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(swatch)
-		var info := Label.new()
-		var days := " · %d일" % crop.total_days() if crop else ""
-		info.text = "%s  %d G%s" % [item.display_name, item.buy_price, days]
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.custom_minimum_size.x = 260
-		row.add_child(info)
-		for n in [1, 5]:
-			row.add_child(_button("%d개" % n, _buy.bind(item, n, refresh)))
-		vbox.add_child(row)
-
-	var close := _button("닫기", func() -> void: _closed.emit(false))
-	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vbox.add_child(close)
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	vbox.add_child(foot)
+	var close := _button(tr("닫기"), func() -> void: _closed.emit(false))
+	foot.add_child(close)
+	var first: Button = close
+	for entry in buttons:
+		if not (entry["button"] as Button).disabled:
+			first = entry["button"]
+			break
+	first.grab_focus()
 	AudioDirector.play_ui("ui_open")
 	await _closed
+	_shop_refresh = Callable()
 	AudioDirector.play_ui("ui_close")
 	_end(panel)
+
+
+func _on_buy_pressed(item: ItemData, count: int) -> void:
+	AudioDirector.play_ui("ui_click")
+	_buy(item, count, _shop_refresh if _shop_refresh.is_valid() else func() -> void: pass)
 
 
 func _buy(item: ItemData, count: int, refresh: Callable) -> void:
 	var price := item.buy_price * count
 	if not Inventory.can_add(item.id, count):
-		EventBus.toast.emit("가방이 가득 찼습니다")
+		EventBus.toast.emit(tr("가방이 가득 찼습니다"))
 		AudioDirector.play_ui("ui_error")
 		return
 	if not PlayerState.spend(price):
-		EventBus.toast.emit("돈이 모자랍니다")
+		EventBus.toast.emit(tr("돈이 모자랍니다"))
 		AudioDirector.play_ui("ui_error")
 		return
 	Inventory.add_item(item.id, count)
@@ -128,136 +192,317 @@ func _buy(item: ItemData, count: int, refresh: Callable) -> void:
 	refresh.call()
 
 
+## 상점 한 줄: [이름 칸(늘어남)] [자라는 날] [값] [사기 버튼]. 머리줄과 같은 너비라 세로로 맞는다.
+func _shop_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var name_box := HBoxContainer.new()
+	name_box.add_theme_constant_override("separation", 12)
+	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_box)
+	for w in [110.0, 96.0]:
+		var cell := HBoxContainer.new()
+		cell.alignment = BoxContainer.ALIGNMENT_END
+		cell.add_theme_constant_override("separation", 6)
+		cell.custom_minimum_size.x = w
+		row.add_child(cell)
+	var buy := HBoxContainer.new()
+	buy.add_theme_constant_override("separation", 8)
+	buy.custom_minimum_size.x = 160.0
+	row.add_child(buy)
+	return row
+
+
+func _right(cell: Node, label: Label) -> void:
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cell.add_child(label)
+
+
+# ---------------------------------------------------------------- 아침 정산: 일력 + 출하 전표
+
 ## 하루 정산 화면. 닫히면 EventBus.day_summary_closed 를 보낸다.
 func show_day_summary(summary: Dictionary) -> void:
-	var panel := _begin()
-	_dim.color = Color(0.06, 0.05, 0.1, 0.92)
-	var vbox := _vbox(panel)
-	var title := Label.new()
-	title.text = "%s 아침" % summary.get("date", "")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
-	vbox.add_child(title)
-	if summary.get("passed_out", false):
-		var faint := Label.new()
-		faint.text = "너무 늦게까지 깨어 있다가 쓰러졌습니다. 기력이 절반만 찼습니다."
-		if int(summary.get("lost", 0)) > 0:
-			faint.text += "\n주머니에서 %d G가 사라졌습니다." % summary["lost"]
-		faint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		faint.custom_minimum_size.x = 420
-		faint.add_theme_color_override("font_color", Color(0.7, 0.3, 0.22))
-		vbox.add_child(faint)
+	var panel := _begin(&"none")
+	_dim.color = DIM_NIGHT
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 26)
+	panel.add_child(root)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 28)
+	root.add_child(row)
+
+	# 두 종이는 저마다 제 높이로 위쪽을 맞춘다.
+	var page := _calendar_page(summary)
+	page.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(page)
 	var lines: Array = summary.get("lines", [])
-	if lines.is_empty():
-		var none := Label.new()
-		none.text = "어제는 출하한 물건이 없습니다."
-		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vbox.add_child(none)
-	else:
-		var grid := GridContainer.new()
-		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 40)
-		for line: Dictionary in lines:
-			var l := Label.new()
-			l.text = "%s × %d" % [line["name"], line["count"]]
-			grid.add_child(l)
-			var r := Label.new()
-			r.text = "%d G" % line["subtotal"]
-			r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			grid.add_child(r)
-		vbox.add_child(grid)
-		var total := Label.new()
-		total.text = "출하 수입  %d G" % summary.get("total", 0)
-		total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		total.add_theme_font_size_override("font_size", 26)
-		total.add_theme_color_override("font_color", Color(0.6, 0.42, 0.12))
-		vbox.add_child(total)
-	if summary.has("weather"):
-		var w := Label.new()
-		w.text = "오늘 날씨 %s · 내일 %s" % [summary["weather"], summary.get("tomorrow", "")]
-		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		w.add_theme_color_override("font_color", Color(0.36, 0.42, 0.56))
-		vbox.add_child(w)
-	var money := Label.new()
-	money.text = "가진 돈 %d G" % summary.get("money", 0)
-	money.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(money)
-	var go := _button("하루 시작", func() -> void: _closed.emit(true))
+	var receipt := _receipt(summary, lines)
+	receipt.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(receipt)
+
+	var go := _button(tr("하루 시작"), func() -> void: _closed.emit(true), &"PrimaryButton")
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vbox.add_child(go)
+	go.custom_minimum_size.x = 200.0
+	root.add_child(go)
 	go.grab_focus()
-	if not summary.get("lines", []).is_empty():
+	if not lines.is_empty():
+		_stamp_on(receipt)
 		AudioDirector.play_ui("ui_coins")
 	await _closed
 	_end(panel)
-	_dim.color = DIM_CENTER
 	EventBus.day_summary_closed.emit()
 
 
-# ---------------------------------------------------------------- 주민 목록
+## 왼쪽 큰 일력 한 장: 계절, 오늘 날짜 숫자, 요일, 오늘·내일 날씨, (쓰러졌으면) 쪽지.
+func _calendar_page(summary: Dictionary) -> PanelContainer:
+	var page := PanelContainer.new()
+	page.theme_type_variation = &"CalendarPage"
+	page.custom_minimum_size.x = 210.0
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	page.add_child(v)
+	var season := Look.hand(tr("{year}년차 {season}").format({"year": GameClock.year, "season": GameClock.season_name()}), Look.SIZE_L, Look.INK_SOFT)
+	season.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(season)
+	var num := Look.hand(str(GameClock.day), 104)
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(num)
+	var wd := World.weekday_index()
+	var day_name := Look.hand(_weekday_full(wd), Look.SIZE_XL, Look.weekday_color(wd))
+	day_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(day_name)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 14.0
+	v.add_child(gap)
+	if summary.has("weather"):
+		v.add_child(_weather_row(tr("오늘"), String(summary["weather"])))
+		v.add_child(_weather_row(tr("내일"), String(summary.get("tomorrow", ""))))
+	if summary.get("passed_out", false):
+		var note := tr("너무 늦게 자서 쓰러졌어요.") + "\n" + tr("기력이 절반만 찼어요.")
+		if int(summary.get("lost", 0)) > 0:
+			note += "\n" + tr("%s를 잃어버렸어요.") % Look.money(int(summary["lost"]))
+		var faint := Look.body("", 16, Look.SEAL)
+		faint.text = _wrap(note, faint, 16, 186.0)
+		var pad := MarginContainer.new()
+		pad.add_theme_constant_override("margin_top", 12)
+		pad.add_theme_constant_override("margin_left", 4)
+		pad.add_theme_constant_override("margin_right", 4)
+		pad.add_child(faint)
+		v.add_child(pad)
+	return page
 
-## 마을 사람별 호감도와 오늘 대화·선물 여부.
+
+func _weather_row(when: String, weather: String) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	var rainy := weather == World.weather_name(World.RAIN) or tr(weather) == World.weather_name(World.RAIN)
+	h.add_child(InkIcon.new(InkIcon.Kind.RAIN if rainy else InkIcon.Kind.SUN, 24.0))
+	h.add_child(Look.hand(when, Look.SIZE_L, Look.INK_SOFT))
+	h.add_child(Look.body(tr(weather), Look.SIZE_M))
+	return h
+
+
+func _weekday_full(index: int) -> String:
+	match index:
+		0:
+			return tr("월요일")
+		1:
+			return tr("화요일")
+		2:
+			return tr("수요일")
+		3:
+			return tr("목요일")
+		4:
+			return tr("금요일")
+		5:
+			return tr("토요일")
+	return tr("일요일")
+
+
+## 오른쪽 출하 전표: 물건 줄(점선 이끌기), 합계, 가진 돈.
+func _receipt(summary: Dictionary, lines: Array) -> PanelContainer:
+	var receipt := PanelContainer.new()
+	receipt.theme_type_variation = &"ReceiptPanel"
+	receipt.custom_minimum_size.x = 380.0
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	receipt.add_child(v)
+	v.add_child(Look.hand(tr("출하 전표"), 30))
+	# 오른쪽 위에 도장이 찍히므로 그 자리를 비워 두고 줄을 나눈다.
+	var sub := Look.body("", 15, Look.INK_SOFT)
+	sub.text = _wrap(tr("어제 출하 상자에 넣은 물건"), sub, 15, receipt.custom_minimum_size.x - 52.0 - _Stamp.SIZE)
+	v.add_child(sub)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 6.0
+	v.add_child(gap)
+	if lines.is_empty():
+		var none := Look.body("", Look.SIZE_M, Look.INK_SOFT)
+		none.text = _wrap(tr("어제는 출하한 물건이 없습니다."), none, Look.SIZE_M, 320.0)
+		v.add_child(none)
+	else:
+		for line: Dictionary in lines:
+			var h := HBoxContainer.new()
+			h.add_theme_constant_override("separation", 6)
+			v.add_child(h)
+			h.add_child(Look.body("%s ×%d" % [tr(String(line["name"])), int(line["count"])], 20))
+			h.add_child(_Leader.new())
+			h.add_child(Look.body(Look.money(int(line["subtotal"])), 20))
+		v.add_child(_Rule.new())
+		var total := HBoxContainer.new()
+		v.add_child(total)
+		var tl := Look.hand(tr("합계"), 28)
+		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		total.add_child(tl)
+		total.add_child(Look.hand(Look.money(int(summary.get("total", 0))), 30))
+	var gap2 := Control.new()
+	gap2.custom_minimum_size.y = 8.0
+	v.add_child(gap2)
+	var have := HBoxContainer.new()
+	have.add_theme_constant_override("separation", 6)
+	v.add_child(have)
+	var hl := Look.body(tr("가진 돈"), Look.SIZE_M, Look.INK_SOFT)
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	have.add_child(hl)
+	have.add_child(InkIcon.new(InkIcon.Kind.COIN, 20.0))
+	have.add_child(Look.hand(Look.money(int(summary.get("money", 0))), 26))
+	return receipt
+
+
+## 전표 오른쪽 위에 빨간 "출하" 도장을 한 번 찍는다(창이 열릴 때 한 번만 움직인다).
+func _stamp_on(receipt: PanelContainer) -> void:
+	var stamp := _Stamp.new()
+	stamp.text = tr("출하")
+	stamp.top_level = true
+	stamp.modulate.a = 0.0
+	receipt.add_child(stamp)
+	var place := func() -> void:
+		stamp.global_position = receipt.global_position + Vector2(receipt.size.x - _Stamp.SIZE - 6.0, -10.0)
+	receipt.item_rect_changed.connect(place)
+	await get_tree().process_frame
+	if not is_instance_valid(stamp):
+		return
+	place.call()
+	stamp.scale = Vector2(1.3, 1.3)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(stamp, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(stamp, "modulate:a", 1.0, 0.12)
+
+
+# ---------------------------------------------------------------- 주민 수첩: 줄 공책
+
+## 마을 사람별 호감도와 오늘 대화·이번 주 선물.
 func open_social() -> void:
 	if _open:
 		return
-	var panel := _begin()
-	var vbox := _vbox(panel)
-	var title := Label.new()
-	title.text = "마을 사람"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
+	var panel := _begin(&"NotebookPanel")
+	var vbox := _vbox(panel, NOTEBOOK_WIDTH - 76.0 - 28.0, 0)
+	# 제목은 첫 줄(RULE_TOP) 위 빈칸에 쓴다.
+	var title := Look.hand(tr("주민 수첩"), 32)
+	title.custom_minimum_size.y = RULE_TOP - NOTE_PAD_TOP
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
 	var ids := Relationships.npcs.keys()
 	ids.sort()
 	for id: StringName in ids:
-		var npc := Relationships.npc(id)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
-		vbox.add_child(row)
-		var swatch := ColorRect.new()
-		swatch.color = npc.color
-		swatch.custom_minimum_size = Vector2(10, 44)
-		row.add_child(swatch)
-		var names := VBoxContainer.new()
-		names.add_theme_constant_override("separation", 0)
-		names.custom_minimum_size.x = 130
-		row.add_child(names)
-		var n := Label.new()
-		n.text = npc.display_name if Relationships.has_met(id) else "???"
-		n.add_theme_font_size_override("font_size", 24)
-		names.add_child(n)
-		var r := Label.new()
-		r.text = npc.role
-		r.add_theme_font_size_override("font_size", 16)
-		r.add_theme_color_override("font_color", Color(0.5, 0.42, 0.36))
-		names.add_child(r)
-		var right := VBoxContainer.new()
-		right.add_theme_constant_override("separation", 4)
-		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(right)
-		var hearts := HeartRow.new()
-		hearts.heart_size = 18.0
-		hearts.value = Relationships.hearts_f(id)
-		right.add_child(hearts)
-		var today := Label.new()
-		today.add_theme_font_size_override("font_size", 16)
-		today.add_theme_color_override("font_color", Color(0.45, 0.38, 0.3))
-		if not Relationships.has_met(id):
-			today.text = "아직 만나지 않았어요"
-		else:
-			today.text = "오늘 대화 %s · 이번 주 선물 %d/%d" % [
-				"했음" if Relationships.talked_today.has(id) else "아직",
-				Relationships.gifts_this_week(id), Balance.data.gifts_per_week,
-			]
-		right.add_child(today)
-	var close := _button("닫기", func() -> void: _closed.emit(false))
-	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	vbox.add_child(close)
+		vbox.add_child(_social_row(id))
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	foot.custom_minimum_size.y = RULE + 20.0
+	vbox.add_child(foot)
+	var close := _button(tr("닫기"), func() -> void: _closed.emit(false))
+	close.size_flags_vertical = Control.SIZE_SHRINK_END
+	foot.add_child(close)
 	close.grab_focus()
 	AudioDirector.play_ui("ui_open")
 	await _closed
 	AudioDirector.play_ui("ui_close")
 	_end(panel)
+
+
+## 공책 두 줄에 한 사람: 첫 줄 이름·역할과 오늘 한 일, 둘째 줄 하트. 글자는 줄 위에 앉는다.
+## 이름과 역할을 한 줄에 두어 역할이 아래 사람 이름에 붙어 보이지 않게 한다.
+func _social_row(id: StringName) -> VBoxContainer:
+	var npc := Relationships.npc(id)
+	var met := Relationships.has_met(id)
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+
+	var first := _note_line(row)
+	var dot := _Dot.new()
+	dot.color = npc.color
+	first.add_child(dot)
+	var name_label := Look.hand(tr(npc.display_name) if met else "???", 28)
+	first.add_child(_on_rule(name_label))
+	first.add_child(_on_rule(Look.body(tr(npc.role), 16, Look.INK_SOFT), true))
+
+	var second := _note_line(row)
+	if not met:
+		first.add_child(_on_rule(Look.body(tr("아직 만나지 않았어요"), 16, Look.INK_SOFT)))
+		return row
+
+	# 오늘 이야기했는지(말풍선 + 체크), 이번 주 선물 수(선물 상자 + 1/2)
+	var talked := Relationships.talked_today.has(id)
+	var talk := HBoxContainer.new()
+	talk.add_theme_constant_override("separation", 0)
+	talk.tooltip_text = tr("오늘 이야기했어요") if talked else tr("오늘은 아직 이야기하지 않았어요")
+	var bubble := InkIcon.new(InkIcon.Kind.TALK, 26.0)
+	bubble.filled = talked
+	if not talked:
+		bubble.modulate.a = 0.4
+	talk.add_child(bubble)
+	var check := InkIcon.new(InkIcon.Kind.CHECK, 20.0)
+	check.modulate.a = 1.0 if talked else 0.0
+	talk.add_child(check)
+	first.add_child(_on_rule(talk))
+	var spacer := Control.new()
+	spacer.custom_minimum_size.x = 10.0
+	first.add_child(spacer)
+	var gift := HBoxContainer.new()
+	gift.add_theme_constant_override("separation", 4)
+	gift.tooltip_text = tr("이번 주에 준 선물")
+	gift.add_child(InkIcon.new(InkIcon.Kind.GIFT, 26.0))
+	gift.add_child(Look.hand("%d/%d" % [Relationships.gifts_this_week(id), Balance.data.gifts_per_week], 24))
+	first.add_child(_on_rule(gift))
+
+	var hearts := HeartRow.new()
+	hearts.heart_size = 17.0
+	hearts.value = Relationships.hearts_f(id)
+	second.add_child(_on_rule(hearts))
+	return row
+
+
+## 공책 한 줄(높이 RULE). 안의 것들이 줄보다 커도 줄 높이는 그대로라 아래 줄이 밀리지 않는다.
+func _note_line(parent: Container) -> HBoxContainer:
+	var holder := Control.new()
+	holder.custom_minimum_size.y = RULE
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(holder)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(h)
+	return h
+
+
+## 줄 위에 앉힌다: 글자는 글자 아랫선(baseline)이 공책 줄 2px 위에, 그림은 줄 3px 위에 오게 한다.
+func _on_rule(item: Control, expand := false) -> MarginContainer:
+	var m := MarginContainer.new()
+	m.size_flags_vertical = Control.SIZE_SHRINK_END
+	if expand:
+		m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lift := 3
+	if item is Label:
+		var font := item.get_theme_font("font")
+		var fs := item.get_theme_font_size("font_size")
+		lift = 2 - int(round(font.get_descent(fs)))
+	m.add_theme_constant_override("margin_bottom", lift)
+	m.add_child(item)
+	return m
 
 
 # ---------------------------------------------------------------- 마을 사람 대화
@@ -267,19 +512,15 @@ func open_social() -> void:
 func show_dialogue(npc: NpcData, text: String, hearts_before: float = -1.0) -> void:
 	if _open:
 		return
-	var panel := _begin_talk()
+	var panel := _begin_talk(npc)
 	var vbox := _talk_header(panel, npc, hearts_before)
-	_talk_label = Label.new()
-	_talk_label.text = text
-	_talk_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_talk_label = Look.body("", 24)
+	_talk_label.text = _wrap(text, _talk_label, 24, vbox.custom_minimum_size.x - 8.0)
 	_talk_label.custom_minimum_size = Vector2(0, 84)
-	_talk_label.add_theme_font_size_override("font_size", 24)
 	_talk_label.visible_ratio = 0.0
 	vbox.add_child(_talk_label)
-	var hint := Label.new()
-	hint.text = "▼"
+	var hint := Look.body("▼", 16, Look.INK)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.add_theme_color_override("font_color", Color(0.55, 0.4, 0.28))
 	vbox.add_child(hint)
 	_typing = create_tween()
 	_typing.tween_property(_talk_label, "visible_ratio", 1.0, maxf(text.length() * TYPE_SECONDS, 0.15))
@@ -288,39 +529,39 @@ func show_dialogue(npc: NpcData, text: String, hearts_before: float = -1.0) -> v
 	_typing = null
 	_talk_label = null
 	_end(panel)
-	_dim.color = DIM_CENTER
 
 
 ## 대화창에 고를 거리를 늘어놓고 고른 번호를 돌려준다. 닫으면 -1.
 func choose(npc: NpcData, text: String, options: PackedStringArray) -> int:
 	if _open:
 		return -1
-	var panel := _begin_talk()
+	var panel := _begin_talk(npc)
 	var vbox := _talk_header(panel, npc, -1.0)
-	var label := Label.new()
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", 24)
+	var label := Look.body("", 24)
+	label.text = _wrap(text, label, 24, vbox.custom_minimum_size.x - 8.0)
 	vbox.add_child(label)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 2)
+	vbox.add_child(list)
 	var first: Button
 	for i in options.size():
-		var b := _button(options[i], func() -> void: _chosen.emit(i))
+		var b := _button(options[i], func() -> void: _chosen.emit(i), &"ChoiceButton")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		vbox.add_child(b)
+		list.add_child(b)
 		if first == null:
 			first = b
-	first.grab_focus()
+	if first:
+		first.grab_focus()
 	AudioDirector.play_ui("ui_dialog_blip")
 	var closer := func(_ok: bool) -> void: _chosen.emit(-1)
 	_closed.connect(closer)
 	var index: int = await _chosen
 	_closed.disconnect(closer)
 	_end(panel)
-	_dim.color = DIM_CENTER
 	return index
 
 
-func _begin_talk() -> PanelContainer:
+func _begin_talk(npc: NpcData) -> PanelContainer:
 	var panel := _begin()
 	_dim.color = DIM_TALK
 	panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -328,31 +569,47 @@ func _begin_talk() -> PanelContainer:
 	# 아래 가장자리에서 조금 띄우고, 세로 화면에서는 터치 버튼 위로 올린다.
 	panel.offset_bottom = -(300.0 if Platform.is_portrait() else 28.0)
 	panel.offset_top = panel.offset_bottom
+	_name_tab(panel, npc)
 	return panel
+
+
+## 말하는 사람 색 이름표. 대화창 종이 뒤에 그려서 윗부분만 보인다(서류철 견출지처럼).
+func _name_tab(panel: PanelContainer, npc: NpcData) -> void:
+	var tab := PanelContainer.new()
+	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := PaperStyle.new()
+	st.fill = npc.color
+	st.corner = 8.0
+	st.shadow = Color(0, 0, 0, 0)
+	st.wobble = 0.5
+	st.seed = 11
+	st.content_margin_left = 18
+	st.content_margin_right = 18
+	st.content_margin_top = 2
+	st.content_margin_bottom = 16
+	tab.add_theme_stylebox_override("panel", st)
+	tab.add_child(Look.hand(tr(npc.display_name), 28, Look.text_on(npc.color)))
+	add_child(tab)
+	move_child(tab, panel.get_index())
+	var place := func() -> void:
+		if is_instance_valid(tab):
+			tab.reset_size()
+			tab.position = panel.position + Vector2(30.0, -tab.size.y + 16.0)
+	panel.item_rect_changed.connect(place)
+	panel.tree_exiting.connect(tab.queue_free)
+	place.call_deferred()
 
 
 func _talk_header(panel: PanelContainer, npc: NpcData, hearts_before: float) -> VBoxContainer:
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
-	vbox.custom_minimum_size.x = minf(860.0, get_viewport_rect().size.x - 48.0)
+	vbox.add_theme_constant_override("separation", 6)
+	vbox.custom_minimum_size.x = minf(TALK_MAX_WIDTH, get_viewport_rect().size.x - 48.0) - 52.0
 	panel.add_child(vbox)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.alignment = BoxContainer.ALIGNMENT_END
 	vbox.add_child(row)
-	var tag := Label.new()
-	tag.text = npc.display_name
-	tag.add_theme_font_size_override("font_size", 26)
-	tag.add_theme_color_override("font_color", npc.color.darkened(0.35))
-	row.add_child(tag)
-	var role := Label.new()
-	role.text = npc.role
-	role.add_theme_color_override("font_color", Color(0.5, 0.42, 0.36))
-	role.size_flags_vertical = Control.SIZE_SHRINK_END
-	role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(role)
 	var hearts := HeartRow.new()
-	hearts.heart_size = 18.0
-	hearts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hearts.heart_size = 17.0
 	var now := Relationships.hearts_f(npc.id)
 	hearts.value = hearts_before if hearts_before >= 0.0 else now
 	row.add_child(hearts)
@@ -381,7 +638,7 @@ func _on_dim_input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _open:
-		# 창이 없을 때 메뉴 키(Esc)는 주민 목록을 연다.
+		# 창이 없을 때 메뉴 키(Esc)는 주민 수첩을 연다.
 		if event.is_action_pressed(&"menu") and not World.is_busy() and GameClock.running:
 			get_viewport().set_input_as_handled()
 			open_social()
@@ -395,13 +652,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _begin() -> PanelContainer:
+# ---------------------------------------------------------------- 공용
+
+## 창 하나를 연다. variation: 테마 종이 이름(비우면 크라프트지, &"none" 이면 바탕 없음).
+func _begin(variation: StringName = &"") -> PanelContainer:
 	_open = true
 	get_tree().paused = true
 	EventBus.prompt_changed.emit("")
 	_dim.visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var panel := PanelContainer.new()
+	if variation == &"none":
+		panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	elif variation != &"":
+		panel.theme_type_variation = variation
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -412,27 +676,139 @@ func _begin() -> PanelContainer:
 func _end(panel: Control) -> void:
 	panel.queue_free()
 	_dim.visible = false
+	_dim.color = DIM_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_open = false
 	get_tree().paused = false
 
 
-func _vbox(panel: PanelContainer) -> VBoxContainer:
+func _vbox(panel: PanelContainer, width: float = 440.0, separation: int = 16) -> VBoxContainer:
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
-	vbox.custom_minimum_size.x = 440
+	vbox.add_theme_constant_override("separation", separation)
+	# 좁은 세로 화면에서는 화면 너비에 맞춘다.
+	vbox.custom_minimum_size.x = minf(width, get_viewport_rect().size.x - 100.0)
 	panel.add_child(vbox)
 	return vbox
 
 
-func _button(text: String, on_press: Callable) -> Button:
+func _button(text: String, on_press: Callable, variation: StringName = &"") -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(110, 52)
-	b.pressed.connect(_on_button.bind(on_press))
+	b.custom_minimum_size = Vector2(110, 50)
+	if variation != &"":
+		b.theme_type_variation = variation
+	if on_press.is_valid():
+		b.pressed.connect(_on_button.bind(on_press))
 	return b
 
 
 func _on_button(on_press: Callable) -> void:
 	AudioDirector.play_ui("ui_click")
 	on_press.call()
+
+
+## 띄어쓰기 단위로 줄을 나눈다. 한글은 글자 사이에서도 줄이 바뀌므로 직접 나눈다.
+## 낱말 하나가 칸보다 길 때만 그 안에서 넘친다. 원래 있던 줄바꿈은 지킨다.
+static func _wrap(text: String, label: Label, size: int, width: float) -> String:
+	var font := label.get_theme_font("font")
+	var out := PackedStringArray()
+	for para in text.split("\n"):
+		var line := ""
+		for word in para.split(" ", false):
+			var trial := word if line.is_empty() else line + " " + word
+			if line.is_empty() or font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
+				line = trial
+			else:
+				out.append(line)
+				line = word
+		out.append(line)
+	return "\n".join(out)
+
+
+## 장부 줄 사이 점선.
+class _Dashed:
+	extends Control
+
+	func _init() -> void:
+		custom_minimum_size.y = 10.0
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var x := 0.0
+		var y := size.y * 0.5
+		while x < size.x:
+			draw_line(Vector2(x, y), Vector2(minf(x + 7.0, size.x), y), Color(Look.INK, 0.5), 1.5)
+			x += 12.0
+
+
+## 전표의 이름과 값 사이를 잇는 점들.
+class _Leader:
+	extends Control
+
+	func _init() -> void:
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var y := size.y * 0.68
+		var x := 6.0
+		while x < size.x - 4.0:
+			draw_circle(Vector2(x, y), 1.3, Color(Look.INK, 0.55))
+			x += 8.0
+
+
+## 전표 합계 위 실선.
+class _Rule:
+	extends Control
+
+	func _init() -> void:
+		custom_minimum_size.y = 12.0
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_line(Vector2(0, size.y * 0.5), Vector2(size.x, size.y * 0.5), Look.INK, 1.5)
+
+
+## 공책 여백(빨간 줄 왼쪽)에 찍는 주민 색 동그라미. 자기 칸 밖 왼쪽에 그린다.
+class _Dot:
+	extends Control
+
+	var color := Color.WHITE
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 34)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		# 내용 칸은 x=76 에서 시작하고 여백선은 x=56 에 있다. 동그라미는 여백 한가운데(x≈30)에 둔다.
+		var c := Vector2(-46.0, size.y - 14.0)
+		draw_circle(c, 9.0, color)
+		draw_arc(c, 9.0, 0.0, TAU, 24, Look.INK, 1.5, true)
+
+
+## 빨간 도장: 비스듬한 겹동그라미 안에 손글씨.
+class _Stamp:
+	extends Control
+
+	const SIZE := 108.0
+	var text := ""
+
+	func _init() -> void:
+		size = Vector2(SIZE, SIZE)
+		pivot_offset = size * 0.5
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var ink := Color(Look.SEAL, 0.85)
+		var c := size * 0.5
+		draw_set_transform(c, deg_to_rad(-12.0))
+		draw_arc(Vector2.ZERO, SIZE * 0.46, 0.0, TAU, 48, ink, 3.5, true)
+		draw_arc(Vector2.ZERO, SIZE * 0.38, 0.0, TAU, 48, ink, 1.5, true)
+		var fs := 34
+		var font := Look.hand_font(fs)
+		while fs > 14 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > SIZE * 0.66:
+			fs -= 2
+			font = Look.hand_font(fs)
+		var ts := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		draw_string(font, Vector2(-ts.x * 0.5, font.get_ascent(fs) * 0.38), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+		draw_set_transform(Vector2.ZERO)

@@ -4,9 +4,9 @@ extends Control
 ## 그림 파일 없이 하트 곡선을 직접 그려서 어떤 화면 배율에서도 선명하다.
 
 const COUNT := 10
-const FULL := Color(0.86, 0.28, 0.34)
-const EMPTY := Color(0.36, 0.26, 0.22, 0.35)
-const OUTLINE := Color(0.32, 0.18, 0.14, 0.8)
+const FULL := Look.SEAL
+const EMPTY := Color(Look.KRAFT_DARK, 0.35)
+const OUTLINE := Color(Look.INK, 0.85)
 
 @export var value := 0.0:
 	set(v):

@@ -1,0 +1,163 @@
+extends Node
+## 에셋 검사: 배포해도 되는 파일만 들어 있는지, 저작권 표시가 빠지지 않았는지, 글꼴에 모든 글자가 있는지.
+##   godot --headless --path . res://tests/assets_test.tscn
+## - assets/ 의 모든 파일이 docs/licenses.md 표에 있다(출처·라이선스를 적지 않은 파일은 실패).
+## - 글꼴마다 라이선스 글이 옆에 있고, 웹·윈도우 빌드에 함께 들어간다(export 필터).
+## - 게임 안 라이선스 화면에 글꼴·엔진·VARCO 표시와 라이선스 전문이 있다.
+## - 게임에 나오는 모든 글(한국어 원문, 영어 번역, 대사)의 글자가 글꼴에 있다(줄인 글꼴에서 빠진 글자 찾기).
+
+const MANIFEST := "res://docs/licenses.md"
+const SKIP_EXT := ["import", "uid"]
+const SKIP_NAMES := [".gitkeep", ".gdignore"]
+
+var _failures: PackedStringArray = []
+var _checks := 0
+
+
+func _ready() -> void:
+	Locale.set_language("ko", false)
+	var patterns := _manifest_patterns()
+	_expect(patterns.size() >= 5, "라이선스 표를 읽었다 (%d줄)" % patterns.size())
+	var files := PackedStringArray()
+	_walk("res://assets", files)
+	files.append("icon.svg")
+	var missing := PackedStringArray()
+	for f in files:
+		if not _matches(f, patterns):
+			missing.append(f)
+	_expect(missing.is_empty(), "assets/의 파일 %d개가 모두 라이선스 표에 있다%s" % [files.size(), "" if missing.is_empty() else " — 없음: " + ", ".join(missing)])
+
+	# 글꼴마다 라이선스 글
+	for f in files:
+		if f.get_extension() in ["ttf", "otf", "woff", "woff2"]:
+			var family := f.get_file().get_basename().split("-")[0]
+			var lic := "res://assets/fonts/%s-OFL.txt" % family
+			_expect(FileAccess.file_exists(lic), "%s 의 라이선스 글 %s" % [f.get_file(), lic.get_file()])
+
+	# 빌드에 라이선스 글이 들어간다
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	for section in presets.get_sections():
+		if not section.begins_with("preset.") or section.ends_with(".options"):
+			continue
+		var name: String = presets.get_value(section, "name", "")
+		if presets.get_value(section, "export_filter", "") != "all_resources":
+			continue
+		var include: String = presets.get_value(section, "include_filter", "")
+		_expect(include.contains("assets/fonts/*.txt"), "%s 빌드에 글꼴 라이선스 글이 들어간다" % name)
+
+	# 대신 보여 줄 언어가 ko·ja·zh 등이면 Godot이 ICU 줄바꿈 자료(4.6MB)를 웹 빌드에 넣는다(docs/localization.md).
+	var fallback := str(ProjectSettings.get_setting("internationalization/locale/fallback", "")).get_slice("_", 0)
+	_expect(not fallback in ["my", "zh", "ja", "ko", "km", "lo", "th"] and not ProjectSettings.get_setting("internationalization/locale/include_text_server_data", false), "웹 빌드에 ICU 줄바꿈 자료를 넣지 않는다 (fallback '%s')" % fallback)
+
+	# 게임 안 라이선스 화면
+	var text := Credits.build_text()
+	for need in ["Gaegu", "Gowun Dodum", "SIL Open Font License", "VARCO 3D", "Godot Engine", "FreeType"]:
+		_expect(text.contains(need), "라이선스 화면에 '%s'" % need)
+	_expect(text.contains(Engine.get_license_text().strip_edges().split("\n")[0]), "라이선스 화면에 Godot 라이선스 전문")
+	for f in Credits.FONT_LICENSES:
+		var body := FileAccess.get_file_as_string(f[2]).strip_edges()
+		_expect(not body.is_empty() and text.contains(body.split("\n")[0]) and text.contains("PERMISSION & CONDITIONS"), "라이선스 화면에 %s OFL 전문" % f[0])
+
+	_check_glyphs()
+
+	print("에셋 검사 %d개 중 실패 %d" % [_checks, _failures.size()])
+	for f in _failures:
+		print("  FAIL  ", f)
+	print("에셋 검사 통과" if _failures.is_empty() else "에셋 검사 실패")
+	get_tree().quit(0 if _failures.is_empty() else 1)
+
+
+## 게임 글의 모든 글자가 본문 글꼴이나 손글씨 글꼴(서로 대신해 준다)에 있는지.
+func _check_glyphs() -> void:
+	var body: Font = (Look.BODY as FontVariation).base_font
+	var hand: Font = (Look.HAND as FontVariation).base_font
+	var texts := PackedStringArray()
+	for po in DirAccess.get_files_at("res://locale/en"):
+		if po.get_extension() == "po":
+			texts.append_array(_po_strings("res://locale/en/" + po))
+	var csv := FileAccess.open("res://data/dialogue.csv", FileAccess.READ)
+	while csv and not csv.eof_reached():
+		texts.append_array(csv.get_csv_line())
+	for id: StringName in Relationships.npcs:
+		var npc := Relationships.npc(id)
+		texts.append(npc.display_name)
+		texts.append(npc.role)
+	var missing := {}
+	var hand_only := {}
+	for t in texts:
+		for i in t.length():
+			var ch := t.unicode_at(i)
+			if ch < 32:
+				continue
+			var in_body := body.has_char(ch)
+			var in_hand := hand.has_char(ch)
+			if not in_body and not in_hand:
+				missing[String.chr(ch)] = t
+			elif not in_hand and ch >= 0xAC00 and ch <= 0xD7A3:
+				hand_only[String.chr(ch)] = true
+	var sample := PackedStringArray()
+	for ch: String in missing:
+		sample.append("'%s' (%s)" % [ch, missing[ch].left(24)])
+	_expect(missing.is_empty(), "게임 글 %d개의 글자가 모두 글꼴에 있다%s" % [texts.size(), "" if missing.is_empty() else " — 없음: " + ", ".join(sample)])
+	if not hand_only.is_empty():
+		print("  참고: 손글씨 글꼴에 없어 본문 글꼴로 대신 그리는 한글 %d자" % hand_only.size())
+
+
+static func _po_strings(path: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return out
+	var current := ""
+	var open := false
+	while not f.eof_reached():
+		var line := f.get_line().strip_edges()
+		if line.begins_with("msgid ") or line.begins_with("msgstr "):
+			if open:
+				out.append(current)
+			current = line.substr(line.find("\"") + 1).trim_suffix("\"").c_unescape()
+			open = true
+		elif line.begins_with("\"") and open:
+			current += line.trim_prefix("\"").trim_suffix("\"").c_unescape()
+		elif line.is_empty() and open:
+			out.append(current)
+			open = false
+	if open:
+		out.append(current)
+	return out
+
+
+static func _manifest_patterns() -> PackedStringArray:
+	var out := PackedStringArray()
+	var re := RegEx.create_from_string("`([^`]+)`")
+	for line in FileAccess.get_file_as_string(MANIFEST).split("\n"):
+		if not line.begins_with("| `"):
+			continue
+		var first := line.split("|")[1]
+		for m in re.search_all(first):
+			out.append(m.get_string(1))
+	return out
+
+
+static func _matches(path: String, patterns: PackedStringArray) -> bool:
+	for p in patterns:
+		if path.match(p):
+			return true
+	return false
+
+
+func _walk(dir: String, out: PackedStringArray) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.get_extension() in SKIP_EXT or f in SKIP_NAMES:
+			continue
+		out.append((dir + "/" + f).trim_prefix("res://"))
+	for d in DirAccess.get_directories_at(dir):
+		_walk(dir + "/" + d, out)
+
+
+func _expect(ok: bool, what: String) -> void:
+	_checks += 1
+	print("  %s  %s" % ["PASS" if ok else "FAIL", what])
+	if not ok:
+		_failures.append(what)

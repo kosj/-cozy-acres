@@ -25,6 +25,8 @@ var _rows: Array[String] = ["profile,strategy,day,money,earned,planted,watered,e
 
 
 func _ready() -> void:
+	# 원문(한국어) 글과 비교하므로 기기 언어와 상관없이 한국어로 돌린다.
+	Locale.set_language("ko", false)
 	var args := {}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)

@@ -1,0 +1,176 @@
+# Cozy Acres — UI strings (src/ui, scenes/boot.tscn, scenes/hud.tscn). msgid is the Korean source text.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# boot.gd
+msgid "화면을 눌러 시작"
+msgstr "Tap to start"
+
+msgid "클릭하거나 아무 키나 눌러 시작"
+msgstr "Click or press any key to start"
+
+msgid "만든 것과 라이선스"
+msgstr "Credits & licenses"
+
+msgid "불러오는 중…"
+msgstr "Loading…"
+
+# calendar_block.gd
+msgid "기력"
+msgstr "Energy"
+
+# credits.gd
+msgid "만든 도구"
+msgstr "Made with"
+
+msgid "3D 모델: VARCO 3D(NC AI)로 만들고 Blender에서 다듬었습니다."
+msgstr "3D models: generated with VARCO 3D (NC AI) and refined in Blender."
+
+msgid "화면 그림(종이, 아이콘, 일력)과 셰이더는 이 게임을 위해 직접 만들었습니다."
+msgstr "UI artwork (paper, icons, calendar) and shaders were made for this game."
+
+msgid "글꼴"
+msgstr "Fonts"
+
+msgid "SIL Open Font License 1.1로 배포됩니다. 게임에 맞게 글자 수를 줄여 넣었습니다."
+msgstr "Distributed under the SIL Open Font License 1.1. Subset to the characters the game uses."
+
+msgid "Godot 엔진에 포함된 라이브러리"
+msgstr "Libraries included in Godot Engine"
+
+msgid "라이선스 전문"
+msgstr "Full license texts"
+
+# hud.gd
+msgid "주민"
+msgstr "Villagers"
+
+# touch_controls.gd
+msgid "행동"
+msgstr "Act"
+
+msgid "씨앗 상점"
+msgstr "Seed shop"
+
+msgid "상점"
+msgstr "Shop"
+
+msgid "뽑기"
+msgstr "Pull"
+
+msgid "치우기"
+msgstr "Clear"
+
+msgid "선물"
+msgstr "Gift"
+
+msgid "사용"
+msgstr "Use"
+
+msgid "도구"
+msgstr "Tool"
+
+# tutorial.gd
+msgid "할 일"
+msgstr "To do"
+
+msgid "안내 끄기"
+msgstr "Hide guide"
+
+msgid "안내를 끌까요?\n다시 켤 수 없어요."
+msgstr "Turn off the guide?\nYou can't turn it back on."
+
+msgid "끄기"
+msgstr "Turn off"
+
+msgid "계속 보기"
+msgstr "Keep it"
+
+msgid "다 했어요"
+msgstr "All done"
+
+msgid "사용 버튼을 눌러요"
+msgstr "tap Use"
+
+msgid "왼쪽 클릭(또는 C)"
+msgstr "left-click (or press C)"
+
+msgid "행동 버튼을 눌러요"
+msgstr "tap the action button"
+
+msgid "오른쪽 클릭(또는 E)"
+msgstr "right-click (or press E)"
+
+msgid "괭이로 밭 갈기"
+msgstr "Till the soil"
+
+msgid "1번 칸 괭이를 들고 울타리 안 풀밭을 바라본 채 {use}."
+msgstr "Hold the hoe (slot 1), face the grass inside the fence and {use}."
+
+msgid "순무 씨앗 심기"
+msgstr "Plant turnip seeds"
+
+msgid "5번 칸 순무 씨앗을 들고 갈아 둔 흙에 {use}."
+msgstr "Hold the turnip seeds (slot 5) and {use} on tilled soil."
+
+msgid "물 주기"
+msgstr "Water the seeds"
+
+msgid "2번 칸 물뿌리개를 들고 씨앗 심은 흙에 {use}. 물이 떨어지면 연못에서 채워요."
+msgstr "Hold the watering can (slot 2) and {use} on planted soil. Refill it at the pond when it runs dry."
+
+msgid "씨앗 모두 심기"
+msgstr "Plant all your seeds"
+
+msgid "남은 순무 씨앗 {seeds}개도 갈고, 심고, 물을 줘요."
+msgstr "Till, plant and water the other {seeds} turnip seeds too."
+
+msgid "하루 마치기"
+msgstr "End the day"
+
+msgid "집 문 앞에서 {act}. '잠자기'를 고르면 하루가 끝나고, 물 받은 작물은 밤사이 자라요."
+msgstr "At your front door, {act}. Choose 'Sleep' to end the day. Watered crops grow overnight."
+
+msgid "마을 가 보기"
+msgstr "Visit the village"
+
+msgid "농장 남쪽 흙길 끝으로 나가면 들꽃 마을이에요."
+msgstr "Follow the dirt path south off the farm to reach Wildflower Village."
+
+msgid "마을 사람과 인사하기"
+msgstr "Say hello to a villager"
+
+msgid "마을 사람 앞에서 {act}. 하루 한 번 이야기하면 조금씩 친해져요."
+msgstr "Stand in front of a villager and {act}. Chat once a day to become friends."
+
+msgid "씨앗 사기"
+msgstr "Buy seeds"
+
+msgid "잡화점 앞 미라에게 말을 걸어 '물건 사기'. 가게는 9시부터 17시까지 열어요."
+msgstr "Talk to Mira at the general store and choose 'Buy something'. The shop is open 9 AM to 5 PM."
+
+msgid "순무 거두기"
+msgstr "Harvest turnips"
+
+msgid "물을 매일 받은 순무는 심은 지 4일 뒤 아침에 다 자라요. 다 자란 순무 옆에서 {act}."
+msgstr "Turnips watered every day are ripe on the fourth morning after planting. Stand by a ripe one and {act}."
+
+msgid "출하 상자에 넣기"
+msgstr "Ship your harvest"
+
+msgid "순무를 들고 집 앞 출하 상자에서 {act}. 넣은 물건은 밤사이 팔려요."
+msgstr "Hold the turnips and {act} at the shipping bin by your house. Shipped items sell overnight."
+
+msgid "아침 정산 보기"
+msgstr "Check the morning tally"
+
+msgid "잠자고 일어나면 어제 판 값이 들어와요."
+msgstr "When you wake up, yesterday's sales are paid out."
+
+msgid "이제 자유롭게!"
+msgstr "You're on your own!"
+
+msgid "농사도, 마을 사람과의 우정도 마음 가는 대로 해요. 호감도는 왼쪽 위 '주민'에서 볼 수 있어요."
+msgstr "Farm and make friends however you like. Check friendships under 'Villagers' at the top left."

@@ -3,6 +3,7 @@ extends Node
 ##   xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
 ##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
+##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
 
 func _ready() -> void:
@@ -11,6 +12,8 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 
+	# --lang=ko|en (없으면 ko). 설정 파일에는 남기지 않는다.
+	Locale.set_language(args.get("lang", "ko"), false)
 	if args.has("touch"):
 		Platform.is_touch = true
 	if args.has("quality"):
@@ -82,6 +85,34 @@ func _ready() -> void:
 		var who: Npc = farm.get_node("Npcs/%s" % args["talk"])
 		var dialogs := get_tree().get_first_node_in_group(&"dialogs")
 		dialogs.call("show_dialogue", who.data, Dialogue.pick(who.data.id, "intro"), 1.0)
+	# --ui=summary|social|confirm|choose|toast → 그 창을 띄운 채 찍는다(UI 모습 확인용).
+	if args.has("ui"):
+		var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+		match args["ui"]:
+			"summary":
+				dialogs.call("show_day_summary", {
+					"date": "봄 5일", "lines": [
+						{"name": "순무", "count": 12, "subtotal": 420},
+						{"name": "마늘", "count": 3, "subtotal": 180},
+					], "total": 600, "money": 1240, "weather": "맑음", "tomorrow": "비",
+				})
+			"faint":
+				dialogs.call("show_day_summary", {
+					"date": "봄 6일", "passed_out": true, "lost": 124, "lines": [],
+					"total": 0, "money": 1116, "weather": "비", "tomorrow": "맑음",
+				})
+			"social":
+				Relationships.talk(&"mira")
+				Relationships.met[&"bau"] = true
+				dialogs.call("open_social")
+			"confirm":
+				dialogs.call("confirm", tr("오늘은 이만 잘까요?"), tr("잠자기"), tr("더 있기"))
+			"choose":
+				var npc := Relationships.npc(&"mira")
+				dialogs.call("choose", npc, tr("어서 와요! 뭐가 필요해요?"), PackedStringArray([tr("물건 사기"), tr("이야기하기"), tr("선물하기")]))
+			"toast":
+				EventBus.toast.emit(tr("돈이 모자랍니다"))
+				EventBus.prompt_changed.emit(tr("출하 상자"))
 	await get_tree().create_timer(1.5).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()

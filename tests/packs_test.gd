@@ -22,6 +22,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var cp: Node = root.get_node("ContentPacks")
 	var world: Node = root.get_node("World")
+	root.get_node("Locale").call("set_language", "ko", false)
 	_expect(not ResourceLoader.exists(TOWN_MODELS[0]), "기본 묶음에는 마을 에셋이 없다")
 	_expect(not cp.is_ready(&"town"), "시작할 때 마을 묶음은 아직 준비되지 않았다")
 	_expect(ResourceLoader.exists("res://assets/models/trees/tree_oak.glb"), "공용 에셋(나무)은 기본 묶음에 있다")

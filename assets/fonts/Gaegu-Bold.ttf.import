@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://w6jc01cwck6a"
-path="res://.godot/imported/Pretendard-SemiBold.otf-b18e006bb23af1cf92c966e372cc15da.fontdata"
+uid="uid://b80a3jbecck4f"
+path="res://.godot/imported/Gaegu-Bold.ttf-a21840ef56e6129dd8bdafef82183c80.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/Pretendard-SemiBold.otf"
-dest_files=["res://.godot/imported/Pretendard-SemiBold.otf-b18e006bb23af1cf92c966e372cc15da.fontdata"]
+source_file="res://assets/fonts/Gaegu-Bold.ttf"
+dest_files=["res://.godot/imported/Gaegu-Bold.ttf-a21840ef56e6129dd8bdafef82183c80.fontdata"]
 
 [params]
 

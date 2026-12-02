@@ -16,15 +16,15 @@ func _ready() -> void:
 func interact(_player: Node3D) -> void:
 	var item := Inventory.selected_item()
 	if item == null:
-		EventBus.toast.emit("출하할 물건을 손에 드세요")
+		EventBus.toast.emit(tr("출하할 물건을 손에 드세요"))
 		return
 	if item.sell_price <= 0 or item.kind == ItemData.Kind.TOOL:
-		EventBus.toast.emit("%s은(는) 출하할 수 없습니다" % item.display_name)
+		EventBus.toast.emit(tr("%s은(는) 출하할 수 없습니다") % tr(item.display_name))
 		AudioDirector.play_ui("ui_error")
 		return
 	var stack := Inventory.take_stack(Inventory.selected)
 	contents.append({"id": stack["id"], "count": int(stack["count"])})
-	EventBus.toast.emit("%s %d개를 출하 상자에 넣었습니다" % [item.display_name, stack["count"]])
+	EventBus.toast.emit(tr("%s %d개를 출하 상자에 넣었습니다") % [tr(item.display_name), stack["count"]])
 	AudioDirector.play_sfx("sfx_shipping_bin")
 	EventBus.item_shipped.emit(stack["id"], int(stack["count"]))
 

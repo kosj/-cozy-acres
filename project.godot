@@ -26,6 +26,7 @@ buses/default_bus_layout="res://default_bus_layout.tres"
 
 EventBus="*res://src/core/event_bus.gd"
 Platform="*res://src/core/platform.gd"
+Locale="*res://src/core/locale.gd"
 Quality="*res://src/core/quality.gd"
 Balance="*res://src/core/balance.gd"
 GameClock="*res://src/core/game_clock.gd"
@@ -49,6 +50,11 @@ window/handheld/orientation=6
 [gui]
 
 theme/custom="res://assets/ui/theme.tres"
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://locale/en/game.po", "res://locale/en/ui.po", "res://locale/en/dialogs.po")
+locale/fallback=""
 
 [input_devices]
 

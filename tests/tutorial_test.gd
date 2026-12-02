@@ -11,6 +11,8 @@ var _grid: FarmGrid
 
 
 func _ready() -> void:
+	# 원문(한국어) 글과 비교하므로 기기 언어와 상관없이 한국어로 돌린다.
+	Locale.set_language("ko", false)
 	_delete_save()
 	Inventory.reset()
 	PlayerState.reset()

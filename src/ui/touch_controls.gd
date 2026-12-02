@@ -10,10 +10,11 @@ const BUTTON_RADIUS := 48.0
 const EDGE_MARGIN := 36.0
 const DEADZONE := 0.15
 
-const COLOR_FILL := Color(1.0, 0.98, 0.92, 0.28)
-const COLOR_LINE := Color(1.0, 0.98, 0.92, 0.75)
-const COLOR_PRESSED := Color(1.0, 0.9, 0.6, 0.55)
-const COLOR_TEXT := Color(0.25, 0.18, 0.1, 0.95)
+## 버튼은 밝은 크라프트 패(먹 테두리, 아래로 밀린 먹 그림자). 누르면 그림자만큼 내려간다.
+const TOKEN_FILL := Color(0.902, 0.816, 0.659, 0.94)
+const TOKEN_PRESSED := Color(0.85, 0.75, 0.58, 0.96)
+const PRESS_DEPTH := 4.0
+const LABEL_SIZE := 24
 
 var _stick_finger := -1
 var _stick_origin := Vector2.ZERO
@@ -21,7 +22,7 @@ var _stick_vec := Vector2.ZERO
 ## 손가락 번호 -> 누르고 있는 액션
 var _button_fingers: Dictionary = {}
 var _buttons: Array[Dictionary] = []
-var _interact_label := "행동"
+var _interact_label := ""
 
 
 func _ready() -> void:
@@ -31,6 +32,7 @@ func _ready() -> void:
 	EventBus.input_mode_changed.connect(_on_input_mode_changed)
 	EventBus.prompt_changed.connect(_on_prompt_changed)
 	resized.connect(_layout)
+	_interact_label = tr("행동")
 	_layout()
 
 
@@ -40,25 +42,36 @@ func _on_input_mode_changed(is_touch: bool) -> void:
 		_release_all()
 
 
-## 버튼 안에 들어갈 짧은 이름. 없으면 앞 세 글자.
+## 버튼 안에 들어갈 짧은 이름(한국어 원문 → 짧은 원문). 안내 글은 번역되어 오므로 번역끼리 맞춰 본다.
 const SHORT_LABELS := {"출하 상자": "출하", "씨앗 상점": "상점", "잡초 뽑기": "뽑기", "시든 작물 치우기": "치우기", "선물하기": "선물"}
 
 
 ## "행동" 버튼 글자를 지금 할 수 있는 일로 바꾼다(예: 수확, 출하).
 func _on_prompt_changed(text: String) -> void:
-	if text.is_empty():
-		_interact_label = "행동"
-	else:
-		_interact_label = SHORT_LABELS.get(text, text.substr(0, 3))
+	_interact_label = tr("행동") if text.is_empty() else _short(text)
 	_layout()
+
+
+func _short(text: String) -> String:
+	for k: String in SHORT_LABELS:
+		if text == tr(k):
+			return tr(SHORT_LABELS[k])
+	var font := Look.hand_font(LABEL_SIZE)
+	var room := BUTTON_RADIUS * 1.7
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x <= room:
+		return text
+	var first := text.split(" ", false)[0]
+	if font.get_string_size(first, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x <= room:
+		return first
+	return first.substr(0, 3)
 
 
 func _layout() -> void:
 	var corner := size - Vector2(EDGE_MARGIN, EDGE_MARGIN) - Vector2(BUTTON_RADIUS, BUTTON_RADIUS)
 	_buttons = [
-		{"action": &"use_tool", "label": "사용", "center": corner},
+		{"action": &"use_tool", "label": tr("사용"), "center": corner},
 		{"action": &"interact", "label": _interact_label, "center": corner + Vector2(-BUTTON_RADIUS * 2.5, BUTTON_RADIUS * 0.35)},
-		{"action": &"hotbar_next", "label": "도구", "center": corner + Vector2(BUTTON_RADIUS * 0.35, -BUTTON_RADIUS * 2.5)},
+		{"action": &"hotbar_next", "label": tr("도구"), "center": corner + Vector2(BUTTON_RADIUS * 0.35, -BUTTON_RADIUS * 2.5)},
 	]
 	queue_redraw()
 
@@ -148,19 +161,33 @@ func _draw() -> void:
 	var alpha := 1.0
 	if _stick_finger == -1:
 		base = Vector2(EDGE_MARGIN + STICK_RADIUS, size.y - EDGE_MARGIN - STICK_RADIUS)
-		alpha = 0.5
-	draw_circle(base, STICK_RADIUS, COLOR_FILL * Color(1, 1, 1, alpha))
-	draw_arc(base, STICK_RADIUS, 0.0, TAU, 48, COLOR_LINE * Color(1, 1, 1, alpha), 3.0, true)
-	draw_circle(base + _stick_vec * STICK_RADIUS, KNOB_RADIUS, COLOR_LINE * Color(1, 1, 1, alpha))
+		alpha = 0.55
+	draw_circle(base, STICK_RADIUS, Color(Look.PAGE, 0.22 * alpha))
+	_dashed_ring(base, STICK_RADIUS, Color(Look.INK, 0.7 * alpha))
+	var knob := base + _stick_vec * STICK_RADIUS
+	draw_circle(knob + Vector2(0, 3), KNOB_RADIUS, Color(Look.INK, 0.8 * alpha))
+	draw_circle(knob, KNOB_RADIUS, Color(TOKEN_FILL, alpha))
+	draw_arc(knob, KNOB_RADIUS, 0.0, TAU, 40, Color(Look.INK, alpha), 2.5, true)
 
-	var font := get_theme_default_font()
-	var font_size := 22
+	var font := Look.hand_font(LABEL_SIZE)
 	for b in _buttons:
 		var pressed: bool = _button_fingers.values().has(b["action"])
 		var c: Vector2 = b["center"]
-		draw_circle(c, BUTTON_RADIUS, COLOR_PRESSED if pressed else COLOR_FILL)
-		draw_arc(c, BUTTON_RADIUS, 0.0, TAU, 48, COLOR_LINE, 3.0, true)
+		if pressed:
+			c.y += PRESS_DEPTH
+		else:
+			draw_circle(c + Vector2(0, PRESS_DEPTH), BUTTON_RADIUS, Color(Look.INK, 0.9))
+		draw_circle(c, BUTTON_RADIUS, TOKEN_PRESSED if pressed else TOKEN_FILL)
+		draw_arc(c, BUTTON_RADIUS, 0.0, TAU, 56, Look.INK, 2.5, true)
 		var text: String = b["label"]
-		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
-		var pos := c + Vector2(-text_size.x * 0.5, font.get_ascent(font_size) * 0.5 - 2.0)
-		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, COLOR_TEXT)
+		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, LABEL_SIZE)
+		var pos := c + Vector2(-text_size.x * 0.5, font.get_ascent(LABEL_SIZE) * 0.42)
+		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE, Look.INK)
+
+
+## 조이스틱 자리: 먹 점선 원
+func _dashed_ring(c: Vector2, r: float, color: Color) -> void:
+	var n := 28
+	for i in n:
+		var a := TAU * i / n
+		draw_arc(c, r, a, a + TAU / n * 0.55, 4, color, 2.5, true)

@@ -1,96 +1,96 @@
-npc,key,text
-mira,intro,"어머, 새로 이사 온 농장 주인이죠? 반가워요! 저는 이 잡화점을 하는 미라예요.\n씨앗이든 뭐든 필요하면 아침 9시부터 오후 5시 사이에 들러요."
-mira,day,"오늘도 장사 시작! 봄 씨앗은 지금 심어야 계절 안에 거둘 수 있어요."
-mira,day,"순무는 금방 자라서 처음 농사짓는 사람한테 딱이에요. 돈이 좀 모이면 콜리플라워도 생각해 봐요."
-mira,day,"하늘이 또 아침부터 분수 앞에 앉아 있더라고요. 그림 그리는 동생이 있으면 가게 일은 다 내 몫이에요."
-mira,day,"딸기는 한 번 심으면 여러 번 따요. 씨앗값이 비싼 이유가 있다니까요."
-mira,day,"바우 할아버지가 가게 선반을 고쳐 주셨어요. 이제 안 삐걱거려요!"
-mira,day,"요즘 날씨가 좋아서 손님이 많아요. 장사꾼한텐 봄이 최고죠."
-mira,rain,"비 오는 날엔 손님이 뜸해요. 그래도 밭엔 물 안 줘도 되니 농부한텐 쉬는 날이죠?"
-mira,rain,"우산 챙겼어요? 비 맞고 감기 들면 내일 밭일 못 해요."
-mira,h2,"요즘 자주 오네요. 단골이 생기니까 기분 좋아요."
-mira,h2,"농장 일은 할 만해요? 힘들면 가게에 들러서 잠깐 쉬었다 가요."
-mira,h4,"사실 이 가게, 돌아가신 어머니가 하시던 거예요. 제가 이어받은 지 벌써 7년째네요."
-mira,h4,"당신이 오고 나서 마을이 좀 북적이는 것 같아요. 다들 좋아해요."
-mira,h6,"가끔은 가게 문 닫고 바다 보러 가고 싶어요. …비밀이에요, 하늘이한테는."
-mira,h8,"당신 농장 딸기가 이 근처에서 제일 맛있어요. 진심이에요!"
-mira,again,"또 왔네요? 필요한 건 다 찾았어요?"
-mira,again,"오늘 하루도 힘내요!"
-mira,gift_loved,"세상에, 딸기잖아요! 제가 제일 좋아하는 거예요. 정말 고마워요!"
-mira,gift_liked,"어머, 저 주는 거예요? 잘 먹을게요."
-mira,gift_neutral,"고마워요. 마음 써 줘서 기뻐요."
-mira,gift_disliked,"으음… 이건 가게 진열대에도 못 올리겠네요. 그래도 고마워요."
-mira,gift_done,"오늘은 이미 받았잖아요. 마음만 받을게요!"
-mira,closed,"지금은 문 닫았어요. 가게는 아침 9시부터 오후 5시까지예요."
-bau,intro,"…음? 처음 보는 얼굴이구먼. 그 낡은 농장에 새 주인이 왔다더니.\n나는 바우다. 목수지. 뭐 고칠 게 있으면 말하고."
-bau,day,"허허, 오늘 나무 결이 좋구먼. 이런 날엔 대패질이 잘 돼."
-bau,day,"젊은이, 울타리는 자주 살펴봐. 바람 한 번 세게 불면 금방 기울어."
-bau,day,"농사는 서두르면 안 돼. 나무도 사람도 다 제 속도가 있는 법이지."
-bau,day,"…음. 오늘은 말할 기분이 아니구먼. 그래도 인사는 받아 주지."
-bau,day,"그 농장 집, 내가 젊을 때 지붕을 올렸지. 아직 튼튼할 거다."
-bau,day,"솔 이장이 또 분수 고쳐 달라더군. 그 분수도 나만큼 늙었어."
-bau,rain,"비 오는 날엔 무릎이 쑤셔. 나이는 못 속이지."
-bau,rain,"나무는 비를 먹으면 무거워져. 오늘은 작업장에서 손질만 하련다."
-bau,h2,"자네 손을 보니 굳은살이 박이기 시작했구먼. 좋은 손이야."
-bau,h2,"감자 한 솥 쪄 놓고 먹는 게 내 낙이지. 허허."
-bau,h4,"내 할망구가 살아 있을 땐 이 마을에 꽃이 더 많았지. …자네 밭 보면 그때 생각이 나."
-bau,h4,"언제 작업장에 놀러 와. 남는 나무로 뭐라도 하나 깎아 주마."
-bau,h6,"자네가 이 마을에 와 줘서 다행이야. 젊은 사람이 있어야 마을이 살아."
-bau,h8,"자네는 이제 내 손주 같구먼. …다른 사람한텐 말하지 마라."
-bau,again,"아직 볼일이 남았나? 난 일하러 간다."
-bau,again,"음."
-bau,gift_loved,"오, 이건…! 좋은 걸 가져왔구먼. 고맙네, 정말로."
-bau,gift_liked,"허허, 쓸 만하구먼. 고맙다."
-bau,gift_neutral,"음. 받아 두지."
-bau,gift_disliked,"…이걸 나더러 어쩌라는 겐가. 단 건 이가 시려서 못 먹어."
-bau,gift_done,"오늘은 됐네. 자네 것도 챙겨야지."
-hanul,intro,"아, 안녕하세요! 새로 온 농부님이죠? 저는 하늘이에요. 잡화점 미라 누나 동생이고요.\n그림을 그려요. 언젠가 농부님 밭도 그려 보고 싶어요!"
-hanul,day,"오늘 햇빛 색 좀 보세요. 노란색인데 살짝 분홍빛이 돌아요. 이걸 물감으로 내기가 정말 어려워요."
-hanul,day,"분수 물방울이 반짝이는 순간을 그리고 싶은데, 늘 너무 빨리 지나가요."
-hanul,day,"누나가 그림 그만 그리고 가게 좀 보래요. 하하… 조금만 더 그리고요."
-hanul,day,"봄 들판은 초록색이 백 가지쯤 있어요. 농부님 밭은 몇 가지 초록일까요?"
-hanul,day,"어젯밤 별이 정말 많았어요. 남색 물감이 다 떨어질 뻔했죠."
-hanul,day,"마을 지붕 색을 하나씩 다 그려 봤어요. 바우 할아버지 집 지붕이 제일 예뻐요."
-hanul,rain,"비 오는 날은 세상이 회색 수채화 같아요. 이것도 좋아요."
-hanul,rain,"빗방울이 창문에 그리는 무늬 본 적 있어요? 매번 달라요."
-hanul,h2,"농부님 옷에 묻은 흙색이 좋아요. 진짜 땅 색이잖아요."
-hanul,h2,"요즘 그리는 그림에 농부님 밭이 살짝 들어가 있어요. 비밀이에요!"
-hanul,h4,"사실 큰 도시 미술 학교에 가고 싶었는데, 누나 혼자 두고 갈 수가 없었어요."
-hanul,h4,"농부님이랑 이야기하면 그림 생각이 잘 나요. 이상하죠?"
-hanul,h6,"완성되면 제일 먼저 농부님한테 보여 줄게요. 약속해요."
-hanul,h8,"이 마을을 그린 그림이 백 장이 넘는데, 요즘 그림엔 꼭 농부님이 있어요."
-hanul,again,"아, 또 만났네요! 저는 아직 이 구도를 고민 중이에요."
-hanul,again,"햇빛이 바뀌기 전에 이것만 마저 칠할게요!"
-hanul,gift_loved,"우와, 이 주황색 좀 봐요! 완벽해요. 그리기 전엔 절대 안 먹을 거예요!"
-hanul,gift_liked,"고마워요! 색이 정말 예쁘네요."
-hanul,gift_neutral,"오, 고마워요. 잘 쓸게요."
-hanul,gift_disliked,"으… 냄새가 너무 세요. 물감 냄새보다 더해요."
-hanul,gift_done,"오늘은 벌써 받았잖아요. 고마운 건 내일 또 받을게요, 헤헤."
-sol,intro,"어서 오세요. 들꽃 마을 이장 솔입니다. 그 농장이 다시 살아난다니 마을 사람 모두 기뻐하고 있어요.\n어려운 일이 있으면 언제든 찾아오세요."
-sol,day,"오늘도 마을이 평화롭네요. 이장이 할 일이 없는 날이 제일 좋은 날이지요."
-sol,day,"마늘은 기르기 쉽고 몸에도 좋아요. 봄에 꼭 한 번 심어 보세요."
-sol,day,"분수 앞 게시판에 마을 소식을 붙여 둡니다. 가끔 들여다보세요."
-sol,day,"봄이 가기 전에 씨앗을 넉넉히 심어 두세요. 계절이 바뀌면 봄 작물은 시들어 버리니까요."
-sol,day,"바우 어르신이 또 무리하시는 건 아닌지 걱정이에요. 보이면 쉬시라고 말씀 좀 드려 주세요."
-sol,day,"우리 집 앞 화단에 튤립이 올라왔어요. 해마다 봐도 신기하지요."
-sol,rain,"단비네요. 오늘은 밭에 물을 안 줘도 되겠어요."
-sol,rain,"비 오는 날엔 차를 한 잔 우려 놓고 마을 장부를 정리해요."
-sol,h2,"부지런한 분이 오셔서 다행이에요. 밭 모양이 날마다 달라지더군요."
-sol,h2,"마을 사람들과 잘 지내 주셔서 고마워요."
-sol,h4,"저도 젊을 땐 그 농장에서 일손을 도왔답니다. 전 주인 어르신이 참 좋은 분이셨지요."
-sol,h4,"마을 일 하다 보면 지칠 때가 있어요. 당신 밭을 지나가면 기운이 나요."
-sol,h6,"당신은 이제 이 마을 사람이에요. 누가 뭐래도요."
-sol,h8,"언젠가 내가 이장 일을 내려놓으면… 아니, 아직 이른 이야기지요. 후후."
-sol,again,"또 뵙네요. 오늘 하루도 무리하지 마세요."
-sol,again,"마을 구경은 잘 하고 계세요?"
-sol,gift_loved,"어머나, 이렇게 좋은 걸… 정말 고마워요. 오늘 저녁상에 올려야겠어요."
-sol,gift_liked,"고마워요. 마음이 따뜻해지네요."
-sol,gift_neutral,"고마워요. 잘 받을게요."
-sol,gift_disliked,"마음은 고맙지만… 이건 어디에 써야 할지 모르겠네요."
-sol,gift_done,"오늘은 이미 받았어요. 이렇게 신경 써 주지 않아도 괜찮아요."
-mira,s0_d11,"이번 13일에 딸기 씨앗이 들어와요. 딱 하루만 파는 거라 그날 꼭 들러요!"
-mira,s0_d12,"내일이 딸기 씨앗 들어오는 날이에요. 한 번 심으면 봄 끝까지 여러 번 딸 수 있어요."
-mira,s0_d13,"딸기 씨앗 들어왔어요! 오늘만 팔아요. 8일 뒤부터 4일마다 열려요."
-sol,s0_d12,"내일은 잡화점에 딸기 씨앗이 들어오는 날이지요. 게시판에도 붙여 두었어요."
-mira,s0_d25,"벌써 봄이 끝나 가네요. 남은 날 안에 못 거둘 씨앗은 사지 마요. 여름이 오면 봄 작물은 다 시들어요."
-sol,s0_d26,"이틀 뒤면 여름이에요. 봄 작물은 계절이 바뀌면 시드니, 그 전에 거두세요."
+npc,key,text,text_en
+mira,intro,"어머, 새로 이사 온 농장 주인이죠? 반가워요! 저는 이 잡화점을 하는 미라예요.\n씨앗이든 뭐든 필요하면 아침 9시부터 오후 5시 사이에 들러요.","Oh, you must be the new owner of the farm! Welcome! I'm Mira, I run the general store.\nIf you need seeds or anything else, drop by between 9 in the morning and 5 in the afternoon."
+mira,day,오늘도 장사 시작! 봄 씨앗은 지금 심어야 계절 안에 거둘 수 있어요.,Open for business again! Plant your spring seeds now if you want to harvest them before the season ends.
+mira,day,순무는 금방 자라서 처음 농사짓는 사람한테 딱이에요. 돈이 좀 모이면 콜리플라워도 생각해 봐요.,"Turnips grow fast, so they're perfect for a first-time farmer. Once you've saved a bit, think about cauliflower."
+mira,day,하늘이 또 아침부터 분수 앞에 앉아 있더라고요. 그림 그리는 동생이 있으면 가게 일은 다 내 몫이에요.,"Haneul's been sitting by the fountain since morning again. With a painter for a little brother, all the shop work lands on me."
+mira,day,딸기는 한 번 심으면 여러 번 따요. 씨앗값이 비싼 이유가 있다니까요.,Strawberries keep fruiting after you plant them once. There's a reason the seeds cost more!
+mira,day,바우 할아버지가 가게 선반을 고쳐 주셨어요. 이제 안 삐걱거려요!,Grandpa Bau fixed the shop shelves for me. No more creaking!
+mira,day,요즘 날씨가 좋아서 손님이 많아요. 장사꾼한텐 봄이 최고죠.,The nice weather brings in lots of customers. Spring's the best season for a shopkeeper.
+mira,rain,비 오는 날엔 손님이 뜸해요. 그래도 밭엔 물 안 줘도 되니 농부한텐 쉬는 날이죠?,"Not many customers on rainy days. But you don't have to water your crops, so it's a day off for farmers, right?"
+mira,rain,우산 챙겼어요? 비 맞고 감기 들면 내일 밭일 못 해요.,"Did you bring an umbrella? If you catch a cold in the rain, you can't work the fields tomorrow."
+mira,h2,요즘 자주 오네요. 단골이 생기니까 기분 좋아요.,You've been coming by a lot lately. It's nice having a regular.
+mira,h2,농장 일은 할 만해요? 힘들면 가게에 들러서 잠깐 쉬었다 가요.,"How's the farm work going? If it gets tough, stop by the shop and take a little break."
+mira,h4,"사실 이 가게, 돌아가신 어머니가 하시던 거예요. 제가 이어받은 지 벌써 7년째네요.","Actually, this shop used to be my mother's. It's already been seven years since I took it over."
+mira,h4,당신이 오고 나서 마을이 좀 북적이는 것 같아요. 다들 좋아해요.,The village feels a bit livelier since you came. Everyone's happy about it.
+mira,h6,"가끔은 가게 문 닫고 바다 보러 가고 싶어요. …비밀이에요, 하늘이한테는.",Sometimes I want to close up the shop and go look at the sea. …That's a secret. Don't tell Haneul.
+mira,h8,당신 농장 딸기가 이 근처에서 제일 맛있어요. 진심이에요!,Your farm's strawberries are the best around here. I mean it!
+mira,again,또 왔네요? 필요한 건 다 찾았어요?,Back again? Did you find everything you needed?
+mira,again,오늘 하루도 힘내요!,Hang in there today too!
+mira,gift_loved,"세상에, 딸기잖아요! 제가 제일 좋아하는 거예요. 정말 고마워요!","Oh my, strawberries! They're my absolute favorite. Thank you so much!"
+mira,gift_liked,"어머, 저 주는 거예요? 잘 먹을게요.","Oh, is this for me? I'll enjoy it."
+mira,gift_neutral,고마워요. 마음 써 줘서 기뻐요.,Thank you. It's sweet of you to think of me.
+mira,gift_disliked,으음… 이건 가게 진열대에도 못 올리겠네요. 그래도 고마워요.,"Hmm… I couldn't even put this on the shop shelf. Thanks anyway, though."
+mira,gift_done,오늘은 이미 받았잖아요. 마음만 받을게요!,You already gave me something today. I'll just take the thought!
+mira,closed,지금은 문 닫았어요. 가게는 아침 9시부터 오후 5시까지예요.,We're closed right now. The shop's open from 9 in the morning to 5 in the afternoon.
+bau,intro,…음? 처음 보는 얼굴이구먼. 그 낡은 농장에 새 주인이 왔다더니.\n나는 바우다. 목수지. 뭐 고칠 게 있으면 말하고.,…Hm? Haven't seen your face before. Heard that old farm finally got a new owner.\nName's Bau. Carpenter. Tell me if anything needs fixing.
+bau,day,"허허, 오늘 나무 결이 좋구먼. 이런 날엔 대패질이 잘 돼.","Heh, the wood grain's good today. Planing goes smooth on days like this."
+bau,day,"젊은이, 울타리는 자주 살펴봐. 바람 한 번 세게 불면 금방 기울어.","Check your fences often, young one. One strong gust and they start leaning."
+bau,day,농사는 서두르면 안 돼. 나무도 사람도 다 제 속도가 있는 법이지.,Don't rush farming. Trees and people both grow at their own pace.
+bau,day,…음. 오늘은 말할 기분이 아니구먼. 그래도 인사는 받아 주지.,…Hm. Not in a talking mood today. But I'll take the greeting.
+bau,day,"그 농장 집, 내가 젊을 때 지붕을 올렸지. 아직 튼튼할 거다.",I put the roof on that farmhouse when I was young. It should still be sturdy.
+bau,day,솔 이장이 또 분수 고쳐 달라더군. 그 분수도 나만큼 늙었어.,Chief Sol wants the fountain fixed again. That fountain's as old as I am.
+bau,rain,비 오는 날엔 무릎이 쑤셔. 나이는 못 속이지.,My knees ache on rainy days. Can't fool age.
+bau,rain,나무는 비를 먹으면 무거워져. 오늘은 작업장에서 손질만 하련다.,Wood gets heavy when it drinks the rain. I'll just do touch-ups in the workshop today.
+bau,h2,자네 손을 보니 굳은살이 박이기 시작했구먼. 좋은 손이야.,Your hands are starting to get calluses. Those are good hands.
+bau,h2,감자 한 솥 쪄 놓고 먹는 게 내 낙이지. 허허.,A pot of steamed potatoes is my little joy. Heh.
+bau,h4,내 할망구가 살아 있을 땐 이 마을에 꽃이 더 많았지. …자네 밭 보면 그때 생각이 나.,"When my old wife was alive, this village had more flowers. …Your field reminds me of those days."
+bau,h4,언제 작업장에 놀러 와. 남는 나무로 뭐라도 하나 깎아 주마.,Come by the workshop sometime. I'll carve you something from the scrap wood.
+bau,h6,자네가 이 마을에 와 줘서 다행이야. 젊은 사람이 있어야 마을이 살아.,Glad you came to this village. A village needs young folks to stay alive.
+bau,h8,자네는 이제 내 손주 같구먼. …다른 사람한텐 말하지 마라.,You're like a grandchild to me now. …Don't tell anyone I said that.
+bau,again,아직 볼일이 남았나? 난 일하러 간다.,Still have business with me? I'm off to work.
+bau,again,음.,Hm.
+bau,gift_loved,"오, 이건…! 좋은 걸 가져왔구먼. 고맙네, 정말로.","Oh, this is…! You brought something good. Thank you, truly."
+bau,gift_liked,"허허, 쓸 만하구먼. 고맙다.","Heh, that's useful. Thanks."
+bau,gift_neutral,음. 받아 두지.,Hm. I'll take it.
+bau,gift_disliked,…이걸 나더러 어쩌라는 겐가. 단 건 이가 시려서 못 먹어.,…What am I supposed to do with this? Sweet things hurt my teeth.
+bau,gift_done,오늘은 됐네. 자네 것도 챙겨야지.,That's enough for today. Look after yourself too.
+hanul,intro,"아, 안녕하세요! 새로 온 농부님이죠? 저는 하늘이에요. 잡화점 미라 누나 동생이고요.\n그림을 그려요. 언젠가 농부님 밭도 그려 보고 싶어요!","Oh, hello! You're the new farmer, right? I'm Haneul. Mira at the general store is my older sister.\nI paint. Someday I'd love to paint your field!"
+hanul,day,오늘 햇빛 색 좀 보세요. 노란색인데 살짝 분홍빛이 돌아요. 이걸 물감으로 내기가 정말 어려워요.,"Look at the color of the sunlight today. It's yellow, with a little pink in it. That's so hard to mix with paint."
+hanul,day,"분수 물방울이 반짝이는 순간을 그리고 싶은데, 늘 너무 빨리 지나가요.","I want to paint the moment the fountain drops sparkle, but it always passes too fast."
+hanul,day,누나가 그림 그만 그리고 가게 좀 보래요. 하하… 조금만 더 그리고요.,My sister says to stop painting and watch the shop. Haha… just a little more.
+hanul,day,봄 들판은 초록색이 백 가지쯤 있어요. 농부님 밭은 몇 가지 초록일까요?,A spring meadow has about a hundred greens. I wonder how many greens your field has?
+hanul,day,어젯밤 별이 정말 많았어요. 남색 물감이 다 떨어질 뻔했죠.,There were so many stars last night. I nearly ran out of indigo.
+hanul,day,마을 지붕 색을 하나씩 다 그려 봤어요. 바우 할아버지 집 지붕이 제일 예뻐요.,I've painted every roof in the village. Grandpa Bau's roof is the prettiest.
+hanul,rain,비 오는 날은 세상이 회색 수채화 같아요. 이것도 좋아요.,Rainy days make the world look like a gray watercolor. I like this too.
+hanul,rain,빗방울이 창문에 그리는 무늬 본 적 있어요? 매번 달라요.,Have you seen the patterns raindrops draw on windows? They're different every time.
+hanul,h2,농부님 옷에 묻은 흙색이 좋아요. 진짜 땅 색이잖아요.,I like the color of the soil on your clothes. It's the real color of the earth.
+hanul,h2,요즘 그리는 그림에 농부님 밭이 살짝 들어가 있어요. 비밀이에요!,Your field sneaks into the painting I'm working on. It's a secret!
+hanul,h4,"사실 큰 도시 미술 학교에 가고 싶었는데, 누나 혼자 두고 갈 수가 없었어요.","Honestly, I wanted to go to art school in the big city, but I couldn't leave my sister alone."
+hanul,h4,농부님이랑 이야기하면 그림 생각이 잘 나요. 이상하죠?,"Talking with you gives me painting ideas. Strange, right?"
+hanul,h6,완성되면 제일 먼저 농부님한테 보여 줄게요. 약속해요.,"When it's finished, I'll show it to you first. I promise."
+hanul,h8,"이 마을을 그린 그림이 백 장이 넘는데, 요즘 그림엔 꼭 농부님이 있어요.","I've painted this village over a hundred times, and lately you're in every painting."
+hanul,again,"아, 또 만났네요! 저는 아직 이 구도를 고민 중이에요.","Oh, we meet again! I'm still figuring out this composition."
+hanul,again,햇빛이 바뀌기 전에 이것만 마저 칠할게요!,Let me finish this part before the light changes!
+hanul,gift_loved,"우와, 이 주황색 좀 봐요! 완벽해요. 그리기 전엔 절대 안 먹을 거예요!","Wow, look at this orange! It's perfect. I'm not eating it until I've painted it!"
+hanul,gift_liked,고마워요! 색이 정말 예쁘네요.,Thank you! What a pretty color.
+hanul,gift_neutral,"오, 고마워요. 잘 쓸게요.","Oh, thanks. I'll put it to good use."
+hanul,gift_disliked,으… 냄새가 너무 세요. 물감 냄새보다 더해요.,Ugh… the smell's too strong. Even stronger than paint.
+hanul,gift_done,"오늘은 벌써 받았잖아요. 고마운 건 내일 또 받을게요, 헤헤.","You already gave me something today. I'll happily take thanks again tomorrow, hehe."
+sol,intro,어서 오세요. 들꽃 마을 이장 솔입니다. 그 농장이 다시 살아난다니 마을 사람 모두 기뻐하고 있어요.\n어려운 일이 있으면 언제든 찾아오세요.,"Welcome. I'm Sol, chief of Wildflower Village. Everyone's glad that old farm is coming back to life.\nIf anything troubles you, come see me anytime."
+sol,day,오늘도 마을이 평화롭네요. 이장이 할 일이 없는 날이 제일 좋은 날이지요.,The village is peaceful again today. The days a village chief has nothing to do are the best days.
+sol,day,마늘은 기르기 쉽고 몸에도 좋아요. 봄에 꼭 한 번 심어 보세요.,Garlic is easy to grow and good for you. Do plant some this spring.
+sol,day,분수 앞 게시판에 마을 소식을 붙여 둡니다. 가끔 들여다보세요.,I post village news on the board by the fountain. Take a look now and then.
+sol,day,봄이 가기 전에 씨앗을 넉넉히 심어 두세요. 계절이 바뀌면 봄 작물은 시들어 버리니까요.,Plant plenty of seeds before spring ends. Spring crops wither once the season changes.
+sol,day,바우 어르신이 또 무리하시는 건 아닌지 걱정이에요. 보이면 쉬시라고 말씀 좀 드려 주세요.,"I worry Elder Bau is overdoing it again. If you see him, please tell him to rest."
+sol,day,우리 집 앞 화단에 튤립이 올라왔어요. 해마다 봐도 신기하지요.,Tulips came up in the flower bed in front of my house. Every year it still amazes me.
+sol,rain,단비네요. 오늘은 밭에 물을 안 줘도 되겠어요.,What a welcome rain. You won't need to water your field today.
+sol,rain,비 오는 날엔 차를 한 잔 우려 놓고 마을 장부를 정리해요.,On rainy days I brew a cup of tea and sort out the village records.
+sol,h2,부지런한 분이 오셔서 다행이에요. 밭 모양이 날마다 달라지더군요.,I'm glad someone so hardworking came. Your field looks different every day.
+sol,h2,마을 사람들과 잘 지내 주셔서 고마워요.,Thank you for getting along so well with everyone.
+sol,h4,저도 젊을 땐 그 농장에서 일손을 도왔답니다. 전 주인 어르신이 참 좋은 분이셨지요.,I used to lend a hand at that farm when I was young. The old owner was a very kind man.
+sol,h4,마을 일 하다 보면 지칠 때가 있어요. 당신 밭을 지나가면 기운이 나요.,Village work can wear me out. Walking past your field gives me energy.
+sol,h6,당신은 이제 이 마을 사람이에요. 누가 뭐래도요.,You're one of us now. No matter what anyone says.
+sol,h8,"언젠가 내가 이장 일을 내려놓으면… 아니, 아직 이른 이야기지요. 후후.","Someday, when I step down as chief… no, it's too early to talk about that. Hoho."
+sol,again,또 뵙네요. 오늘 하루도 무리하지 마세요.,Nice to see you again. Don't push yourself too hard today.
+sol,again,마을 구경은 잘 하고 계세요?,Are you enjoying getting to know the village?
+sol,gift_loved,"어머나, 이렇게 좋은 걸… 정말 고마워요. 오늘 저녁상에 올려야겠어요.","Oh my, something this lovely… thank you so much. I'll serve it at dinner tonight."
+sol,gift_liked,고마워요. 마음이 따뜻해지네요.,Thank you. That warms my heart.
+sol,gift_neutral,고마워요. 잘 받을게요.,Thank you. I'll gladly accept it.
+sol,gift_disliked,마음은 고맙지만… 이건 어디에 써야 할지 모르겠네요.,"I appreciate the thought, but… I'm not sure what I'd use this for."
+sol,gift_done,오늘은 이미 받았어요. 이렇게 신경 써 주지 않아도 괜찮아요.,You already gave me something today. You don't have to go to such trouble.
+mira,s0_d11,이번 13일에 딸기 씨앗이 들어와요. 딱 하루만 파는 거라 그날 꼭 들러요!,"Strawberry seeds come in on the 13th. I only sell them that one day, so be sure to stop by!"
+mira,s0_d12,내일이 딸기 씨앗 들어오는 날이에요. 한 번 심으면 봄 끝까지 여러 번 딸 수 있어요.,Tomorrow's the day strawberry seeds come in. Plant them once and you can pick them again and again until spring ends.
+mira,s0_d13,딸기 씨앗 들어왔어요! 오늘만 팔아요. 8일 뒤부터 4일마다 열려요.,"Strawberry seeds are in! Today only. They fruit 8 days after planting, then every 4 days."
+sol,s0_d12,내일은 잡화점에 딸기 씨앗이 들어오는 날이지요. 게시판에도 붙여 두었어요.,"Tomorrow strawberry seeds arrive at the general store. I posted it on the board, too."
+mira,s0_d25,벌써 봄이 끝나 가네요. 남은 날 안에 못 거둘 씨앗은 사지 마요. 여름이 오면 봄 작물은 다 시들어요.,"Spring's almost over already. Don't buy seeds you can't harvest in the days left. When summer comes, spring crops all wither."
+sol,s0_d26,"이틀 뒤면 여름이에요. 봄 작물은 계절이 바뀌면 시드니, 그 전에 거두세요.","Summer's two days away. Spring crops wither when the season changes, so harvest them before then."

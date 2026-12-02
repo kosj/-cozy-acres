@@ -21,6 +21,7 @@ const LOCATIONS := {
 const SUNNY := &"sunny"
 const RAIN := &"rain"
 const FADE_SECONDS := 0.35
+## 한국어 원문. 화면에 보일 때는 weekday()로 옮긴다.
 const WEEKDAYS := ["월", "화", "수", "목", "금", "토", "일"]
 
 var save_key := "world"
@@ -51,7 +52,7 @@ func _ready() -> void:
 	layer.layer = 50
 	add_child(layer)
 	_fade = ColorRect.new()
-	_fade.color = Color(0.05, 0.04, 0.07, 0.0)
+	_fade.color = Color(0.07, 0.09, 0.08, 0.0)  # 먹색 어둠(Look.INK 쪽으로 기운 검정)
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_fade)
@@ -60,8 +61,7 @@ func _ready() -> void:
 	_loading.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_loading.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loading.add_theme_font_size_override("font_size", 28)
-	_loading.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82))
+	Look.style_hand(_loading, Look.SIZE_XL, Look.PAGE)
 	_loading.visible = false
 	layer.add_child(_loading)
 	EventBus.day_ended.connect(_on_day_ended)
@@ -113,14 +113,20 @@ func is_raining() -> bool:
 	return weather == RAIN
 
 
+## 요일 짧은 이름(고른 언어로). 예: "월" / "Mon"
 func weekday() -> String:
-	return WEEKDAYS[(GameClock.day - 1) % 7]
+	return tr(WEEKDAYS[weekday_index()])
+
+
+## 0 = 월요일 … 6 = 일요일. 1일이 월요일이다.
+func weekday_index() -> int:
+	return (GameClock.day - 1) % 7
 
 
 func weather_name(w: StringName = &"") -> String:
 	if w == &"":
 		w = weather
-	return "비" if w == RAIN else "맑음"
+	return tr("비") if w == RAIN else tr("맑음")
 
 
 # ---------------------------------------------------------------- 장소 이동
@@ -136,7 +142,7 @@ func travel(to: StringName, spawn: StringName) -> void:
 	if not await _wait_for_pack(to):
 		get_tree().paused = false
 		await _fade_to(0.0)
-		EventBus.toast.emit("마을을 불러오지 못했습니다. 잠시 뒤 다시 가 보세요")
+		EventBus.toast.emit(tr("마을을 불러오지 못했습니다. 잠시 뒤 다시 가 보세요"))
 		_busy = false
 		return
 	_swap(to, spawn)
@@ -154,7 +160,7 @@ func _wait_for_pack(to: StringName) -> bool:
 	ContentPacks.ensure(pack)
 	_loading.visible = true
 	while not ContentPacks.is_ready(pack) and not ContentPacks.has_failed(pack):
-		_loading.text = "마을을 불러오는 중… %d%%" % int(ContentPacks.progress(pack) * 100.0)
+		_loading.text = tr("마을을 불러오는 중… %d%%") % int(ContentPacks.progress(pack) * 100.0)
 		await get_tree().process_frame
 	_loading.visible = false
 	return ContentPacks.is_ready(pack)

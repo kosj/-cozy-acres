@@ -1,0 +1,119 @@
+# Cozy Acres — 창(src/ui/dialogs.gd): 확인 창, 상점, 아침 정산, 주민 수첩. msgid 는 한국어 원문.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "확인"
+msgstr "OK"
+
+msgid "취소"
+msgstr "Cancel"
+
+msgid "잡화점"
+msgstr "General Store"
+
+msgid "이번 계절에 파는 씨앗이 없어요."
+msgstr "No seeds for sale this season."
+
+msgid "씨앗"
+msgstr "Seeds"
+
+msgid "자라는 날"
+msgstr "Grows in"
+
+msgid "값"
+msgstr "Price"
+
+msgid "사기"
+msgstr "Buy"
+
+msgid "%d일"
+msgstr "%d days"
+
+msgid "%d개"
+msgstr "×%d"
+
+msgid "닫기"
+msgstr "Close"
+
+msgid "가방이 가득 찼습니다"
+msgstr "Your bag is full"
+
+msgid "돈이 모자랍니다"
+msgstr "Not enough money"
+
+msgid "하루 시작"
+msgstr "Start the day"
+
+msgid "{year}년차 {season}"
+msgstr "{season}, Year {year}"
+
+msgid "오늘"
+msgstr "Today"
+
+msgid "내일"
+msgstr "Tomorrow"
+
+msgid "너무 늦게 자서 쓰러졌어요."
+msgstr "You stayed up too late and passed out."
+
+msgid "기력이 절반만 찼어요."
+msgstr "Only half your energy came back."
+
+msgid "%s를 잃어버렸어요."
+msgstr "You lost %s."
+
+msgid "월요일"
+msgstr "Monday"
+
+msgid "화요일"
+msgstr "Tuesday"
+
+msgid "수요일"
+msgstr "Wednesday"
+
+msgid "목요일"
+msgstr "Thursday"
+
+msgid "금요일"
+msgstr "Friday"
+
+msgid "토요일"
+msgstr "Saturday"
+
+msgid "일요일"
+msgstr "Sunday"
+
+msgid "출하 전표"
+msgstr "Shipping Slip"
+
+msgid "어제 출하 상자에 넣은 물건"
+msgstr "What went in the shipping bin yesterday"
+
+msgid "어제는 출하한 물건이 없습니다."
+msgstr "Nothing was shipped yesterday."
+
+msgid "합계"
+msgstr "Total"
+
+msgid "가진 돈"
+msgstr "Money on hand"
+
+msgid "출하"
+msgstr "SHIPPED"
+
+msgid "주민 수첩"
+msgstr "Villager Notebook"
+
+msgid "아직 만나지 않았어요"
+msgstr "Not met yet"
+
+msgid "오늘 이야기했어요"
+msgstr "Talked today"
+
+msgid "오늘은 아직 이야기하지 않았어요"
+msgstr "Haven't talked today"
+
+msgid "이번 주에 준 선물"
+msgstr "Gifts given this week"

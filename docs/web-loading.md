@@ -37,7 +37,8 @@ godot --headless --path . --export-pack "Web Town Pack" build/web/town.pck
 # packs.json: {"town": {"file": "town.pck", "sha256": "<sha256>", "bytes": <크기>}} (CI가 만든다)
 
 # 나눈 묶음이 완전한지: 기본 묶음으로 띄우고 마을 묶음을 얹어 농장 → 마을 이동, 건물·소품·주민 모델 확인
-godot --headless --main-pack build/web/index.pck --script "$PWD/tests/packs_test.gd" -- --pack-dir="$PWD/build/web"
+# 프로젝트 폴더 안에서 돌리면 폴더의 파일까지 보이므로 build/web 에서 돌린다.
+(cd build/web && godot --headless --main-pack index.pck --script "$OLDPWD/tests/packs_test.gd" -- --pack-dir="$PWD")
 # 기다림 화면 캡처: 화면 있는 실행 + --pack-delay=3 --shot=/tmp/wait.png
 ```
 

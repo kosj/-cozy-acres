@@ -45,6 +45,17 @@ jobs:
       - name: Content test (data, dialogue, icons, UI text)
         run: godot --headless --path . res://tests/content_test.tscn
 
+      # 화면 글마다 영어 번역이 있는지, 대사마다 영어 줄이 있는지(docs/localization.md).
+      - name: Translation test (Korean → English)
+        run: godot --headless --path . res://tests/i18n_test.tscn
+
+      # assets/의 모든 파일이 docs/licenses.md에 출처·라이선스와 함께 적혀 있는지, 글꼴에 모든 글자가 있는지.
+      - name: Assets test (licenses, fonts)
+        run: godot --headless --path . res://tests/assets_test.tscn
+
+      - name: Smoke test in English
+        run: godot --headless --path . res://tests/smoke_test.tscn -- --lang=en
+
       - name: Tutorial test
         run: godot --headless --path . res://tests/tutorial_test.tscn
 
@@ -67,6 +78,7 @@ jobs:
       - name: Export web
         run: |
           mkdir -p build/web
+          touch build/.gdignore  # Godot이 빌드 결과(index.png 등)를 에셋으로 가져오지 않게
           godot --headless --path . --export-release "Web" build/web/index.html
           ls -la build/web
 
@@ -84,7 +96,21 @@ jobs:
           ls -la build/web
 
       - name: Pack split test (main pack + town pack are complete)
-        run: godot --headless --main-pack build/web/index.pck --script "$GITHUB_WORKSPACE/tests/packs_test.gd" -- --pack-dir="$GITHUB_WORKSPACE/build/web"
+        # 프로젝트 폴더 밖에서 돌려야 한다(안에서 돌리면 res:// 가 폴더의 파일도 보여서 묶음 검사가 틀린다).
+        working-directory: build/web
+        run: godot --headless --main-pack index.pck --script "$GITHUB_WORKSPACE/tests/packs_test.gd" -- --pack-dir="$GITHUB_WORKSPACE/build/web"
+
+      # 게임 안 라이선스 화면과 같은 내용을 빌드 옆에 둔다(itch.io 등 배포용).
+      - name: Third-party notices
+        run: godot --headless --path . res://tools/write_notices.tscn -- --out=$GITHUB_WORKSPACE/build/web/THIRD-PARTY-NOTICES.txt
+
+      # itch.io에 그대로 올리는 zip(index.html이 맨 위). 스레드를 쓰지 않는 빌드라 SharedArrayBuffer 설정이 필요 없다.
+      - name: Upload itch.io zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: cozy-acres-web
+          path: build/web
+          if-no-files-found: error
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'

@@ -180,10 +180,10 @@ func is_at_counter() -> bool:
 
 func get_prompt(_player: Node3D) -> String:
 	if is_at_counter():
-		return "가게"
+		return tr("가게")
 	if _giftable(Inventory.selected_item()) and Relationships.can_gift(data.id):
-		return "선물하기"
-	return "대화"
+		return tr("선물하기")
+	return tr("대화")
 
 
 func interact(player: Node3D) -> void:
@@ -198,10 +198,10 @@ func interact(player: Node3D) -> void:
 	var item := Inventory.selected_item()
 	var can_give := _giftable(item) and Relationships.can_gift(data.id)
 	if is_at_counter():
-		var options := PackedStringArray(["물건 사기", "이야기하기"])
+		var options := PackedStringArray([tr("물건 사기"), tr("이야기하기")])
 		if can_give:
-			options.append("%s 선물하기" % item.display_name)
-		var pick: int = await dialogs.choose(data, "어서 와요! 뭐가 필요해요?", options)
+			options.append(tr("%s 선물하기") % tr(item.display_name))
+		var pick: int = await dialogs.choose(data, tr("어서 와요! 뭐가 필요해요?"), options)
 		match pick:
 			0:
 				EventBus.open_shop.emit()

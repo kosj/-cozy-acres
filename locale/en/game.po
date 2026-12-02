@@ -1,0 +1,225 @@
+# Cozy Acres — 게임 글(src/ui 밖, data). msgid 는 한국어 원문.
+# 새 글은 tools/i18n/extract.py 로 빠진 것을 찾아 여기에 더한다.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "봄"
+msgstr "Spring"
+
+msgid "여름"
+msgstr "Summer"
+
+msgid "가을"
+msgstr "Fall"
+
+msgid "겨울"
+msgstr "Winter"
+
+msgid "{year}년차 {season} {day}일"
+msgstr "{season} {day}, Year {year}"
+
+msgid "월"
+msgstr "Mon"
+
+msgid "화"
+msgstr "Tue"
+
+msgid "수"
+msgstr "Wed"
+
+msgid "목"
+msgstr "Thu"
+
+msgid "금"
+msgstr "Fri"
+
+msgid "토"
+msgstr "Sat"
+
+msgid "일"
+msgstr "Sun"
+
+msgid "비"
+msgstr "Rain"
+
+msgid "맑음"
+msgstr "Sunny"
+
+msgid "마을을 불러오지 못했습니다. 잠시 뒤 다시 가 보세요"
+msgstr "Couldn't load the village. Try again in a moment"
+
+msgid "마을을 불러오는 중… %d%%"
+msgstr "Loading the village… %d%%"
+
+msgid "마을 가는 길"
+msgstr "To the village"
+
+msgid "농장 가는 길"
+msgstr "To the farm"
+
+msgid "잡화점\n9시~17시"
+msgstr "General Store\n9 AM - 5 PM"
+
+msgid "살펴보기"
+msgstr "Look"
+
+msgid "잠자기"
+msgstr "Sleep"
+
+msgid "출하 상자"
+msgstr "Shipping bin"
+
+msgid "수확"
+msgstr "Harvest"
+
+msgid "잡초 뽑기"
+msgstr "Pull weeds"
+
+msgid "시든 작물 치우기"
+msgstr "Clear withered crop"
+
+msgid "가게"
+msgstr "Shop"
+
+msgid "선물하기"
+msgstr "Give gift"
+
+msgid "대화"
+msgstr "Talk"
+
+msgid "물건 사기"
+msgstr "Buy something"
+
+msgid "이야기하기"
+msgstr "Chat"
+
+msgid "%s 선물하기"
+msgstr "Give %s"
+
+msgid "어서 와요! 뭐가 필요해요?"
+msgstr "Welcome! What do you need?"
+
+msgid "오늘은 이만 잘까요?"
+msgstr "Call it a day and go to sleep?"
+
+msgid "더 있기"
+msgstr "Stay up"
+
+msgid "%s은(는) 출하 상자에 넣어 팔 수 있습니다"
+msgstr "You can sell %s by putting it in the shipping bin"
+
+msgid "너무 지쳤습니다. 오늘은 쉬세요"
+msgstr "You're too tired. Rest for today"
+
+msgid "물뿌리개를 가득 채웠습니다"
+msgstr "Watering can filled"
+
+msgid "물뿌리개가 비었습니다. 연못에서 채우세요"
+msgstr "The watering can is empty. Refill it at the pond"
+
+msgid "괭이로 간 땅에만 심을 수 있습니다"
+msgstr "You can only plant in soil tilled with the hoe"
+
+msgid "가방이 가득 찼습니다"
+msgstr "Your bag is full"
+
+msgid "출하할 물건을 손에 드세요"
+msgstr "Hold the item you want to ship"
+
+msgid "%s은(는) 출하할 수 없습니다"
+msgstr "%s can't be shipped"
+
+msgid "%s %d개를 출하 상자에 넣었습니다"
+msgstr "Put %s x%d in the shipping bin"
+
+msgid "돌"
+msgstr "Stone"
+
+msgid "나뭇가지"
+msgstr "Twig"
+
+msgid "잡초"
+msgstr "Weeds"
+
+msgid "순무"
+msgstr "Turnip"
+
+msgid "마늘"
+msgstr "Garlic"
+
+msgid "감자"
+msgstr "Potato"
+
+msgid "당근"
+msgstr "Carrot"
+
+msgid "콜리플라워"
+msgstr "Cauliflower"
+
+msgid "딸기"
+msgstr "Strawberry"
+
+msgid "순무 씨앗"
+msgstr "Turnip Seeds"
+
+msgid "마늘 씨앗"
+msgstr "Garlic Seeds"
+
+msgid "감자 씨앗"
+msgstr "Potato Seeds"
+
+msgid "당근 씨앗"
+msgstr "Carrot Seeds"
+
+msgid "콜리플라워 씨앗"
+msgstr "Cauliflower Seeds"
+
+msgid "딸기 씨앗"
+msgstr "Strawberry Seeds"
+
+msgid "괭이"
+msgstr "Hoe"
+
+msgid "물뿌리개"
+msgstr "Watering Can"
+
+msgid "도끼"
+msgstr "Axe"
+
+msgid "곡괭이"
+msgstr "Pickaxe"
+
+msgid "풀섬유"
+msgstr "Fiber"
+
+msgid "나무"
+msgstr "Wood"
+
+msgid "미라"
+msgstr "Mira"
+
+msgid "바우"
+msgstr "Bau"
+
+msgid "하늘"
+msgstr "Haneul"
+
+msgid "솔"
+msgstr "Sol"
+
+msgid "잡화점 주인"
+msgstr "Shopkeeper"
+
+msgid "목수"
+msgstr "Carpenter"
+
+msgid "화가"
+msgstr "Painter"
+
+msgid "이장"
+msgstr "Village Chief"
+
+msgid "들꽃 마을"
+msgstr "Wildflower Village"

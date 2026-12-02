@@ -8,7 +8,8 @@ const POND_RADIUS := 2.4
 ## 농장 둘레 나무. 위치마다 크기와 방향을 조금씩 달리하고 바람에 흔들리게 한다.
 const TREE := preload("res://assets/models/trees/tree_oak.glb")
 const SIGNPOST := preload("res://assets/models/props/prop_signpost.glb")
-const FONT := preload("res://assets/fonts/Pretendard-SemiBold.otf")
+## 표지판 글씨: 손으로 쓴 간판 느낌(UI 손글씨와 같은 글꼴).
+const FONT := preload("res://assets/fonts/Gaegu-Bold.ttf")
 const TREE_SPOTS := [
 	Vector3(-12, 0, 2), Vector3(-13, 0, -6), Vector3(19, 0, -3), Vector3(18, 0, 14),
 	Vector3(4, 0, 16), Vector3(-10, 0, 14), Vector3(21, 0, 6), Vector3(-15, 0, 9),
@@ -47,7 +48,7 @@ func _on_request_sleep() -> void:
 	EventBus.toast.emit("")  # 남은 알림 지우기
 	var dialog := get_tree().get_first_node_in_group(&"dialogs")
 	if dialog and dialog.has_method("confirm"):
-		var ok: bool = await dialog.confirm("오늘은 이만 잘까요?", "잠자기", "더 있기")
+		var ok: bool = await dialog.confirm(tr("오늘은 이만 잘까요?"), tr("잠자기"), tr("더 있기"))
 		if ok:
 			GameClock.end_day(false)
 	else:
@@ -99,7 +100,7 @@ func _spawn_fence(scene: PackedScene, pos: Vector3, yaw_deg: float) -> void:
 func _place_town_sign() -> void:
 	spawn_prop($Props, SIGNPOST, Vector3(7.0, 0.0, 19.0), 0.0, Vector3(0.4, 1.8, 0.4))
 	var label := Label3D.new()
-	label.text = "마을 가는 길"
+	label.text = tr("마을 가는 길")
 	label.font = FONT
 	label.font_size = 64
 	label.pixel_size = 0.4 / 64.0

@@ -4,7 +4,8 @@ extends Location
 ## 건물·소품·일과 표식·마을 사람을 코드로 세운다. 모델 파일이 아직 없으면 색 상자로 대신한다.
 
 const TREE := preload("res://assets/models/trees/tree_oak.glb")
-const FONT := preload("res://assets/fonts/Pretendard-SemiBold.otf")
+## 표지판 글씨: 손으로 쓴 간판 느낌(UI 손글씨와 같은 글꼴).
+const FONT := preload("res://assets/fonts/Gaegu-Bold.ttf")
 const MODELS := "res://assets/models/"
 
 ## 건물: 모델, 위치, 방향(도), 충돌 상자, 모델이 없을 때 색
@@ -84,8 +85,8 @@ func _build() -> void:
 	for t: Vector3 in TREE_SPOTS:
 		spawn_tree($Props, TREE, t, rng)
 	# 진열대 차양 위 작은 간판, 갈림길 팻말. 카메라(위 52°)에서 읽히게 뒤로 눕힌다.
-	_add_sign("잡화점 · 9시~17시", Vector3(-11.4, 2.75, -1.25), 0.32)
-	_add_sign("농장 가는 길", Vector3(2.2, 1.55, -18.25), 0.4)
+	_add_sign(tr("잡화점\n9시~17시"), Vector3(-11.4, 2.75, -1.25), 0.32)
+	_add_sign(tr("농장 가는 길"), Vector3(2.2, 1.55, -18.25), 0.4)
 	for id: StringName in MARKERS:
 		var m := Marker3D.new()
 		m.name = String(id)

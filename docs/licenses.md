@@ -1,0 +1,37 @@
+# 에셋과 라이선스
+
+게임에 들어가는 모든 파일의 출처와 라이선스. itch.io 등에서 무료·유료로 배포해도 되도록,
+돈을 내거나 따로 허락받아야 하는 에셋은 넣지 않는다.
+
+- 아래 표에 없는 파일이 `assets/`에 들어오면 `tests/licenses_test.gd`가 실패한다(CI).
+  새 에셋을 넣을 때는 이 표에 먼저 한 줄을 적는다.
+- 게임 안 첫 화면의 "만든 것과 라이선스"(`src/ui/credits.gd`)에 저작권 표시와 라이선스 전문이 나온다.
+- 웹 빌드에는 같은 내용이 `THIRD-PARTY-NOTICES.txt`로 함께 들어간다(`tools/write_notices.gd`, CI).
+
+## 표
+
+| 경로 | 내용 | 출처 | 라이선스 | 지킬 것 |
+| --- | --- | --- | --- | --- |
+| `assets/fonts/Gaegu-*` | 손글씨 글꼴 Gaegu Bold (KS X 1001 한글 2,350자 + 라틴으로 줄임) | [google/fonts](https://github.com/google/fonts/tree/main/ofl/gaegu) | SIL OFL 1.1 | 라이선스 전문 함께 배포. 글꼴만 따로 팔지 않기 |
+| `assets/fonts/GowunDodum-*` | 본문 글꼴 Gowun Dodum (같은 방식으로 줄임) | [google/fonts](https://github.com/google/fonts/tree/main/ofl/gowundodum) | SIL OFL 1.1 | 위와 같음 |
+| `assets/ui/fonts/*` | 위 두 글꼴의 Godot 설정(굵기, 글자 사이) | 이 프로젝트 (`tools/build_ui_theme.gd`) | 위 글꼴과 같음 | — |
+| `assets/models/*` | 3D 모델·텍스처 | 이 프로젝트 계정으로 VARCO 3D(NC AI)에서 만들고 Blender로 다듬음 (`art_source/README.md`) | VARCO 3D 이용약관: 유료 플랜 생성물은 상업 이용 가능. 무료 플랜·Public(CC BY 4.0)은 출처 표시 | 게임 안 라이선스 화면에 "VARCO 3D" 표시 |
+| `assets/ui/icons/*` | 아이템 아이콘 | 위 3D 모델을 Blender로 찍음 (`tools/blender/render_icons.py`, `tools/icons/seed_pouch.py`) | 위 3D 모델과 같음 | 위와 같음 |
+| `assets/ui/paper_grain.png` | 크라프트지 결 | 이 프로젝트 (`tools/ui/make_paper_grain.py`) | 이 프로젝트 소유 | — |
+| `assets/ui/theme.tres` | UI 테마 | 이 프로젝트 (`tools/build_ui_theme.gd`) | 이 프로젝트 소유 | — |
+| `assets/shaders/*` | 땅·풀·물·흙 셰이더 | 이 프로젝트 | 이 프로젝트 소유 | — |
+| `assets/audio/*` | 소리 (아직 없음) | ElevenLabs Starter 플랜(유료)으로 만들 예정 | 유료 플랜 생성물은 상업 이용 가능 | 구독 중에 만든 것만 쓴다. 무료 플랜 생성물은 넣지 않는다 |
+| `icon.svg` | 게임 아이콘 | 이 프로젝트 | 이 프로젝트 소유 | — |
+
+## 엔진
+
+Godot Engine은 MIT 라이선스다. 엔진 저작권 표시와, 엔진 안에 들어 있는 라이브러리(FreeType 등)의
+저작권 표시·라이선스를 함께 배포해야 한다. 게임 안 라이선스 화면이 `Engine.get_license_text()`,
+`Engine.get_copyright_info()`, `Engine.get_license_info()`로 엔진이 가진 목록을 그대로 보여 주므로
+엔진 버전이 바뀌어도 따로 고칠 것이 없다.
+
+## 확인할 것
+
+- VARCO 3D: 계정 등급이 `NC_MEMBER`로 나온다. 상업 배포 전에 이 등급이 유료(상업 이용 가능) 플랜과 같은지
+  VARCO 계정 화면이나 NC AI에 확인한다. 어느 쪽이든 출처 표시는 이미 하고 있다.
+- ElevenLabs: 2026-12-02 기준 Starter(유료) 플랜. 소리를 만들 때 구독이 유지되어 있어야 한다.
