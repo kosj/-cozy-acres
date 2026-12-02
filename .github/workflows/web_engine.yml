@@ -1,0 +1,70 @@
+name: Web engine
+
+# 이 게임에 맞게 줄인 웹 엔진(내보내기 템플릿)을 만든다. tools/web_engine/ 이 바뀔 때만 돈다(약 1시간).
+# 결과는 Actions 캐시(web-engine-<해시>)에 두고, web.yml 이 같은 키로 꺼내 웹 빌드에 쓴다.
+# 캐시가 없으면 web.yml 은 공식 템플릿으로 빌드한다(배포는 막히지 않는다).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/web_engine/**"
+      - ".github/workflows/web_engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-engine
+  cancel-in-progress: false
+
+env:
+  GODOT_TAG: "4.7-stable"
+  EM_VERSION: "4.0.20"  # 공식 4.7 웹 템플릿과 같은 판(엔진 로그의 Build configuration)
+
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Engine cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/web_engine
+          key: web-engine-${{ env.GODOT_TAG }}-${{ hashFiles('tools/web_engine/**') }}
+
+      - name: Checkout Godot source
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot
+          ref: ${{ env.GODOT_TAG }}
+          path: godot-src
+
+      - name: Set up Emscripten
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: ${{ env.EM_VERSION }}
+          no-cache: true
+
+      - name: Set up Python and SCons
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m pip install --break-system-packages scons==4.10.1
+          scons --version
+          emcc -v
+
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash tools/web_engine/build.sh "$GITHUB_WORKSPACE/godot-src" ~/web_engine/web_nothreads_release.zip
+
+      - name: Size
+        run: |
+          ls -l ~/web_engine
+          unzip -l ~/web_engine/web_nothreads_release.zip

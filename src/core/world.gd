@@ -145,6 +145,8 @@ func enter(scene: Node, id: StringName) -> void:
 		_place_player(_pending_spawn)
 		_pending_spawn = &""
 	location_changed.emit(id)
+	# 브라우저 검사(tests/web/smoke.py)가 이 줄을 기다린다.
+	print("[World] %s 들어옴" % id)
 	# 웹: 농장이 뜨면 마을 에셋 묶음을 뒤에서 받기 시작한다.
 	ContentPacks.ensure_all()
 	if _needs_day_start:

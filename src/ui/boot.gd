@@ -105,6 +105,9 @@ func _ready() -> void:
 	resized.connect(_place_corners)
 	_refresh_texts()
 	_place_corners.call_deferred()
+	# 브라우저 검사용: 주소에 ?autostart 가 있으면 바로 새 게임(tests/web/smoke.py)
+	if OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.search", true)).contains("autostart"):
+		_start.call_deferred(true)
 
 
 func _refresh_texts() -> void:

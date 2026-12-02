@@ -87,12 +87,28 @@ jobs:
           path: balance_report.csv
           if-no-files-found: ignore
 
+      # 줄인 웹 엔진(web_engine.yml 이 만들어 캐시에 둔다). 없으면 공식 템플릿으로 빌드한다.
+      - name: Restore slim web engine
+        id: engine
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/web_engine
+          key: web-engine-4.7-stable-${{ hashFiles('tools/web_engine/**') }}
+
+      - name: Use slim web engine
+        if: steps.engine.outputs.cache-hit == 'true'
+        run: |
+          # 작업 사본의 내보내기 설정에만 템플릿 경로를 넣는다(저장소 파일은 그대로)
+          sed -i "0,/custom_template\/release=\"\"/s||custom_template/release=\"$HOME/web_engine/web_nothreads_release.zip\"|" export_presets.cfg
+          grep -n "custom_template/release" export_presets.cfg
+
       - name: Export web
         run: |
           mkdir -p build/web
           touch build/.gdignore  # Godot이 빌드 결과(index.png 등)를 에셋으로 가져오지 않게
           godot --headless --path . --export-release "Web" build/web/index.html
           ls -la build/web
+          echo "engine: ${{ steps.engine.outputs.cache-hit == 'true' && 'slim' || 'official' }}"
 
       # 마을 에셋은 따로 묶어 브라우저가 농장에 있는 동안 받는다(docs/web-loading.md).
       - name: Export town pack (loaded later in the browser)
@@ -111,6 +127,22 @@ jobs:
         # 프로젝트 폴더 밖에서 돌려야 한다(안에서 돌리면 res:// 가 폴더의 파일도 보여서 묶음 검사가 틀린다).
         working-directory: build/web
         run: godot --headless --main-pack index.pck --script "$GITHUB_WORKSPACE/tests/packs_test.gd" -- --pack-dir="$GITHUB_WORKSPACE/build/web"
+
+      # 내보낸 빌드를 헤드리스 크롬으로 띄워 농장에 들어가고 마을 묶음을 받는지, 스크립트 오류가 없는지 본다.
+      # 줄인 웹 엔진에 필요한 기능이 빠졌으면 여기서 걸린다.
+      - name: Browser smoke test
+        run: |
+          python3 -m pip install --break-system-packages playwright==1.63.0 >/dev/null
+          python3 -m playwright install --with-deps chromium >/dev/null
+          python3 tests/web/smoke.py build/web --out "$RUNNER_TEMP/web_smoke"
+
+      - name: Upload browser smoke screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-smoke
+          path: ${{ runner.temp }}/web_smoke
+          if-no-files-found: ignore
 
       # 게임 안 라이선스 화면과 같은 내용을 빌드 옆에 둔다(itch.io 등 배포용).
       - name: Third-party notices
