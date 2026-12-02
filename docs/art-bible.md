@@ -142,5 +142,6 @@ LOW는 예산(드로우콜 150, 삼각형 15만, 텍스처 150 MB) 안이다. LO
 | prop_bench / prop_lamp_post / prop_notice_board / prop_signpost | B·C | 600~1,200 | 512~1024 | | 가로등은 밤에 빛나는 공을 붙인다 |
 | crop_strawberry / crop_cauliflower / crop_garlic | B | 1,000~1,400 | 512~1024 | | 잎이 얇아 `--keep-uv` |
 
-미리보기는 `docs/previews/`, 변환 기록은 `docs/asset-reports/`에 있다. 알려진 문제: 표지판 왼쪽 화살표가 VARCO 생성 단계에서 접혀 나왔다(다시 생성하거나 Blender에서 손본다).
+미리보기는 `docs/previews/`, 변환 기록은 `docs/asset-reports/`에 있다. 표지판 왼쪽 화살표가 VARCO 생성 단계에서 접혀 나왔던 것은 `tools/blender/fix_signpost.py`로 고쳤다.
+모든 구운 텍스처는 바탕을 섬 색으로 채웠다(`tools/textures/fill_atlas.py`). 플레이어 코끝 얼룩은 `repaint.py`로 고쳤다.
 

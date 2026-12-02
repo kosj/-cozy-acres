@@ -135,6 +135,24 @@ M3에서 에셋이 33종으로 늘었는데 웹 패키지는 106MB → 38.7MB로
 python3 tools/fix_texture_imports.py && godot --headless --path . --import
 ```
 
+### 아틀라스 바탕 채우기와 얼룩 고치기
+
+다시 구운 텍스처는 작은 섬 수백 개가 검은 바탕 위에 있다. 게임 카메라 거리에서는 1/8~1/16 밉맵을 읽어서
+섬이 2~3px 로 줄고 검정이 섞여 캐릭터·건물이 거무스름하고 얼룩져 보인다.
+`tools/textures/fill_atlas.py`가 삼각형이 덮지 않는 곳을 가장 가까운 섬 색으로 채운다(알베도·노멀 둘 다).
+glb 안 이미지만 바꿔 끼우므로(`tools/textures/glb_io.py`) 뼈대·동작은 그대로이고, Godot 이 풀어 둔 PNG 도 같이 바꾼다.
+몇 번 돌려도 결과가 같다. 새 모델을 넣은 뒤에도 돌린다.
+
+특정 자리의 얼룩(플레이어 코끝의 갈색)은 `tools/textures/repaint.py`의 RULES 에 모델 공간 상자로 적고 고친다.
+바른 색을 가진 곳(ref)의 중앙값으로 고칠 곳(box)의 튀는 텍셀을 바꾼다.
+
+```bash
+python3 tools/textures/repaint.py && python3 tools/textures/fill_atlas.py --all
+```
+
+모델을 눈으로 볼 때는 `tests/model_preview.tscn`(Godot, 몇 초)을 쓴다. 예:
+`-- --model=res://assets/models/characters/char_player.glb --views=f,q,t --zoom=4 --focus=0,1.45,0.05 --anim=idle`.
+
 ### 월드 꾸미기 (꽃·덤불·숲 가장자리)
 
 `src/world/decor.gd`(Decor)가 장소마다 들꽃 무리, 덤불, 맵 둘레 숲, 작은 돌을 흩뿌린다. 무엇을 어디에 둘지는 `farm.gd`·`town.gd`의 `_dress()`에 적는다.
@@ -156,6 +174,9 @@ blender -b --factory-startup --python tools/blender/validate_asset.py -- "assets
 이름, 삼각형·텍스처 예산, UV, 원점, 높이(스케일), 떠 있는 버텍스를 검사하고 실패하면 종료 코드 1을 낸다.
 
 ## 5. 폴리싱 (Blender, 손작업)
+
+스크립트로 고친 것: 표지판의 접힌 왼쪽 화살표(`tools/blender/fix_signpost.py`: 접힌 면을 지우고 아래 화살표를 뒤집어 올림).
+
 
 `art_source/blend/<이름>.blend`를 연다. 하이폴리(`<이름>_high`)는 숨겨져 있어 다시 베이크할 수 있다.
 
