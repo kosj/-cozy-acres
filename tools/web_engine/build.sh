@@ -18,7 +18,8 @@
 #   svg               기본 테마 아이콘(슬라이더 손잡이 등)
 #   regex             묶음(town.pck)의 uid 읽기(src/core/content_packs.gd)
 #   bcdec             BC 압축 텍스처를 지원하지 않는 GPU 에서 풀기
-# 끄는 기능: 2D 물리, 2D·3D 내비게이션, XR, minizip(.zip 묶음), brotli(WOFF2)
+# 끄는 기능: 2D 물리, 2D·3D 내비게이션, XR, minizip(.zip 묶음), brotli(WOFF2),
+#   고급 GUI(RichTextLabel·TextEdit·Tree·PopupMenu·OptionButton 등. 라이선스 화면은 Label 로 그린다)
 set -euo pipefail
 SRC="$1"
 OUT="$2"
@@ -32,7 +33,7 @@ FLAGS=(
   module_basis_universal_enabled=yes module_godot_physics_3d_enabled=yes
   module_ogg_enabled=yes module_vorbis_enabled=yes module_mp3_enabled=yes
   module_webp_enabled=yes module_svg_enabled=yes module_regex_enabled=yes module_bcdec_enabled=yes
-  disable_physics_2d=yes disable_navigation_2d=yes disable_navigation_3d=yes disable_xr=yes
+  disable_physics_2d=yes disable_navigation_2d=yes disable_navigation_3d=yes disable_xr=yes disable_advanced_gui=yes
   minizip=no brotli=no
 )
 echo "scons ${FLAGS[*]}"

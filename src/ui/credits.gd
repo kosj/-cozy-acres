@@ -40,18 +40,22 @@ func _ready() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
-	var text := RichTextLabel.new()
-	text.bbcode_enabled = true
-	text.fit_content = true
-	text.selection_enabled = true
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_font_override("normal_font", Look.BODY)
-	text.add_theme_font_override("bold_font", Look.hand_font(Look.SIZE_L))
-	text.add_theme_font_size_override("normal_font_size", Look.SIZE_S)
-	text.add_theme_font_size_override("bold_font_size", Look.SIZE_L)
-	text.add_theme_color_override("default_color", Look.INK)
-	text.text = build_text()
-	scroll.add_child(text)
+	# 글을 제목 줄([b]…[/b])과 본문 묶음으로 나눠 Label 로 보인다.
+	# (웹 엔진에서 RichTextLabel 을 빼서 크기를 줄였다: tools/web_engine/build.sh 의 disable_advanced_gui)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 6)
+	scroll.add_child(col)
+	for block in blocks(build_text()):
+		var l: Label
+		if block[0]:
+			l = Look.hand(block[1], Look.SIZE_L)
+		else:
+			l = Look.body(block[1], Look.SIZE_S)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(l)
+	_scroll = scroll
 
 	var close := Button.new()
 	close.text = tr("닫기")
@@ -59,6 +63,35 @@ func _ready() -> void:
 	close.pressed.connect(_close)
 	v.add_child(close)
 	close.grab_focus.call_deferred()
+
+
+var _scroll: ScrollContainer
+
+
+## 키보드 위아래·패드 스틱·십자로 글을 내린다(글에는 초점이 가지 않는다).
+func _process(delta: float) -> void:
+	if _scroll == null:
+		return
+	var dir := Input.get_axis(&"ui_up", &"ui_down") + Input.get_axis(&"move_up", &"move_down")
+	if absf(dir) > 0.2:
+		_scroll.scroll_vertical += int(signf(dir) * minf(absf(dir), 1.0) * 900.0 * delta)
+
+
+## build_text() 를 [제목인가, 글] 묶음으로 나눈다. 빈 줄은 본문 묶음 사이 띄움으로만 쓴다.
+static func blocks(text: String) -> Array:
+	var out := []
+	var body := PackedStringArray()
+	for line in text.split("\n"):
+		if line.begins_with("[b]") and line.ends_with("[/b]"):
+			if not body.is_empty():
+				out.append([false, "\n".join(body).strip_edges()])
+				body.clear()
+			out.append([true, line.trim_prefix("[b]").trim_suffix("[/b]")])
+		else:
+			body.append(line)
+	if not body.is_empty():
+		out.append([false, "\n".join(body).strip_edges()])
+	return out.filter(func(b: Array) -> bool: return not String(b[1]).is_empty())
 
 
 func _unhandled_input(event: InputEvent) -> void:
