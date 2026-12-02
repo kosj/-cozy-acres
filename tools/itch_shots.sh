@@ -13,7 +13,7 @@ shot() {
 }
 for lang in ko en; do
   shot "${lang}_1_farm" --lang=$lang --time=8:30 --demo --at=1.5,0.5 --zoom=17
-  shot "${lang}_2_town" --lang=$lang --time=13:10 --location=town --at=0,3 --zoom=17
+  shot "${lang}_2_town" --lang=$lang --time=13:10 --location=town --at=4,5 --zoom=19
   shot "${lang}_3_receipt" --lang=$lang --ui=summary
   shot "${lang}_4_shop" --lang=$lang --shop
   shot "${lang}_5_notebook" --lang=$lang --ui=social
