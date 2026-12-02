@@ -213,8 +213,11 @@ msgstr "High"
 msgid "언어"
 msgstr "Language"
 
-msgid "소리"
-msgstr "Volume"
+msgid "효과음"
+msgstr "Effects"
+
+msgid "배경음"
+msgstr "Ambience & music"
 
 msgid "조작 안내"
 msgstr "Controls"
@@ -276,3 +279,6 @@ msgstr "Zoom in and out"
 msgid "마우스 휠"
 msgstr "Mouse wheel"
 
+
+msgid "소리: 대부분 직접 합성했고, 새소리·동전·발소리 일부는 Kenney(kenney.nl)의 CC0 소리를 다듬어 썼습니다."
+msgstr "Sound: mostly synthesized for this game; some birdsong, coin and footstep sounds are edited from Kenney's (kenney.nl) CC0 sounds."

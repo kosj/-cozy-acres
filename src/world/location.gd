@@ -10,6 +10,10 @@ extends Node3D
 @export var location_id: StringName = &"farm"
 @export var music := "mus_spring_day_a"
 @export var ambience := "amb_farm_day"
+## 아침(5~9시)·저녁(17~20시)·밤(20시~) 환경음. 비면 낮 환경음을 그대로 쓴다.
+@export var ambience_morning := ""
+@export var ambience_evening := "amb_farm_evening"
+@export var ambience_night := "amb_farm_night"
 ## 걸어 다닐 수 있는 범위 (x, z, 너비, 깊이).
 @export var bounds := Rect2(-20, -15, 46, 42)
 ## 흙길 선분 (ax, az, bx, bz). 최대 12개.
@@ -23,6 +27,7 @@ func _ready() -> void:
 	_apply_ground()
 	_make_bounds()
 	World.weather_changed.connect(func(_w: StringName) -> void: _play_audio())
+	EventBus.time_changed.connect(func(_m: int) -> void: _play_audio())
 	_play_audio()
 	World.enter(self, location_id)
 
@@ -76,7 +81,19 @@ func _make_bounds() -> void:
 
 func _play_audio() -> void:
 	AudioDirector.play_music(music)
-	AudioDirector.play_ambience("amb_rain" if World.is_raining() else ambience)
+	AudioDirector.play_ambience("amb_rain" if World.is_raining() else ambience_at(GameClock.minutes))
+
+
+## 그 시각의 환경음 id. 같은 id 면 AudioDirector 가 다시 틀지 않으므로 10분마다 불러도 된다.
+func ambience_at(minutes: int) -> String:
+	var h := (minutes / 60) % 24
+	if h >= 20 or h < 5:
+		return ambience_night if not ambience_night.is_empty() else ambience
+	if h >= 17:
+		return ambience_evening if not ambience_evening.is_empty() else ambience
+	if h < 9 and not ambience_morning.is_empty():
+		return ambience_morning
+	return ambience
 
 
 ## 바람에 흔들리는 나무 한 그루(충돌 기둥 포함)를 parent 아래 세운다.

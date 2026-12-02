@@ -12,4 +12,5 @@ func interact(_player: Node3D) -> void:
 		Action.SHOP:
 			EventBus.open_shop.emit()
 		Action.SLEEP:
+			AudioDirector.play_sfx("sfx_door_open", -4.0, 0.0)
 			EventBus.request_sleep.emit()

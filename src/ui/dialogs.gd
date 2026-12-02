@@ -656,7 +656,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # ---------------------------------------------------------------- 메뉴
 
-## 쉬는 동안 여는 메뉴: 계속하기, 화질, 언어, 소리, 조작 안내, 저장 백업, 라이선스, 첫 화면으로.
+## 쉬는 동안 여는 메뉴: 계속하기, 화질, 언어, 효과음·배경음, 조작 안내, 저장 백업, 라이선스, 첫 화면으로.
 func open_menu() -> void:
 	if _open:
 		return
@@ -681,18 +681,23 @@ func open_menu() -> void:
 			Locale.set_language(code)
 			_menu_closed.emit(null)
 			World.reload_location(), l_row))
-	# 소리
-	var v_row := _setting_row(vbox, tr("소리"))
-	var slider := HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 1.0
-	slider.step = 0.05
-	slider.value = AudioDirector.master_volume()
-	slider.custom_minimum_size = Vector2(220, 28)
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.value_changed.connect(func(v: float) -> void: AudioDirector.set_master_volume(v))
-	v_row.add_child(slider)
+	# 소리: 효과음(도구·발소리·UI), 배경음(환경음·음악)
+	for spec in [["sfx", tr("효과음")], ["bg", tr("배경음")]]:
+		var group: String = spec[0]
+		var v_row := _setting_row(vbox, spec[1])
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = AudioDirector.group_volume(group)
+		slider.custom_minimum_size = Vector2(220, 28)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.value_changed.connect(func(v: float) -> void: AudioDirector.set_group_volume(group, v))
+		if group == "sfx":
+			# 손을 뗄 때 들어 보게 한다
+			slider.drag_ended.connect(func(_c: bool) -> void: AudioDirector.play_ui("ui_click"))
+		v_row.add_child(slider)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)

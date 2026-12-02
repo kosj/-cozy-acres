@@ -5,6 +5,7 @@ extends Node
 ## - 글꼴마다 라이선스 글이 옆에 있고, 웹·윈도우 빌드에 함께 들어간다(export 필터).
 ## - 게임 안 라이선스 화면에 글꼴·엔진·VARCO 표시와 라이선스 전문이 있다.
 ## - 게임에 나오는 모든 글(한국어 원문, 영어 번역, 대사)의 글자가 글꼴에 있다(줄인 글꼴에서 빠진 글자 찾기).
+## - 코드가 부르는 소리 id 가 audio_manifest.csv 에 있고, 파일이 있는 id 는 불러와진다. 환경음은 반복한다.
 
 const MANIFEST := "res://docs/licenses.md"
 const SKIP_EXT := ["import", "uid"]
@@ -60,6 +61,7 @@ func _ready() -> void:
 		_expect(not body.is_empty() and text.contains(body.split("\n")[0]) and text.contains("PERMISSION & CONDITIONS"), "라이선스 화면에 %s OFL 전문" % f[0])
 
 	_check_glyphs()
+	_check_audio()
 
 	print("에셋 검사 %d개 중 실패 %d" % [_checks, _failures.size()])
 	for f in _failures:
@@ -164,6 +166,50 @@ static func _matches(path: String, patterns: PackedStringArray) -> bool:
 		if path.match(p):
 			return true
 	return false
+
+
+func _check_audio() -> void:
+	var f := FileAccess.open("res://data/audio_manifest.csv", FileAccess.READ)
+	var head := f.get_csv_line()
+	var ids := {}
+	var with_file := 0
+	var bad := PackedStringArray()
+	while not f.eof_reached():
+		var row := f.get_csv_line()
+		if row.size() < head.size() or row[0].is_empty():
+			continue
+		var path := "res://assets/audio/" + row[head.find("file")]
+		ids[row[0]] = path
+		if ResourceLoader.exists(path):
+			with_file += 1
+			var s := load(path) as AudioStream
+			if s == null:
+				bad.append(row[0])
+			elif row[head.find("loop")] == "1" and s is AudioStreamOggVorbis and not (s as AudioStreamOggVorbis).loop:
+				bad.append(row[0] + "(반복 안 됨)")
+	_expect(bad.is_empty(), "소리 파일 %d개를 불러온다%s" % [with_file, "" if bad.is_empty() else " — 문제: " + ", ".join(bad)])
+	# 코드에 적힌 소리 id(발소리는 sfx_step_<바닥>_<a|b|c>)
+	var used := PackedStringArray()
+	var re := RegEx.create_from_string("play_(?:sfx|ui|ambience|music)\\(\"([a-z0-9_]+)\"")
+	var src := PackedStringArray()
+	_walk("res://src", src)
+	for p in src:
+		if p.get_extension() != "gd":
+			continue
+		for m in re.search_all(FileAccess.get_file_as_string(p)):
+			used.append(m.get_string(1))
+	for floor_kind in ["grass", "dirt", "stone"]:
+		for v in ["a", "b", "c"]:
+			used.append("sfx_step_%s_%s" % [floor_kind, v])
+	var unknown := PackedStringArray()
+	var silent := PackedStringArray()
+	for id in used:
+		if not ids.has(id):
+			unknown.append(id)
+		elif not ResourceLoader.exists(ids[id]) and not id.begins_with("mus_") and not id.begins_with("vo_"):
+			silent.append(id)
+	_expect(unknown.is_empty(), "코드가 부르는 소리 id 가 목록에 있다%s" % ["" if unknown.is_empty() else " — 없음: " + ", ".join(unknown)])
+	_expect(silent.is_empty(), "코드가 부르는 효과음은 파일이 있다(음악·목소리 제외)%s" % ["" if silent.is_empty() else " — 없음: " + ", ".join(silent)])
 
 
 func _walk(dir: String, out: PackedStringArray) -> void:

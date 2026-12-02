@@ -26,8 +26,19 @@ var _ui: AudioStreamPlayer
 var _sfx_next := 0
 
 
+## 메뉴의 소리 묶음: 효과음(효과·UI), 배경음(음악·환경음). 버스 기본 크기(default_bus_layout)에 곱한다.
+const GROUPS := {"sfx": [&"SFX", &"UI"], "bg": [&"Music", &"Ambience"]}
+var _bus_base_db := {}
+
+
 func _ready() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(float(Settings.read("volume", 0.8)), 0.0001, 1.0)))
+	for group: String in GROUPS:
+		for bus: StringName in GROUPS[group]:
+			var idx := AudioServer.get_bus_index(bus)
+			if idx >= 0:
+				_bus_base_db[bus] = AudioServer.get_bus_volume_db(idx)
+		_apply_group(group)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_manifest()
 	for i in 2:
@@ -86,6 +97,26 @@ func set_master_volume(linear: float) -> void:
 
 func master_volume() -> float:
 	return float(Settings.read("volume", 0.8))
+
+
+## 효과음("sfx")·배경음("bg") 크기(0~1). 설정에 남긴다.
+func set_group_volume(group: String, linear: float) -> void:
+	Settings.write("vol_" + group, linear)
+	_apply_group(group)
+
+
+func group_volume(group: String) -> float:
+	return float(Settings.read("vol_" + group, 1.0))
+
+
+func _apply_group(group: String) -> void:
+	var v := group_volume(group)
+	for bus: StringName in GROUPS[group]:
+		var idx := AudioServer.get_bus_index(bus)
+		if idx < 0:
+			continue
+		AudioServer.set_bus_volume_db(idx, float(_bus_base_db.get(bus, 0.0)) + linear_to_db(clampf(v, 0.0001, 1.0)))
+		AudioServer.set_bus_mute(idx, v <= 0.001)
 
 
 func set_bus_volume(bus: StringName, linear: float) -> void:

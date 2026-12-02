@@ -51,6 +51,7 @@ func _on_request_sleep() -> void:
 	if dialog and dialog.has_method("confirm"):
 		var ok: bool = await dialog.confirm(tr("오늘은 이만 잘까요?"), tr("잠자기"), tr("더 있기"))
 		if ok:
+			AudioDirector.play_sfx("sfx_bed_sleep", -2.0, 0.0)
 			GameClock.end_day(false)
 	else:
 		GameClock.end_day(false)

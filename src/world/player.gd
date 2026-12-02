@@ -57,6 +57,9 @@ var _busy := 0.0
 var _rig: ToolRig
 var _prompt := ""
 var _mouse_cell_valid := false
+## 발소리: 걸은 거리를 모아 한 걸음 길이가 되면 바닥 종류에 맞는 소리를 낸다.
+var _step_dist := 0.0
+var _step_variant := 0
 var _mouse_cell := Vector2i.ZERO
 
 
@@ -102,6 +105,10 @@ func _act(anim: StringName, tool: int, effect: Callable) -> void:
 		_busy = timing.y
 		_play(ANIM_IDLE)
 		_rig.play(anim, tool, _reach_to(target_cell))
+		if anim == &"swing":
+			# 내려치기 시작할 때 바람 가르는 소리(감기 꼭대기 0.31초 → 내려침 0.4초)
+			get_tree().create_timer(timing.x - 0.12, false).timeout.connect(
+				func() -> void: AudioDirector.play_sfx("sfx_tool_swing", -4.0, 0.1))
 		await get_tree().create_timer(timing.x, false).timeout
 		effect.call()
 		return
@@ -189,10 +196,50 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
 	move_and_slide()
+	_footsteps(delta)
 
 	var target_yaw := atan2(facing.x, facing.z)
 	_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 1.0 - exp(-turn_sharpness * delta))
 	_update_facing_cell()
+
+
+# ---------------------------------------------------------------- 발소리
+
+const STEP_VARIANTS := ["a", "b", "c"]
+
+
+func _footsteps(delta: float) -> void:
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if speed < 0.4 or not is_on_floor() or _busy > 0.0:
+		_step_dist = 0.0
+		return
+	_step_dist += speed * delta
+	# 걷기 0.62m, 뛰기 0.95m 마다 한 걸음(동작의 발 디딤과 대략 맞춘 값)
+	var stride := 0.95 if speed > run_above else 0.62
+	if _step_dist >= stride:
+		_step_dist -= stride
+		_step_variant = (_step_variant + 1 + randi() % 2) % STEP_VARIANTS.size()
+		AudioDirector.play_sfx("sfx_step_%s_%s" % [surface(), STEP_VARIANTS[_step_variant]], -6.0 if speed > run_above else -9.0, 0.08)
+
+
+## 발밑 바닥: 돌 광장(stone), 흙길·갈아 둔 밭(dirt), 그 밖은 풀(grass)
+func surface() -> String:
+	var loc := World.current_scene() as Location
+	var p := Vector2(global_position.x, global_position.z)
+	if loc:
+		for c: Vector4 in loc.plazas:
+			if p.distance_to(Vector2(c.x, c.y)) < c.z:
+				return "stone"
+		for sg: Vector4 in loc.paths:
+			var a := Vector2(sg.x, sg.y)
+			var b := Vector2(sg.z, sg.w)
+			var ab := b - a
+			var t := clampf((p - a).dot(ab) / maxf(ab.dot(ab), 0.0001), 0.0, 1.0)
+			if p.distance_to(a + ab * t) < 0.9:
+				return "dirt"
+	if grid and grid.is_tilled(current_cell()):
+		return "dirt"
+	return "grass"
 
 
 # ---------------------------------------------------------------- 대상 고르기

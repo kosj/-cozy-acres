@@ -87,6 +87,7 @@ script = ExtResource("1_farm")
 location_id = &"farm"
 music = "mus_spring_day_a"
 ambience = "amb_farm_day"
+ambience_morning = "amb_farm_morning"
 bounds = Rect2(-18, -14, 42, 42)
 paths = Array[Vector4]([Vector4(-5.4, -4.3, -5.4, -2.2), Vector4(-5.4, -2.2, 2.5, -2.2), Vector4(2.5, -2.2, 2.5, -0.4), Vector4(8.5, 12.3, 8.5, 29)])
 

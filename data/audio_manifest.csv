@@ -1,56 +1,56 @@
 id,category,file,generator,loop,duration_s,variants,prompt,status
-sfx_hoe_till,tool,sfx/sfx_hoe_till.wav,sfx,0,1.0,,"Garden hoe striking soft farm soil, crumbly dirt chunk, short and satisfying, cozy game foley",todo
-sfx_hoe_till_rock,tool,sfx/sfx_hoe_till_rock.wav,sfx,0,1.0,,"Metal hoe hitting a small stone in dirt, dull clink with soil scrape, short",todo
-sfx_water_pour,tool,sfx/sfx_water_pour.wav,sfx,0,1.0,,"Small watering can sprinkling water onto dry soil, gentle splash and soak, two seconds",todo
-sfx_water_refill,tool,sfx/sfx_water_refill.wav,sfx,0,1.0,,"Filling a metal watering can from a well bucket, bubbling water, short",todo
-sfx_water_empty,tool,sfx/sfx_water_empty.wav,sfx,0,1.0,,"Shaking an empty metal watering can, a few drips and tin rattle, short",todo
-sfx_axe_chop,tool,sfx/sfx_axe_chop.wav,sfx,0,1.0,,"Axe chopping into a tree trunk, solid wooden thunk, short, cozy game",todo
-sfx_tree_fall,tool,sfx/sfx_tree_fall.wav,sfx,0,1.0,,Small tree creaking and falling onto grass with leafy rustle and soft thud,todo
-sfx_pickaxe_hit,tool,sfx/sfx_pickaxe_hit.wav,sfx,0,1.0,,"Pickaxe striking a rock, bright stone clink with tiny debris, short",todo
-sfx_rock_break,tool,sfx/sfx_rock_break.wav,sfx,0,1.0,,"Medium rock cracking and crumbling into pebbles, satisfying, short",todo
-sfx_scythe_swish,tool,sfx/sfx_scythe_swish.wav,sfx,0,1.0,,"Scythe swishing through tall grass, airy cut with leafy rustle, short",todo
-sfx_tool_swing,tool,sfx/sfx_tool_swing.wav,sfx,0,1.0,,"Quick whoosh of a wooden-handled tool swinging through air, light, short",todo
-sfx_tool_upgrade,tool,sfx/sfx_tool_upgrade.wav,sfx,0,1.0,,"Blacksmith anvil ring followed by a soft magical shimmer, celebratory, short",todo
-sfx_step_grass_a,footstep,sfx/sfx_step_grass_a.wav,sfx,0,0.4,,"Single footstep of a light boot on soft grass, close, clean, no reverb, variation a",todo
-sfx_step_grass_b,footstep,sfx/sfx_step_grass_b.wav,sfx,0,0.4,,"Single footstep of a light boot on soft grass, close, clean, no reverb, variation b",todo
-sfx_step_grass_c,footstep,sfx/sfx_step_grass_c.wav,sfx,0,0.4,,"Single footstep of a light boot on soft grass, close, clean, no reverb, variation c",todo
-sfx_step_dirt_a,footstep,sfx/sfx_step_dirt_a.wav,sfx,0,0.4,,"Single footstep of a light boot on packed dirt path, close, clean, no reverb, variation a",todo
-sfx_step_dirt_b,footstep,sfx/sfx_step_dirt_b.wav,sfx,0,0.4,,"Single footstep of a light boot on packed dirt path, close, clean, no reverb, variation b",todo
-sfx_step_dirt_c,footstep,sfx/sfx_step_dirt_c.wav,sfx,0,0.4,,"Single footstep of a light boot on packed dirt path, close, clean, no reverb, variation c",todo
-sfx_step_wood_a,footstep,sfx/sfx_step_wood_a.wav,sfx,0,0.4,,"Single footstep of a light boot on wooden floor planks, close, clean, no reverb, variation a",todo
-sfx_step_wood_b,footstep,sfx/sfx_step_wood_b.wav,sfx,0,0.4,,"Single footstep of a light boot on wooden floor planks, close, clean, no reverb, variation b",todo
-sfx_step_wood_c,footstep,sfx/sfx_step_wood_c.wav,sfx,0,0.4,,"Single footstep of a light boot on wooden floor planks, close, clean, no reverb, variation c",todo
-sfx_step_stone_a,footstep,sfx/sfx_step_stone_a.wav,sfx,0,0.4,,"Single footstep of a light boot on stone path, close, clean, no reverb, variation a",todo
-sfx_step_stone_b,footstep,sfx/sfx_step_stone_b.wav,sfx,0,0.4,,"Single footstep of a light boot on stone path, close, clean, no reverb, variation b",todo
-sfx_step_stone_c,footstep,sfx/sfx_step_stone_c.wav,sfx,0,0.4,,"Single footstep of a light boot on stone path, close, clean, no reverb, variation c",todo
-ui_click,ui,sfx/ui_click.wav,sfx,0,0.6,,"Soft wooden UI click, cozy, very short",todo
-ui_hover,ui,sfx/ui_hover.wav,sfx,0,0.6,,"Very soft paper tick for UI hover, subtle, very short",todo
-ui_open,ui,sfx/ui_open.wav,sfx,0,0.6,,"Leather satchel opening with soft paper rustle, UI menu open, short",todo
-ui_close,ui,sfx/ui_close.wav,sfx,0,0.6,,"Leather satchel flap closing, soft, UI menu close, short",todo
-ui_hotbar_select,ui,sfx/ui_hotbar_select.wav,sfx,0,0.6,,"Small wooden toggle click, tactile, very short",todo
-ui_coins,ui,sfx/ui_coins.wav,sfx,0,0.6,,"Handful of small coins dropping into a wooden box, cheerful, short",todo
-ui_purchase,ui,sfx/ui_purchase.wav,sfx,0,0.6,,"Cash register ding mixed with coin jingle, cozy shop, short",todo
-ui_error,ui,sfx/ui_error.wav,sfx,0,0.6,,"Soft muted wooden knock, gentle negative feedback, short",todo
-ui_notify,ui,sfx/ui_notify.wav,sfx,0,0.6,,"Two-note gentle marimba chime, friendly notification, short",todo
-ui_quest_done,ui,sfx/ui_quest_done.wav,sfx,0,0.6,,"Short cheerful acoustic flourish with glockenspiel sparkle, achievement",todo
-ui_save,ui,sfx/ui_save.wav,sfx,0,0.6,,"Soft quill scratching on paper then book closing, short",todo
-ui_dialog_blip,ui,sfx/ui_dialog_blip.wav,sfx,0,0.6,,"Tiny soft woodblock blip for dialogue text, very short",todo
-sfx_seed_plant,crop,sfx/sfx_seed_plant.wav,sfx,0,1.0,,"Seeds pressed into soft soil with a light pat, short",todo
-sfx_crop_grow,crop,sfx/sfx_crop_grow.wav,sfx,0,1.0,,"Tiny magical sprout pop with soft leafy rustle, short",todo
-sfx_harvest_pop,crop,sfx/sfx_harvest_pop.wav,sfx,0,1.0,,"Vegetable pulled out of soil, satisfying pop with dirt crumble, short",todo
-sfx_harvest_leafy,crop,sfx/sfx_harvest_leafy.wav,sfx,0,1.0,,"Picking leafy greens, crisp leaf snap, short",todo
-sfx_item_pickup,crop,sfx/sfx_item_pickup.wav,sfx,0,1.0,,"Soft bouncy pickup sound, cozy item collected, very short",todo
-sfx_item_drop,crop,sfx/sfx_item_drop.wav,sfx,0,1.0,,"Small sack dropped on grass, soft thump, short",todo
-sfx_shipping_bin,crop,sfx/sfx_shipping_bin.wav,sfx,0,1.0,,"Wooden crate lid opening, produce placed inside, lid closing, short",todo
-sfx_crop_wither,crop,sfx/sfx_crop_wither.wav,sfx,0,1.0,,"Dry leaves crumpling and wilting, slightly sad, short",todo
-sfx_door_open,nature,sfx/sfx_door_open.wav,sfx,0,1.5,,"Old wooden cottage door creaking open, short",todo
-sfx_door_close,nature,sfx/sfx_door_close.wav,sfx,0,1.5,,"Wooden cottage door closing with latch click, short",todo
-sfx_bed_sleep,nature,sfx/sfx_bed_sleep.wav,sfx,0,1.5,,"Settling into a cozy bed, blanket rustle and content sigh, short",todo
-sfx_rooster,nature,sfx/sfx_rooster.wav,sfx,0,1.5,,"Single distant rooster crow at dawn, natural",todo
-sfx_bird_chirp,nature,sfx/sfx_bird_chirp.wav,sfx,0,1.5,,"Short songbird chirp phrase, close, natural",todo
-sfx_bush_rustle,nature,sfx/sfx_bush_rustle.wav,sfx,0,1.5,,"Walking through a leafy bush, rustle, short",todo
-sfx_splash_small,nature,sfx/sfx_splash_small.wav,sfx,0,1.5,,"Small object splashing into a pond, short",todo
-sfx_chest_open,nature,sfx/sfx_chest_open.wav,sfx,0,1.5,,"Wooden storage chest opening with hinge creak, short",todo
+sfx_hoe_till,tool,sfx/sfx_hoe_till.wav,synth,0,1.0,,"Garden hoe striking soft farm soil, crumbly dirt chunk, short and satisfying, cozy game foley",placeholder
+sfx_hoe_till_rock,tool,sfx/sfx_hoe_till_rock.wav,synth,0,1.0,,"Metal hoe hitting a small stone in dirt, dull clink with soil scrape, short",placeholder
+sfx_water_pour,tool,sfx/sfx_water_pour.wav,synth,0,1.0,,"Small watering can sprinkling water onto dry soil, gentle splash and soak, two seconds",placeholder
+sfx_water_refill,tool,sfx/sfx_water_refill.wav,synth,0,1.0,,"Filling a metal watering can from a well bucket, bubbling water, short",placeholder
+sfx_water_empty,tool,sfx/sfx_water_empty.wav,synth,0,1.0,,"Shaking an empty metal watering can, a few drips and tin rattle, short",placeholder
+sfx_axe_chop,tool,sfx/sfx_axe_chop.wav,synth,0,1.0,,"Axe chopping into a tree trunk, solid wooden thunk, short, cozy game",placeholder
+sfx_tree_fall,tool,sfx/sfx_tree_fall.wav,synth,0,1.0,,Small tree creaking and falling onto grass with leafy rustle and soft thud,placeholder
+sfx_pickaxe_hit,tool,sfx/sfx_pickaxe_hit.wav,synth,0,1.0,,"Pickaxe striking a rock, bright stone clink with tiny debris, short",placeholder
+sfx_rock_break,tool,sfx/sfx_rock_break.wav,synth,0,1.0,,"Medium rock cracking and crumbling into pebbles, satisfying, short",placeholder
+sfx_scythe_swish,tool,sfx/sfx_scythe_swish.wav,synth,0,1.0,,"Scythe swishing through tall grass, airy cut with leafy rustle, short",placeholder
+sfx_tool_swing,tool,sfx/sfx_tool_swing.wav,synth,0,1.0,,"Quick whoosh of a wooden-handled tool swinging through air, light, short",placeholder
+sfx_tool_upgrade,tool,sfx/sfx_tool_upgrade.wav,synth,0,1.0,,"Blacksmith anvil ring followed by a soft magical shimmer, celebratory, short",placeholder
+sfx_step_grass_a,footstep,sfx/sfx_step_grass_a.wav,synth,0,0.4,,"Single footstep of a light boot on soft grass, close, clean, no reverb, variation a",placeholder
+sfx_step_grass_b,footstep,sfx/sfx_step_grass_b.wav,synth,0,0.4,,"Single footstep of a light boot on soft grass, close, clean, no reverb, variation b",placeholder
+sfx_step_grass_c,footstep,sfx/sfx_step_grass_c.wav,synth,0,0.4,,"Single footstep of a light boot on soft grass, close, clean, no reverb, variation c",placeholder
+sfx_step_dirt_a,footstep,sfx/sfx_step_dirt_a.wav,synth,0,0.4,,"Single footstep of a light boot on packed dirt path, close, clean, no reverb, variation a",placeholder
+sfx_step_dirt_b,footstep,sfx/sfx_step_dirt_b.wav,synth,0,0.4,,"Single footstep of a light boot on packed dirt path, close, clean, no reverb, variation b",placeholder
+sfx_step_dirt_c,footstep,sfx/sfx_step_dirt_c.wav,synth,0,0.4,,"Single footstep of a light boot on packed dirt path, close, clean, no reverb, variation c",placeholder
+sfx_step_wood_a,footstep,sfx/sfx_step_wood_a.wav,synth,0,0.4,,"Single footstep of a light boot on wooden floor planks, close, clean, no reverb, variation a",placeholder
+sfx_step_wood_b,footstep,sfx/sfx_step_wood_b.wav,synth,0,0.4,,"Single footstep of a light boot on wooden floor planks, close, clean, no reverb, variation b",placeholder
+sfx_step_wood_c,footstep,sfx/sfx_step_wood_c.wav,synth,0,0.4,,"Single footstep of a light boot on wooden floor planks, close, clean, no reverb, variation c",placeholder
+sfx_step_stone_a,footstep,sfx/sfx_step_stone_a.wav,synth,0,0.4,,"Single footstep of a light boot on stone path, close, clean, no reverb, variation a",placeholder
+sfx_step_stone_b,footstep,sfx/sfx_step_stone_b.wav,synth,0,0.4,,"Single footstep of a light boot on stone path, close, clean, no reverb, variation b",placeholder
+sfx_step_stone_c,footstep,sfx/sfx_step_stone_c.wav,synth,0,0.4,,"Single footstep of a light boot on stone path, close, clean, no reverb, variation c",placeholder
+ui_click,ui,sfx/ui_click.wav,synth,0,0.6,,"Soft wooden UI click, cozy, very short",placeholder
+ui_hover,ui,sfx/ui_hover.wav,synth,0,0.6,,"Very soft paper tick for UI hover, subtle, very short",placeholder
+ui_open,ui,sfx/ui_open.wav,synth,0,0.6,,"Leather satchel opening with soft paper rustle, UI menu open, short",placeholder
+ui_close,ui,sfx/ui_close.wav,synth,0,0.6,,"Leather satchel flap closing, soft, UI menu close, short",placeholder
+ui_hotbar_select,ui,sfx/ui_hotbar_select.wav,synth,0,0.6,,"Small wooden toggle click, tactile, very short",placeholder
+ui_coins,ui,sfx/ui_coins.wav,kenney_cc0,0,0.6,,"Handful of small coins dropping into a wooden box, cheerful, short",placeholder
+ui_purchase,ui,sfx/ui_purchase.wav,synth,0,0.6,,"Cash register ding mixed with coin jingle, cozy shop, short",placeholder
+ui_error,ui,sfx/ui_error.wav,synth,0,0.6,,"Soft muted wooden knock, gentle negative feedback, short",placeholder
+ui_notify,ui,sfx/ui_notify.wav,synth,0,0.6,,"Two-note gentle marimba chime, friendly notification, short",placeholder
+ui_quest_done,ui,sfx/ui_quest_done.wav,synth,0,0.6,,"Short cheerful acoustic flourish with glockenspiel sparkle, achievement",placeholder
+ui_save,ui,sfx/ui_save.wav,synth,0,0.6,,"Soft quill scratching on paper then book closing, short",placeholder
+ui_dialog_blip,ui,sfx/ui_dialog_blip.wav,synth,0,0.6,,"Tiny soft woodblock blip for dialogue text, very short",placeholder
+sfx_seed_plant,crop,sfx/sfx_seed_plant.wav,synth,0,1.0,,"Seeds pressed into soft soil with a light pat, short",placeholder
+sfx_crop_grow,crop,sfx/sfx_crop_grow.wav,synth,0,1.0,,"Tiny magical sprout pop with soft leafy rustle, short",placeholder
+sfx_harvest_pop,crop,sfx/sfx_harvest_pop.wav,synth,0,1.0,,"Vegetable pulled out of soil, satisfying pop with dirt crumble, short",placeholder
+sfx_harvest_leafy,crop,sfx/sfx_harvest_leafy.wav,synth,0,1.0,,"Picking leafy greens, crisp leaf snap, short",placeholder
+sfx_item_pickup,crop,sfx/sfx_item_pickup.wav,synth,0,1.0,,"Soft bouncy pickup sound, cozy item collected, very short",placeholder
+sfx_item_drop,crop,sfx/sfx_item_drop.wav,kenney_cc0,0,1.0,,"Small sack dropped on grass, soft thump, short",placeholder
+sfx_shipping_bin,crop,sfx/sfx_shipping_bin.wav,synth,0,1.0,,"Wooden crate lid opening, produce placed inside, lid closing, short",placeholder
+sfx_crop_wither,crop,sfx/sfx_crop_wither.wav,synth,0,1.0,,"Dry leaves crumpling and wilting, slightly sad, short",placeholder
+sfx_door_open,nature,sfx/sfx_door_open.wav,synth,0,1.5,,"Old wooden cottage door creaking open, short",placeholder
+sfx_door_close,nature,sfx/sfx_door_close.wav,synth,0,1.5,,"Wooden cottage door closing with latch click, short",placeholder
+sfx_bed_sleep,nature,sfx/sfx_bed_sleep.wav,synth,0,1.5,,"Settling into a cozy bed, blanket rustle and content sigh, short",placeholder
+sfx_rooster,nature,sfx/sfx_rooster.wav,synth,0,1.5,,"Single distant rooster crow at dawn, natural",placeholder
+sfx_bird_chirp,nature,sfx/sfx_bird_chirp.wav,synth,0,1.5,,"Short songbird chirp phrase, close, natural",placeholder
+sfx_bush_rustle,nature,sfx/sfx_bush_rustle.wav,synth,0,1.5,,"Walking through a leafy bush, rustle, short",placeholder
+sfx_splash_small,nature,sfx/sfx_splash_small.wav,synth,0,1.5,,"Small object splashing into a pond, short",placeholder
+sfx_chest_open,nature,sfx/sfx_chest_open.wav,synth,0,1.5,,"Wooden storage chest opening with hinge creak, short",placeholder
 vo_npc_hmm,voice,sfx/vo_npc_hmm.wav,sfx,0,1.0,,"Friendly young woman thoughtful 'hmm' vocalization, short, non-verbal",todo
 vo_npc_oh,voice,sfx/vo_npc_oh.wav,sfx,0,1.0,,"Friendly young woman surprised 'oh!' vocalization, short, non-verbal",todo
 vo_npc_laugh,voice,sfx/vo_npc_laugh.wav,sfx,0,1.0,,"Warm short chuckle from an elderly man, non-verbal",todo
@@ -59,13 +59,13 @@ vo_npc_sigh,voice,sfx/vo_npc_sigh.wav,sfx,0,1.0,,"Tired content sigh from a midd
 vo_npc_yay,voice,sfx/vo_npc_yay.wav,sfx,0,1.0,,"Excited small cheer from a young woman, short, non-verbal",todo
 vo_npc_huh,voice,sfx/vo_npc_huh.wav,sfx,0,1.0,,"Confused 'huh?' from a young man, short",todo
 vo_player_yawn,voice,sfx/vo_player_yawn.wav,sfx,0,1.0,,"Young person yawning sleepily, short",todo
-amb_farm_morning,amb,amb/amb_farm_morning.ogg,sfx,1,20,,"Peaceful countryside farm morning ambience, songbirds, distant rooster, light breeze in leaves, no music, seamless loop",todo
-amb_farm_day,amb,amb/amb_farm_day.ogg,sfx,1,20,,"Warm sunny farm afternoon ambience, bees, crickets far away, gentle wind through grass, no music, seamless loop",todo
-amb_farm_evening,amb,amb/amb_farm_evening.ogg,sfx,1,20,,"Calm countryside evening ambience, few birds settling, soft wind, distant frogs starting, no music, seamless loop",todo
-amb_farm_night,amb,amb/amb_farm_night.ogg,sfx,1,20,,"Quiet countryside night ambience, crickets and frogs, very soft breeze, no music, seamless loop",todo
-amb_rain,amb,amb/amb_rain.ogg,sfx,1,20,,"Gentle steady rain on grass and leaves, soft drips, cozy, no thunder, seamless loop",todo
-amb_indoor,amb,amb/amb_indoor.ogg,sfx,1,20,,"Cozy cottage interior room tone, faint crackling fireplace, clock ticking softly, seamless loop",todo
-amb_town_day,amb,amb/amb_town_day.ogg,sfx,1,20,,"Small village plaza daytime ambience, gentle stone fountain water splashing, distant birdsong, soft footsteps and faint murmurs far away, no music, seamless loop",todo
+amb_farm_morning,amb,amb/amb_farm_day.ogg,kenney_cc0,1,20,,"Peaceful countryside farm morning ambience, songbirds, distant rooster, light breeze in leaves, no music, seamless loop",placeholder
+amb_farm_day,amb,amb/amb_farm_day.ogg,kenney_cc0,1,20,,"Warm sunny farm afternoon ambience, bees, crickets far away, gentle wind through grass, no music, seamless loop",placeholder
+amb_farm_evening,amb,amb/amb_farm_evening.ogg,synth,1,20,,"Calm countryside evening ambience, few birds settling, soft wind, distant frogs starting, no music, seamless loop",placeholder
+amb_farm_night,amb,amb/amb_farm_night.ogg,synth,1,20,,"Quiet countryside night ambience, crickets and frogs, very soft breeze, no music, seamless loop",placeholder
+amb_rain,amb,amb/amb_rain.ogg,synth,1,20,,"Gentle steady rain on grass and leaves, soft drips, cozy, no thunder, seamless loop",placeholder
+amb_indoor,amb,amb/amb_indoor.ogg,synth,1,20,,"Cozy cottage interior room tone, faint crackling fireplace, clock ticking softly, seamless loop",placeholder
+amb_town_day,amb,amb/amb_town_day.ogg,synth,1,20,,"Small village plaza daytime ambience, gentle stone fountain water splashing, distant birdsong, soft footsteps and faint murmurs far away, no music, seamless loop",placeholder
 mus_title,music,music/mus_title.ogg,music,1,120,,"Cozy acoustic title theme for a farming life game, warm acoustic guitar, light glockenspiel, soft strings, gentle and hopeful, 90 BPM, no vocals",todo
 mus_spring_day_a,music,music/mus_spring_day_a.ogg,music,1,120,,"Cheerful spring farm daytime background music, acoustic guitar fingerpicking, ukulele, light flute melody, soft hand percussion, 100 BPM, relaxed, no vocals, loopable",todo
 mus_spring_day_b,music,music/mus_spring_day_b.ogg,music,1,120,,"Gentle spring morning background music, piano and pizzicato strings, birdsong-like flute, 92 BPM, carefree, no vocals, loopable",todo

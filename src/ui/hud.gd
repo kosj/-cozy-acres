@@ -160,6 +160,7 @@ func _show_toast(text: String) -> void:
 		_toast.modulate.a = 0.0
 		return
 	_toast_label.text = text
+	AudioDirector.play_ui("ui_notify")
 	_place_toast()
 	var rest := _toast.position.y
 	_toast.position.y = rest - 10.0
