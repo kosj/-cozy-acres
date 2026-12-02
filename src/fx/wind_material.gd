@@ -9,7 +9,8 @@ static var _cache: Dictionary = {}
 
 
 ## root 아래 모든 MeshInstance3D에 적용한다. sway = 꼭대기 흔들림(m), height = 그 높이(m).
-static func apply(root: Node, sway: float, height: float, speed: float = 1.4) -> void:
+## seasonal = 계절 색(단풍·눈)을 받을지. 나무·잡초는 true, 작물은 false.
+static func apply(root: Node, sway: float, height: float, speed: float = 1.4, seasonal := false) -> void:
 	for mi: MeshInstance3D in _meshes(root):
 		var mesh := mi.mesh
 		if mesh == null:
@@ -17,11 +18,11 @@ static func apply(root: Node, sway: float, height: float, speed: float = 1.4) ->
 		for s in mesh.get_surface_count():
 			var src := mi.get_active_material(s)
 			if src is StandardMaterial3D:
-				mi.set_surface_override_material(s, _shader_for(src, sway, height, speed))
+				mi.set_surface_override_material(s, _shader_for(src, sway, height, speed, seasonal))
 
 
-static func _shader_for(src: StandardMaterial3D, sway: float, height: float, speed: float) -> ShaderMaterial:
-	var key := "%d:%.3f:%.3f:%.2f" % [src.get_instance_id(), sway, height, speed]
+static func _shader_for(src: StandardMaterial3D, sway: float, height: float, speed: float, seasonal: bool) -> ShaderMaterial:
+	var key := "%d:%.3f:%.3f:%.2f:%s" % [src.get_instance_id(), sway, height, speed, seasonal]
 	if _cache.has(key):
 		return _cache[key]
 	var m := ShaderMaterial.new()
@@ -35,6 +36,7 @@ static func _shader_for(src: StandardMaterial3D, sway: float, height: float, spe
 	m.set_shader_parameter("sway_height", height)
 	m.set_shader_parameter("speed", speed)
 	m.set_shader_parameter("roughness_value", src.roughness)
+	m.set_shader_parameter("seasonal", 1.0 if seasonal else 0.0)
 	_cache[key] = m
 	return m
 

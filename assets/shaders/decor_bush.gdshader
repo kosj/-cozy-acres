@@ -10,6 +10,8 @@ uniform vec4 shade_color : source_color = vec4(0.22, 0.33, 0.16, 1.0);
 uniform vec4 sun_tint : source_color = vec4(0.94, 0.96, 0.8, 1.0);
 uniform float sway = 0.035;
 uniform float speed = 1.1;
+global uniform vec4 season_leaf;
+global uniform float season_snow;
 
 varying vec3 v_world;
 varying vec3 v_wnormal;
@@ -35,6 +37,9 @@ void fragment() {
 	c *= mix(vec3(1.04, 1.0, 0.78), vec3(0.78, 0.92, 0.9), v_var);
 	float ao = smoothstep(0.0, 0.75, v_h);
 	c = mix(c * shade_color.rgb * 2.2, c * sun_tint.rgb, ao);
+	float lum = dot(c, vec3(0.3, 0.55, 0.15));
+	c = mix(c, season_leaf.rgb * mix(vec3(1.0), vec3(1.05, 1.3, 1.2), v_var * 0.6) * lum * 1.9, season_leaf.a);
+	c = mix(c, vec3(0.9, 0.93, 0.97), smoothstep(0.3, 0.75, v_wnormal.y) * season_snow * 0.85);
 	ALBEDO = c;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.15;

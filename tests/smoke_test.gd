@@ -320,7 +320,10 @@ func _test_spring_to_summer() -> void:
 			with_crop += 1
 	await _frames(2)
 	_expect(_grid.crop_instance_count() == with_crop, "작물 모습 묶음이 밭과 맞다 (%d/%d)" % [_grid.crop_instance_count(), with_crop])
-	_expect(ItemDB.shop_items(GameClock.season).filter(func(i: ItemData) -> bool: return i.kind == ItemData.Kind.SEED).is_empty(), "여름 가게에는 봄 씨앗이 없다")
+	var summer_seeds := ItemDB.shop_items(GameClock.season).filter(func(i: ItemData) -> bool: return i.kind == ItemData.Kind.SEED)
+	_expect(summer_seeds.all(func(i: ItemData) -> bool: return ItemDB.crop(i.crop_id).seasons.has(GameClock.Season.SUMMER)), "여름 가게에는 봄 씨앗이 없다")
+	_expect(summer_seeds.size() >= 3, "여름 가게에 여름 씨앗이 있다 (%d종)" % summer_seeds.size())
+	_expect(_grid.can_plant(cell, &"tomato"), "여름에는 여름 씨앗(토마토)을 심을 수 있다")
 
 
 ## 선물은 하루 1번·주 2번, 주를 꽉 채우면 다음 주 보너스, 말을 안 걸면 조금씩 준다(기준 게임과 같은 규칙).

@@ -338,7 +338,7 @@ func _far_tree_mesh() -> Mesh:
 func _model_mesh(scene: PackedScene, wind: bool) -> Mesh:
 	var root := scene.instantiate() as Node3D
 	if wind:
-		WindMaterial.apply(root, 0.08, 4.2, 0.9)
+		WindMaterial.apply(root, 0.08, 4.2, 0.9, true)
 	var mi := root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var mesh := mi.mesh.duplicate() as Mesh
 	for s in mesh.get_surface_count():

@@ -110,7 +110,7 @@ func spawn_tree(parent: Node, scene: PackedScene, pos: Vector3, rng: RandomNumbe
 	var tree := scene.instantiate() as Node3D
 	tree.rotation.y = rng.randf() * TAU
 	tree.scale = Vector3.ONE * rng.randf_range(0.85, 1.15)
-	WindMaterial.apply(tree, 0.08, 4.2, 0.9)
+	WindMaterial.apply(tree, 0.08, 4.2, 0.9, true)
 	body.add_child(tree)
 	parent.add_child(body)
 

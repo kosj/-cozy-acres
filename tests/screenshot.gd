@@ -76,6 +76,10 @@ func _ready() -> void:
 		for npc in get_tree().get_nodes_in_group(Interactable.GROUP):
 			if npc is Npc:
 				npc.call("_plan_day")
+	# --season=0~3 → 그 계절 풍경(SeasonLook). 0 봄, 1 여름, 2 가을, 3 겨울
+	if args.has("season"):
+		GameClock.season = int(args["season"]) as GameClock.Season
+		SeasonLook.apply(GameClock.season)
 	GameClock.running = false
 	# --env=속성:값,... 으로 Environment 값을 덮어써서 조명 실험을 할 수 있다(예: --env=ambient_light_energy:0).
 	if args.has("env"):
@@ -163,10 +167,22 @@ func _build_demo(farm: Node) -> void:
 	var grid: FarmGrid = farm.get_node("FarmGrid")
 	var data := {"cells": {}, "debris": {}}
 	var crops := [&"turnip", &"carrot", &"potato"]
+	# --crops=tomato,corn,watermelon → 그 작물로 세 줄(계절 화면용)
+	var args := {}
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	if args.has("crops"):
+		crops.clear()
+		for c in args["crops"].split(","):
+			crops.append(StringName(c))
 	for row in 3:
 		var crop := ItemDB.crop(crops[row])
 		for x in 6:
 			var age := mini(x, crop.total_days())
+			if args.has("crops"):
+				# 계절 작물 화면: 왼쪽 셋은 자라는 중, 오른쪽 셋은 다 자람
+				age = crop.total_days() if x >= 3 else x * 3
 			data["cells"]["%d,%d" % [2 + x, 2 + row]] = {"tilled": true, "watered": x % 2 == 0, "crop": String(crops[row]), "age": age}
 	for x in 4:
 		data["cells"]["%d,6" % (2 + x)] = {"tilled": true, "watered": x < 2, "crop": "", "age": 0}

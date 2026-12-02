@@ -1,0 +1,18 @@
+{
+  "name": "crop_tomato",
+  "source": "decimate+keep_uv",
+  "high": "crop_tomato_raw.glb",
+  "high_tris": 100000,
+  "low_tris": 1500,
+  "budget_tris": 1500,
+  "texture_px": 1024,
+  "normal_map": true,
+  "dimensions_m": [
+    0.45,
+    0.527,
+    0.616
+  ],
+  "islands_before_cleanup": 2,
+  "faces_removed_as_debris": 0,
+  "out": "assets/models/crops/crop_tomato.glb"
+}

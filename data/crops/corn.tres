@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CropData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/crop_data.gd" id="1_crop"]
+[ext_resource type="PackedScene" path="res://assets/models/crops/crop_corn.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"corn"
+display_name = "옥수수"
+product_id = &"corn"
+stage_days = PackedInt32Array(2, 3, 3, 3, 3)
+regrow_days = 4
+seasons = PackedInt32Array(1, 2)
+model = ExtResource("2_model")
+mature_offset_y = 0.0
+placeholder_color = Color(0.95, 0.8, 0.25, 1)

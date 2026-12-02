@@ -30,6 +30,10 @@ uniform vec4 forest_color : source_color = vec4(0.25, 0.36, 0.17, 1.0);
 // 풀밭 군데군데 아주 작은 흰·노란 꽃점(멀리서 보면 들판이 반짝인다). 0이면 없다.
 uniform float speck_amount : hint_range(0.0, 2.0) = 1.0;
 
+// 계절(SeasonLook): 풀색과 눈
+global uniform vec4 season_grass;
+global uniform float season_snow;
+
 // 비 오는 날 땅을 조금 어둡고 윤기 나게 한다.
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 
@@ -108,6 +112,13 @@ void fragment() {
 	float inside = min(min(lo.x, lo.y), min(hi.x, hi.y));
 	float forest = smoothstep(1.5, -4.0, inside + (ca_noise(p * 0.35) - 0.5) * 3.0);
 	c = mix(c, forest_color.rgb * (0.82 + ca_noise(p * 1.3 + 3.0) * 0.36), forest * 0.85);
+	// 계절 풀색: 밝기는 두고 색만 바꾼다
+	float g_lum = dot(c, vec3(0.3, 0.55, 0.15));
+	c = mix(c, season_grass.rgb * g_lum * 2.1, season_grass.a);
+	// 눈: 군데군데 덜 쌓인 곳이 있게
+	float snow_m = season_snow * smoothstep(0.28, 0.55, ca_noise(p * 0.33 + 17.0) * 0.7 + ca_noise(p * 1.9) * 0.3 + season_snow * 0.25);
+	vec3 snow_c = vec3(0.9, 0.93, 0.97) * (0.94 + ca_noise(p * 2.7) * 0.08);
+	c = mix(c, snow_c, snow_m);
 
 	float edge_n = ca_noise(p * 1.7) - 0.5;
 	if (path_count > 0) {
@@ -141,6 +152,8 @@ void fragment() {
 			}
 		}
 	}
+	// 길·광장 위에는 눈이 얇게
+	c = mix(c, snow_c, snow_m * 0.35);
 	c *= 1.0 - wetness * 0.28;
 	ALBEDO = c;
 	ROUGHNESS = mix(rough, 0.35, wetness * 0.7);

@@ -17,6 +17,9 @@ uniform float alpha_cut = 0.5;
 // 아틀라스 칸 수(가로). 인스턴스 custom data 의 r = 칸 / cells
 uniform float cells = 4.0;
 
+// 계절이 지나면 들꽃이 줄어든다(SeasonLook)
+global uniform float season_flowers;
+
 varying float v_shade;
 varying float v_cell;
 
@@ -39,6 +42,9 @@ void vertex() {
 	vec3 offs = right * sin(t) * sway * h * h * (0.6 + gust);
 	vec3 world_off = right * VERTEX.x * sx * flip + up * VERTEX.y * sy + offs;
 	VERTEX = inverse(mat3(MODEL_MATRIX)) * world_off;
+	if (ca_hash(floor(base.xz * 13.0) + 7.0) > season_flowers) {
+		VERTEX = vec3(0.0);
+	}
 	v_shade = 0.88 + ca_hash(floor(base.xz * 7.0)) * 0.2;
 	v_cell = INSTANCE_CUSTOM.r;
 }

@@ -86,3 +86,16 @@ VARCO 흐름 `36eeaa83-211b-4fba-a8ad-e547e2cdb697`(Untitled)의 캔버스 y≈8
 | 파일 | 내용 | 링크 |
 | --- | --- | --- |
 | `varco/char_player_rig_run.glb` | 플레이어 뛰기(VARCO `run`, 제자리) | https://3d.varco.ai/api/objects/65692f3be7e34679adc5dcf8fb6bffb0.glb |
+
+## 여름·가을 작물 원본
+
+같은 흐름의 y≈102000~105000 구역(텍스트 → 컨셉 이미지 → Generate3D).
+
+| 파일 | 링크 |
+| --- | --- |
+| `varco/crop_tomato_raw.glb` | https://3d.varco.ai/api/objects/7e0f8addab04491c7028ed8a64a1c9d4.glb |
+| `varco/crop_corn_raw.glb` | https://3d.varco.ai/api/objects/df062614cb8e1169a29ed06015980fcf.glb |
+| `varco/crop_watermelon_raw.glb` | https://3d.varco.ai/api/objects/74f9803eeab3159be84597ccce795dec.glb |
+| `varco/crop_pumpkin_raw.glb` | https://3d.varco.ai/api/objects/69b3e610c6885877a59d26b845f0a637.glb |
+| `varco/crop_eggplant_raw.glb` | https://3d.varco.ai/api/objects/0c45348e3e61f4568971101fc4f9235b.glb |
+| `varco/crop_sweet_potato_raw.glb` | https://3d.varco.ai/api/objects/85f812ccd1ca64a65fa6b2ef9c84f636.glb |

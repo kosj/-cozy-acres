@@ -221,3 +221,39 @@ msgstr "Painter"
 msgid "이장"
 msgstr "Village Chief"
 
+
+msgid "옥수수"
+msgstr "Corn"
+
+msgid "가지"
+msgstr "Eggplant"
+
+msgid "호박"
+msgstr "Pumpkin"
+
+msgid "고구마"
+msgstr "Sweet potato"
+
+msgid "토마토"
+msgstr "Tomato"
+
+msgid "수박"
+msgstr "Watermelon"
+
+msgid "옥수수 씨앗"
+msgstr "Corn seeds"
+
+msgid "가지 씨앗"
+msgstr "Eggplant seeds"
+
+msgid "호박 씨앗"
+msgstr "Pumpkin seeds"
+
+msgid "고구마 모종"
+msgstr "Sweet potato slips"
+
+msgid "토마토 씨앗"
+msgstr "Tomato seeds"
+
+msgid "수박 씨앗"
+msgstr "Watermelon seeds"

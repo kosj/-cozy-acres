@@ -141,6 +141,8 @@ LOW는 예산(드로우콜 150, 삼각형 15만, 텍스처 150 MB) 안이다. LO
 | prop_fountain | B | 1,500 | 1024 | 3.6 × 2.3 | 마을 광장 가운데, 원통 충돌 |
 | prop_bench / prop_lamp_post / prop_notice_board / prop_signpost | B·C | 600~1,200 | 512~1024 | | 가로등은 밤에 빛나는 공을 붙인다 |
 | crop_strawberry / crop_cauliflower / crop_garlic | B | 1,000~1,400 | 512~1024 | | 잎이 얇아 `--keep-uv` |
+| crop_tomato / crop_corn / crop_watermelon (여름) | B | 1,500 | 1024 | 높이 0.62 / 1.0 / 폭 0.62 | 컨셉(gpt-image-2.5-flare) → Generate3D, `--keep-uv` |
+| crop_pumpkin / crop_eggplant / crop_sweet_potato (가을) | B | 1,500 | 1024 | 폭 0.62 / 높이 0.55 / 폭 0.6 | 같음. 옥수수는 여름·가을 둘 다 |
 
 미리보기는 `docs/previews/`, 변환 기록은 `docs/asset-reports/`에 있다. 표지판 왼쪽 화살표가 VARCO 생성 단계에서 접혀 나왔던 것은 `tools/blender/fix_signpost.py`로 고쳤다.
 모든 구운 텍스처는 바탕을 섬 색으로 채웠다(`tools/textures/fill_atlas.py`). 플레이어 코끝 얼룩은 `repaint.py`로 고쳤다.

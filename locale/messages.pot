@@ -83,7 +83,7 @@ msgstr ""
 msgid "가게"
 msgstr ""
 
-#: src/npc/npc.gd:185 src/ui/touch_controls.gd:46
+#: src/npc/npc.gd:185 src/ui/touch_controls.gd:47
 msgid "선물하기"
 msgstr ""
 
@@ -455,51 +455,51 @@ msgstr ""
 msgid "주민"
 msgstr ""
 
-#: src/ui/touch_controls.gd:35 src/ui/touch_controls.gd:51
+#: src/ui/touch_controls.gd:35 src/ui/touch_controls.gd:52
 msgid "행동"
 msgstr ""
 
-#: src/ui/touch_controls.gd:46 src/world/shipping_bin.gd:12
+#: src/ui/touch_controls.gd:47 src/world/shipping_bin.gd:12
 msgid "출하 상자"
 msgstr ""
 
-#: src/ui/touch_controls.gd:46
+#: src/ui/touch_controls.gd:47
 msgid "넣기"
 msgstr ""
 
-#: src/ui/touch_controls.gd:46
+#: src/ui/touch_controls.gd:47
 msgid "씨앗 상점"
 msgstr ""
 
-#: src/ui/touch_controls.gd:46
+#: src/ui/touch_controls.gd:47
 msgid "상점"
 msgstr ""
 
-#: src/ui/touch_controls.gd:46 src/world/player.gd:499
+#: src/ui/touch_controls.gd:47 src/world/player.gd:499
 msgid "잡초 뽑기"
 msgstr ""
 
-#: src/ui/touch_controls.gd:46
+#: src/ui/touch_controls.gd:47
 msgid "뽑기"
 msgstr ""
 
-#: src/ui/touch_controls.gd:46 src/world/player.gd:501
+#: src/ui/touch_controls.gd:47 src/world/player.gd:501
 msgid "시든 작물 치우기"
 msgstr ""
 
-#: src/ui/touch_controls.gd:46
+#: src/ui/touch_controls.gd:47
 msgid "치우기"
 msgstr ""
 
-#: src/ui/touch_controls.gd:46
+#: src/ui/touch_controls.gd:47
 msgid "선물"
 msgstr ""
 
-#: src/ui/touch_controls.gd:72
+#: src/ui/touch_controls.gd:73
 msgid "사용"
 msgstr ""
 
-#: src/ui/touch_controls.gd:74
+#: src/ui/touch_controls.gd:75
 msgid "도구"
 msgstr ""
 
@@ -719,6 +719,14 @@ msgstr ""
 msgid "콜리플라워"
 msgstr ""
 
+#: data/crops/corn.tres:9 data/items/corn.tres:9
+msgid "옥수수"
+msgstr ""
+
+#: data/crops/eggplant.tres:9 data/items/eggplant.tres:9
+msgid "가지"
+msgstr ""
+
 #: data/crops/garlic.tres:9 data/items/garlic.tres:9
 msgid "마늘"
 msgstr ""
@@ -727,12 +735,28 @@ msgstr ""
 msgid "감자"
 msgstr ""
 
+#: data/crops/pumpkin.tres:9 data/items/pumpkin.tres:9
+msgid "호박"
+msgstr ""
+
 #: data/crops/strawberry.tres:9 data/items/strawberry.tres:9
 msgid "딸기"
 msgstr ""
 
+#: data/crops/sweet_potato.tres:9 data/items/sweet_potato.tres:9
+msgid "고구마"
+msgstr ""
+
+#: data/crops/tomato.tres:9 data/items/tomato.tres:9
+msgid "토마토"
+msgstr ""
+
 #: data/crops/turnip.tres:9 data/items/turnip.tres:9
 msgid "순무"
+msgstr ""
+
+#: data/crops/watermelon.tres:9 data/items/watermelon.tres:9
+msgid "수박"
 msgstr ""
 
 #: data/items/axe.tres:9
@@ -745,6 +769,14 @@ msgstr ""
 
 #: data/items/cauliflower_seeds.tres:9
 msgid "콜리플라워 씨앗"
+msgstr ""
+
+#: data/items/corn_seeds.tres:9
+msgid "옥수수 씨앗"
+msgstr ""
+
+#: data/items/eggplant_seeds.tres:9
+msgid "가지 씨앗"
 msgstr ""
 
 #: data/items/fiber.tres:9
@@ -767,8 +799,20 @@ msgstr ""
 msgid "감자 씨앗"
 msgstr ""
 
+#: data/items/pumpkin_seeds.tres:9
+msgid "호박 씨앗"
+msgstr ""
+
 #: data/items/strawberry_seeds.tres:9
 msgid "딸기 씨앗"
+msgstr ""
+
+#: data/items/sweet_potato_seeds.tres:9
+msgid "고구마 모종"
+msgstr ""
+
+#: data/items/tomato_seeds.tres:9
+msgid "토마토 씨앗"
 msgstr ""
 
 #: data/items/turnip_seeds.tres:9
@@ -777,6 +821,10 @@ msgstr ""
 
 #: data/items/watering_can.tres:9
 msgid "물뿌리개"
+msgstr ""
+
+#: data/items/watermelon_seeds.tres:9
+msgid "수박 씨앗"
 msgstr ""
 
 #: data/items/wood.tres:9

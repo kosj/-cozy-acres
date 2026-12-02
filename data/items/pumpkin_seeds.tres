@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/pumpkin_seeds.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"pumpkin_seeds"
+display_name = "호박 씨앗"
+kind = 1
+sell_price = 50
+buy_price = 100
+stack_max = 99
+crop_id = &"pumpkin"
+color = Color(0.95, 0.55, 0.15, 1)
+icon = ExtResource("2_icon")
