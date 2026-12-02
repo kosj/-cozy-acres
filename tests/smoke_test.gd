@@ -92,6 +92,7 @@ func _test_farming_loop() -> void:
 
 	_teleport(Vector2i(5, 5), Vector3.RIGHT)
 	_player.interact()
+	await _idle()
 	_expect(Inventory.count_of(&"turnip") == 1, "수확해서 순무 1개를 얻었다")
 	_expect(_grid.is_tilled(cell) and not _grid.has_crop(cell), "수확한 칸은 갈린 흙으로 남는다")
 
@@ -161,7 +162,15 @@ func _teleport(cell: Vector2i, facing: Vector3) -> void:
 
 func _use() -> void:
 	_player.use_tool()
-	await _seconds(Player.TOOL_COOLDOWN + 0.05)
+	await _idle()
+
+
+## 플레이어 동작(괭이질·수확 등)이 끝날 때까지 기다린다.
+func _idle() -> void:
+	await _frames(2)
+	while _player.is_busy():
+		await get_tree().process_frame
+	await _frames(2)
 
 
 func _delete_save() -> void:

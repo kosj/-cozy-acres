@@ -25,6 +25,9 @@ signal money_changed(total: int)
 signal prompt_changed(text: String)
 signal toast(text: String)
 signal tool_used(tool: int, cell: Vector2i, success: bool)
+## 파티클 효과 요청. kind: dirt, water, stone, wood, leaf, sparkle
+signal fx_requested(kind: StringName, cell: Vector2i)
+signal crop_harvested(crop_id: StringName, cell: Vector2i)
 signal open_shop
 signal request_sleep
 ## 하루 정산 화면에 보여 줄 내용: {"date": String, "sales": Array[{name, count, price}], "total": int, "passed_out": bool}

@@ -81,6 +81,37 @@ no text, no other objects.
 - 캐릭터: 생김새 + `Full body standing in a strict T-pose, arms straight out horizontally, palms down, legs slightly apart, front view facing camera, entire body visible` + 꼬리말
 - 실존 게임의 캐릭터나 디자인을 이름으로 부르지 않는다. 생김새는 우리 말로 새로 쓴다.
 
+## 에셋 목록과 상태 (M2)
+
+모두 `validate_asset.py` 검수를 통과했다. 등급별 손 폴리싱이 남은 것은 "남은 일"에 적었다.
+
+| 에셋 | 삼각형 | 텍스처 | 변환 방식 | 남은 일 |
+| --- | --- | --- | --- | --- |
+| `char_player` | 9,971 | 1024 | 리메시 + 베이크, VARCO 리깅 | A등급 폴리싱(아래 목록) |
+| `bld_farmhouse` | 7,000 | 1024 | 데시메이트 + 베이크 | A등급: 창문·지붕 기와가 뭉개짐. 리토폴로지와 텍스처 리페인트 |
+| `crop_turnip` / `crop_carrot` / `crop_potato` | 1,200 / 1,200 / 1,400 | 1024 | 베이크 / 베이크 / UV 유지 | 없음 |
+| `crop_sprout` / `crop_young` | 400 / 800 | 512 | 베이크 / UV 유지 | 모든 작물이 같이 씀. 작물별 어린잎은 나중에 |
+| `tree_oak` | 2,800 | 1024 | UV 유지 | 변형 1~2종 더 |
+| `prop_fence_wood_a` | 1,400 | 1024 | 리메시 + 베이크 | 없음 |
+| `prop_shipping_bin` / `prop_seed_stand` | 1,200 / 1,500 | 1024 | 베이크 / UV 유지 | 없음 |
+| `rock_stone` / `prop_twig` / `prop_weed` | 594 / 500 / 598 | 512 | 베이크 / UV 유지 / UV 유지 | 없음 |
+| `tool_hoe` / `tool_watering_can` / `tool_axe` / `tool_pickaxe` | 600~800 | 512 | UV 유지 + 손잡이 정렬 | 도끼 날 모양 다듬기 |
+
+"UV 유지"(`--keep-uv`)는 잎처럼 얇은 물체에서 베이크 광선이 빗나가 검은 얼룩이 생길 때 쓴다. VARCO의 UV와 텍스처를 그대로 줄여 쓴다.
+
+아이템 아이콘(`assets/ui/icons`)은 `render_icons.py`로 게임 모델을 찍어 만든다. 씨앗 아이콘은 삼베 주머니 위에 작물 아이콘을 얹은 것이다.
+
+## 화면 예산 측정 (M2, 1280×720, 농장 한가운데, 작물 36포기)
+
+| 품질 | 드로우콜 | 삼각형 | 텍스처 메모리 |
+| --- | --- | --- | --- |
+| LOW (모바일 웹) | 118 | 12.8만 | 36.5 MB |
+| MEDIUM (데스크톱 웹) | 143 | 16.5만 | 48.5 MB |
+| HIGH (윈도우) | 145 | 17.6만 | 68.8 MB |
+
+LOW는 예산(드로우콜 150, 삼각형 15만, 텍스처 150 MB) 안이다. LOW에서는 작물·잔해 그림자를 끄고 풀 포기를 절반만 쓴다.
+작물이 많아지면 드로우콜이 늘어나므로, M3에서 같은 작물·단계를 MultiMesh 하나로 묶는다.
+
 ## 시범 에셋 결과 (M0)
 
 미리보기: `docs/previews/`. 수치: `docs/asset-reports/`.

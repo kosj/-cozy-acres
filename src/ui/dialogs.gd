@@ -70,12 +70,11 @@ func open_shop() -> void:
 		var crop := ItemDB.crop(item.crop_id)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		var swatch := Panel.new()
-		swatch.custom_minimum_size = Vector2(28, 28)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = item.color
-		sb.set_corner_radius_all(14)
-		swatch.add_theme_stylebox_override("panel", sb)
+		var swatch := TextureRect.new()
+		swatch.texture = item.icon
+		swatch.custom_minimum_size = Vector2(44, 44)
+		swatch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		swatch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(swatch)
 		var info := Label.new()

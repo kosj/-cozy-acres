@@ -8,7 +8,7 @@ extends Node3D
 ## 환경광을 해보다 차갑게 두어 그림자 쪽이 푸르게 떨어지도록 한다(따뜻한 빛 + 시원한 그림자).
 ## Compatibility 렌더러에서는 환경광이 눈으로 보기에 훨씬 세게 들어가서 세기를 0.08~0.10으로 낮게 둔다(화면 캡처로 맞춘 값).
 const LIGHT_KEYS := [
-	[0.000, Color(1.00, 0.74, 0.54), 0.75, Color(0.66, 0.62, 0.70), 0.10, Color(0.52, 0.62, 0.82), Color(0.98, 0.80, 0.64)],
+	[0.000, Color(1.00, 0.80, 0.62), 0.95, Color(0.68, 0.66, 0.74), 0.12, Color(0.52, 0.64, 0.84), Color(0.98, 0.82, 0.68)],
 	[0.120, Color(1.00, 0.93, 0.82), 1.05, Color(0.62, 0.70, 0.86), 0.08, Color(0.36, 0.60, 0.90), Color(0.80, 0.86, 0.90)],
 	[0.450, Color(1.00, 0.94, 0.84), 1.05, Color(0.64, 0.70, 0.84), 0.08, Color(0.36, 0.60, 0.90), Color(0.82, 0.86, 0.88)],
 	[0.570, Color(1.00, 0.74, 0.50), 0.85, Color(0.66, 0.58, 0.66), 0.10, Color(0.42, 0.48, 0.74), Color(1.00, 0.72, 0.52)],
@@ -56,7 +56,7 @@ func _ready() -> void:
 
 	AudioDirector.play_music("mus_spring_day_a")
 	AudioDirector.play_ambience("amb_farm_day")
-	_spawn_greybox_trees()
+	_spawn_trees()
 
 
 func _process(_delta: float) -> void:
@@ -170,44 +170,35 @@ func _update_lighting(f: float) -> void:
 
 	# 해가 지는 순간(진행도 0.62)은 조명 세기가 거의 0이라 방향을 바꿔도 그림자가 튀지 않는다.
 	var day_t := clampf(f / 0.62, 0.0, 1.0)
-	var elevation := 18.0 + sin(day_t * PI) * 42.0 if f < 0.62 else 40.0
+	var elevation := 26.0 + sin(day_t * PI) * 36.0 if f < 0.62 else 40.0
 	var azimuth := SUN_AZIMUTH + lerpf(-60.0, 60.0, day_t) if f < 0.62 else SUN_AZIMUTH + 150.0
 	_sun.rotation_degrees = Vector3(-elevation, azimuth, 0.0)
 
 
-## 그레이박스용 나무. 실제 에셋이 들어오면 지운다.
-func _spawn_greybox_trees() -> void:
-	var trunk_mat := StandardMaterial3D.new()
-	trunk_mat.albedo_color = Color(0.45, 0.32, 0.22)
-	trunk_mat.roughness = 1.0
-	var leaf_mat := StandardMaterial3D.new()
-	leaf_mat.albedo_color = Color(0.36, 0.58, 0.3)
-	leaf_mat.roughness = 1.0
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.18
-	trunk.bottom_radius = 0.26
-	trunk.height = 1.6
-	trunk.material = trunk_mat
-	var canopy := SphereMesh.new()
-	canopy.radius = 1.3
-	canopy.height = 2.2
-	canopy.material = leaf_mat
-	for p: Vector3 in [Vector3(-12, 0, 2), Vector3(-13, 0, -6), Vector3(19, 0, -3), Vector3(18, 0, 14), Vector3(4, 0, 16), Vector3(-10, 0, 14)]:
+## 농장 둘레 나무. 위치마다 크기와 방향을 조금씩 달리하고 바람에 흔들리게 한다.
+const TREE := preload("res://assets/models/trees/tree_oak.glb")
+const TREE_SPOTS := [
+	Vector3(-12, 0, 2), Vector3(-13, 0, -6), Vector3(19, 0, -3), Vector3(18, 0, 14),
+	Vector3(4, 0, 16), Vector3(-10, 0, 14), Vector3(21, 0, 6), Vector3(-15, 0, 9),
+]
+
+
+func _spawn_trees() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for p: Vector3 in TREE_SPOTS:
 		var body := StaticBody3D.new()
 		body.position = p
 		var shape := CollisionShape3D.new()
 		var cyl := CylinderShape3D.new()
-		cyl.radius = 0.3
+		cyl.radius = 0.45
 		cyl.height = 2.0
 		shape.shape = cyl
 		shape.position.y = 1.0
 		body.add_child(shape)
-		var t := MeshInstance3D.new()
-		t.mesh = trunk
-		t.position.y = 0.8
-		body.add_child(t)
-		var c := MeshInstance3D.new()
-		c.mesh = canopy
-		c.position.y = 2.5
-		body.add_child(c)
+		var tree := TREE.instantiate() as Node3D
+		tree.rotation.y = rng.randf() * TAU
+		tree.scale = Vector3.ONE * rng.randf_range(0.85, 1.15)
+		WindMaterial.apply(tree, 0.08, 4.2, 0.9)
+		body.add_child(tree)
 		$Props.add_child(body)

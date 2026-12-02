@@ -1,0 +1,18 @@
+{
+  "name": "tree_oak",
+  "source": "decimate+keep_uv",
+  "high": "tree_oak_raw.glb",
+  "high_tris": 150000,
+  "low_tris": 2800,
+  "budget_tris": 3000,
+  "texture_px": 1024,
+  "normal_map": true,
+  "dimensions_m": [
+    4.256,
+    4.324,
+    4.227
+  ],
+  "islands_before_cleanup": 1,
+  "faces_removed_as_debris": 0,
+  "out": "assets/models/trees/tree_oak.glb"
+}

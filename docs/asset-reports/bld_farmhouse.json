@@ -1,0 +1,18 @@
+{
+  "name": "bld_farmhouse",
+  "source": "decimate",
+  "high": "bld_farmhouse_raw.glb",
+  "high_tris": 200000,
+  "low_tris": 7000,
+  "budget_tris": 8000,
+  "texture_px": 1024,
+  "normal_map": true,
+  "dimensions_m": [
+    7.029,
+    6.942,
+    6.363
+  ],
+  "islands_before_cleanup": 4,
+  "faces_removed_as_debris": 676,
+  "out": "assets/models/buildings/bld_farmhouse.glb"
+}

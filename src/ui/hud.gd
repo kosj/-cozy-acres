@@ -4,6 +4,7 @@ extends Control
 
 const SLOT_SIZE := Vector2(70, 70)
 const ICON_SIZE := Vector2(30, 30)
+const PICTURE_SIZE := Vector2(44, 44)
 const TOAST_SECONDS := 2.4
 
 @onready var _date: Label = %Date
@@ -146,11 +147,20 @@ func _build_hotbar() -> void:
 		icon.position = Vector2((SLOT_SIZE.x - 8 - ICON_SIZE.x) * 0.5, 6)
 		box.add_child(icon)
 
+		var picture := TextureRect.new()
+		picture.name = "Picture"
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.size = PICTURE_SIZE
+		picture.position = Vector2((SLOT_SIZE.x - 8 - PICTURE_SIZE.x) * 0.5, 0)
+		box.add_child(picture)
+
 		var name_label := Label.new()
 		name_label.name = "Name"
-		name_label.add_theme_font_size_override("font_size", 13)
+		name_label.add_theme_font_size_override("font_size", 12)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_label.position = Vector2(0, 38)
+		name_label.position = Vector2(0, 44)
 		name_label.size = Vector2(SLOT_SIZE.x - 8, 20)
 		name_label.clip_text = true
 		box.add_child(name_label)
@@ -162,7 +172,7 @@ func _build_hotbar() -> void:
 		count.add_theme_color_override("font_outline_color", Color(1, 0.98, 0.92))
 		count.add_theme_constant_override("outline_size", 4)
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		count.position = Vector2(0, 22)
+		count.position = Vector2(0, 26)
 		count.size = Vector2(SLOT_SIZE.x - 10, 18)
 		box.add_child(count)
 
@@ -190,9 +200,13 @@ func _refresh_hotbar() -> void:
 		slot.add_theme_stylebox_override("panel", _style_selected if i == Inventory.selected else _style_normal)
 		var item := Inventory.item_at(i)
 		var icon: Panel = slot.find_child("Icon", true, false)
+		var picture: TextureRect = slot.find_child("Picture", true, false)
 		var name_label: Label = slot.find_child("Name", true, false)
 		var count: Label = slot.find_child("Count", true, false)
-		icon.visible = item != null
+		# 아이콘 그림이 있으면 그림을, 없으면 색 칸을 보여 준다.
+		picture.texture = item.icon if item else null
+		picture.visible = item != null and item.icon != null
+		icon.visible = item != null and item.icon == null
 		if item == null:
 			name_label.text = ""
 			count.text = ""

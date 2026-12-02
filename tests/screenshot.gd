@@ -43,6 +43,22 @@ func _ready() -> void:
 			var kv := pair.split(":")
 			env.set(kv[0], str_to_var(kv[1]))
 
+	# --pose=동작:초 → 플레이어를 그 동작의 그 순간에 멈춰 세운다(동작 확인용). 예: --pose=swing:0.25
+	if args.has("pose"):
+		var parts: PackedStringArray = args["pose"].split(":")
+		var player: Player = farm.get_node("Player")
+		var ap := player.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var tool := {"swing": ItemData.Tool.HOE, "water": ItemData.Tool.WATERING_CAN}.get(parts[0], -1) as int
+		if player._tools_in_hand.has(tool):
+			player._tools_in_hand[tool].visible = true
+		player.set_process(false)
+		player.set_physics_process(false)
+		# 앞모습을 보려면 카메라 쪽(남쪽, +Z)을 보게 한다.
+		player.facing = Vector3.BACK
+		player.get_node("Visual").rotation.y = 0.0
+		ap.play(StringName(parts[0]))
+		ap.seek(float(parts[1]), true)
+		ap.pause()
 	if args.has("shop"):
 		EventBus.open_shop.emit()
 	await get_tree().create_timer(1.5).timeout
@@ -51,6 +67,16 @@ func _ready() -> void:
 	var out: String = args.get("out", "user://screenshot.png")
 	img.save_png(out)
 	print("saved ", out, " ", img.get_size())
+	# 성능 예산 확인용 수치(드로우콜·삼각형·메모리). 그림자 패스를 포함한 한 프레임 값이다.
+	var rs := RenderingServer
+	print("STATS draw_calls=%d primitives=%d objects=%d video_mem=%.1fMB texture_mem=%.1fMB buffer_mem=%.1fMB" % [
+		rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+		rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+		rs.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0,
+		rs.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0,
+		rs.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0,
+	])
 	get_tree().quit()
 
 

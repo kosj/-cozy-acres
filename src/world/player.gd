@@ -13,8 +13,25 @@ const TILE_SIZE := 1.0
 ## Godot은 glb의 idle_loop, walk_loop 를 반복 동작 idle, walk 로 가져온다.
 const ANIM_IDLE := &"idle"
 const ANIM_WALK := &"walk"
-## 도구를 한 번 쓰고 다음 사용까지 기다리는 시간(초).
-const TOOL_COOLDOWN := 0.32
+## 한 번 하는 동작: 재생 속도, 효과가 일어나는 순간(초), 전체 길이(초, 이 동안 움직이지 않음).
+## 동작 파일은 24fps. swing 1.125초(14프레임에 내려침), water 1.25초(14프레임에 기울임), pickup 4.17초(가운데쯤 땅에 손).
+const ACTIONS := {
+	&"swing": {"speed": 1.6, "impact": 0.36, "length": 0.7},
+	&"water": {"speed": 1.6, "impact": 0.36, "length": 0.78},
+	&"pickup": {"speed": 3.6, "impact": 0.55, "length": 1.1},
+}
+## 손에 든 도구 크기. 실제 크기 그대로면 위에서 볼 때 너무 커 보인다.
+const TOOL_SCALE := 0.75
+## 동작이 없는 모델(테스트용 등)에서 쓰는 기본값
+const FALLBACK_ACTION := {"speed": 1.0, "impact": 0.15, "length": 0.32}
+## 손에 쥐는 도구 모델
+const TOOL_MODELS := {
+	ItemData.Tool.HOE: preload("res://assets/models/tools/tool_hoe.glb"),
+	ItemData.Tool.WATERING_CAN: preload("res://assets/models/tools/tool_watering_can.glb"),
+	ItemData.Tool.AXE: preload("res://assets/models/tools/tool_axe.glb"),
+	ItemData.Tool.PICKAXE: preload("res://assets/models/tools/tool_pickaxe.glb"),
+}
+const HAND_BONE := "RightHand"
 ## 손이 닿는 거리(m). 상호작용 물체의 radius 에 더해진다.
 const HAND_REACH := 0.9
 
@@ -39,26 +56,77 @@ var target_cell := Vector2i(0, 0)
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _anim: AnimationPlayer
-var _cooldown := 0.0
+## 동작 중이면 남은 시간(초). 이 동안은 걷지도, 다른 도구를 쓰지도 않는다.
+var _busy := 0.0
+var _tools_in_hand: Dictionary = {}  # ItemData.Tool -> Node3D
 var _prompt := ""
 var _mouse_cell_valid := false
 var _mouse_cell := Vector2i.ZERO
 
 
 func _ready() -> void:
+	add_to_group(&"player")
 	_anim = _visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim:
 		for anim_name in [ANIM_IDLE, ANIM_WALK]:
 			if _anim.has_animation(anim_name):
 				_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 		_play(ANIM_IDLE)
+	_attach_tools()
 	_update_facing_cell(true)
 
 
+## 오른손 뼈에 도구 모델을 달아 두고, 쓸 때만 보이게 한다.
+func _attach_tools() -> void:
+	var skel := _visual.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skel == null or skel.find_bone(HAND_BONE) < 0:
+		return
+	var hand := BoneAttachment3D.new()
+	hand.bone_name = HAND_BONE
+	skel.add_child(hand)
+	for tool: int in TOOL_MODELS:
+		var m := (TOOL_MODELS[tool] as PackedScene).instantiate() as Node3D
+		# 손목에서 주먹 가운데까지 조금 내려 쥔다. 물뿌리개는 손잡이를 쥐고 아래로 매단다.
+		m.position = Vector3(0, 0.08, 0.02)
+		m.scale = Vector3.ONE * TOOL_SCALE
+		if tool == ItemData.Tool.WATERING_CAN:
+			# 물뿌리개는 원점이 손잡이 꼭대기라, 뒤집어서 손가락 방향(팔 끝)으로 매달리게 한다.
+			m.rotation_degrees = Vector3(180, 0, 0)
+			m.scale = Vector3.ONE
+		m.visible = false
+		hand.add_child(m)
+		_tools_in_hand[tool] = m
+
+
+func is_busy() -> bool:
+	return _busy > 0.0
+
+
+## 동작을 재생하고, 효과가 일어나는 순간에 effect 를 부른다. 그동안 손에 tool 을 든다.
+func _act(anim: StringName, tool: int, effect: Callable) -> void:
+	var spec: Dictionary = ACTIONS.get(anim, FALLBACK_ACTION)
+	if _anim == null or not _anim.has_animation(anim):
+		spec = FALLBACK_ACTION
+	_busy = spec["length"]
+	velocity = Vector3.ZERO
+	if _anim and _anim.has_animation(anim):
+		_anim.play(anim, 0.08, spec["speed"])
+	var held: Node3D = _tools_in_hand.get(tool)
+	if held:
+		held.visible = true
+	await get_tree().create_timer(spec["impact"], false).timeout
+	effect.call()
+	await get_tree().create_timer(maxf(spec["length"] - spec["impact"], 0.0), false).timeout
+	if held:
+		held.visible = false
+
+
 func _process(delta: float) -> void:
-	_cooldown = maxf(_cooldown - delta, 0.0)
+	_busy = maxf(_busy - delta, 0.0)
 	var speed := Vector2(velocity.x, velocity.z).length()
-	if speed > 0.4:
+	if _busy > 0.0:
+		pass  # 한 번 하는 동작이 재생 중
+	elif speed > 0.4:
 		_play(ANIM_WALK, clampf(speed / walk_anim_speed, 0.7, 1.8))
 	else:
 		_play(ANIM_IDLE)
@@ -86,6 +154,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	var input := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	if _busy > 0.0:
+		input = Vector2.ZERO
 	var move := Vector3.ZERO
 	if input != Vector2.ZERO:
 		var cam := get_viewport().get_camera_3d()
@@ -165,7 +235,7 @@ func _face_cell(cell: Vector2i) -> void:
 # ---------------------------------------------------------------- 도구
 
 func use_tool() -> void:
-	if _cooldown > 0.0 or grid == null:
+	if _busy > 0.0 or grid == null:
 		return
 	var item := Inventory.selected_item()
 	if item == null:
@@ -182,35 +252,41 @@ func use_tool() -> void:
 
 
 func _use_tool_item(item: ItemData, cell: Vector2i) -> void:
-	_cooldown = TOOL_COOLDOWN
 	if item.tool == ItemData.Tool.WATERING_CAN:
 		_use_watering_can(cell)
 		return
 	var action := grid.tool_action(item.tool, cell)
 	if action == &"":
-		_swing(false)
-		EventBus.tool_used.emit(item.tool, cell, false)
+		# 아무 일도 없는 칸이어도 휘두르는 동작은 보여 준다(기력은 쓰지 않는다).
+		_act(&"swing", item.tool, func() -> void: EventBus.tool_used.emit(item.tool, cell, false))
 		return
 	if not PlayerState.use_energy(grid.energy_cost(action, cell)):
 		EventBus.toast.emit("너무 지쳤습니다. 오늘은 쉬세요")
 		return
+	var debris_kind := grid.debris_at(cell)
+	_act(&"swing", item.tool, _apply_tool_action.bind(item.tool, action, cell, debris_kind))
+
+
+func _apply_tool_action(tool: int, action: StringName, cell: Vector2i, debris_kind: StringName) -> void:
 	var drop := grid.do_tool_action(action, cell)
 	if drop != &"":
 		_give(drop, 1)
-	_swing(true)
-	AudioDirector.play_sfx({&"till": "sfx_hoe_till", &"untill": "sfx_pickaxe_hit", &"clear": "sfx_rock_break"}.get(action, "sfx_tool_swing"))
-	EventBus.tool_used.emit(item.tool, cell, true)
+	var fx: StringName = {&"stone": &"stone", &"twig": &"wood", &"weed": &"leaf"}.get(debris_kind, &"dirt")
+	EventBus.fx_requested.emit(fx, cell)
+	AudioDirector.play_sfx({&"till": "sfx_hoe_till", &"untill": "sfx_pickaxe_hit"}.get(action, {&"stone": "sfx_rock_break", &"twig": "sfx_axe_chop", &"weed": "sfx_bush_rustle"}.get(debris_kind, "sfx_tool_swing")))
+	EventBus.tool_used.emit(tool, cell, true)
 
 
 func _use_watering_can(cell: Vector2i) -> void:
+	var tool := ItemData.Tool.WATERING_CAN
 	if grid.is_water(cell):
-		PlayerState.refill_water()
-		EventBus.toast.emit("물뿌리개를 가득 채웠습니다")
-		AudioDirector.play_sfx("sfx_water_refill")
-		_swing(true)
+		_act(&"water", tool, func() -> void:
+			PlayerState.refill_water()
+			EventBus.fx_requested.emit(&"water", cell)
+			EventBus.toast.emit("물뿌리개를 가득 채웠습니다")
+			AudioDirector.play_sfx("sfx_water_refill"))
 		return
 	if not grid.can_water(cell):
-		_swing(false)
 		return
 	if PlayerState.water <= 0:
 		EventBus.toast.emit("물뿌리개가 비었습니다. 연못에서 채우세요")
@@ -220,18 +296,21 @@ func _use_watering_can(cell: Vector2i) -> void:
 		EventBus.toast.emit("너무 지쳤습니다. 오늘은 쉬세요")
 		return
 	PlayerState.use_water()
-	grid.water(cell)
-	_swing(true)
-	AudioDirector.play_sfx("sfx_water_pour")
-	EventBus.tool_used.emit(ItemData.Tool.WATERING_CAN, cell, true)
+	_act(&"water", tool, func() -> void:
+		grid.water(cell)
+		EventBus.fx_requested.emit(&"water", cell)
+		AudioDirector.play_sfx("sfx_water_pour")
+		EventBus.tool_used.emit(tool, cell, true))
 
 
 func _plant(item: ItemData, cell: Vector2i) -> void:
 	if grid.can_plant(cell, item.crop_id):
+		# 씨앗은 바로 줄여서, 동작 중에 칸을 바꿔도 두 번 심어지지 않게 한다.
 		grid.plant(cell, item.crop_id)
 		Inventory.remove_at(Inventory.selected, 1)
-		AudioDirector.play_sfx("sfx_seed_plant")
-		_cooldown = TOOL_COOLDOWN * 0.5
+		_act(&"pickup", -1, func() -> void:
+			EventBus.fx_requested.emit(&"dirt", cell)
+			AudioDirector.play_sfx("sfx_seed_plant"))
 	elif not grid.is_tilled(cell):
 		EventBus.toast.emit("괭이로 간 땅에만 심을 수 있습니다")
 
@@ -245,27 +324,19 @@ func _give(id: StringName, count: int) -> bool:
 	return true
 
 
-## 도구 동작이 생기기 전까지 쓰는 임시 연출: 몸을 앞으로 살짝 숙였다 편다.
-func _swing(success: bool) -> void:
-	var t := create_tween()
-	var lean := deg_to_rad(14.0 if success else 6.0)
-	t.tween_property(_visual, "rotation:x", lean, 0.08)
-	t.tween_property(_visual, "rotation:x", 0.0, 0.14)
-
-
 # ---------------------------------------------------------------- 상호작용
 
 func interact() -> void:
-	if grid == null:
+	if grid == null or _busy > 0.0:
 		return
 	var crop_cell: Variant = _harvest_candidate()
 	if crop_cell != null:
 		_harvest(crop_cell)
 		return
 	if grid.debris_at(target_cell) == &"weed":
-		var drop := grid.do_tool_action(&"clear", target_cell)
-		_give(drop, 1)
-		_swing(true)
+		var cell := target_cell
+		_face_cell(cell)
+		_act(&"pickup", -1, _apply_tool_action.bind(-1, &"clear", cell, &"weed"))
 		return
 	var obj := _interactable_candidate()
 	if obj:
@@ -302,9 +373,16 @@ func _harvest(cell: Vector2i) -> void:
 	if not Inventory.can_add(crop.product_id, crop.harvest_count):
 		EventBus.toast.emit("가방이 가득 찼습니다")
 		return
+	_act(&"pickup", -1, _apply_harvest.bind(cell, crop_id))
+
+
+func _apply_harvest(cell: Vector2i, crop_id: StringName) -> void:
 	var got := grid.harvest(cell)
+	if got.is_empty():
+		return
 	Inventory.add_item(got["id"], got["count"])
-	_swing(true)
+	EventBus.crop_harvested.emit(crop_id, cell)
+	EventBus.fx_requested.emit(&"leaf", cell)
 	AudioDirector.play_sfx("sfx_harvest_pop")
 
 

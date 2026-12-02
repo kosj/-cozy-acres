@@ -16,6 +16,8 @@ extends Resource
 @export var seasons: PackedInt32Array = PackedInt32Array([0])
 ## 다 자란 모습. 비어 있으면 placeholder_color 로 임시 모양을 만든다.
 @export var model: PackedScene
+## 다 자란 모델을 흙 속으로 내리는 깊이(m, 음수). 당근처럼 뿌리 윗부분만 보여야 할 때.
+@export var mature_offset_y: float = 0.0
 @export var placeholder_color: Color = Color(0.9, 0.6, 0.3)
 
 

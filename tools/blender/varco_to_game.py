@@ -25,6 +25,7 @@ import sys
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +44,8 @@ def parse_args():
     p.add_argument("--tex", type=int, default=1024, help="베이크 텍스처 한 변 px")
     p.add_argument("--no-normal", action="store_true", help="노멀맵을 굽지 않는다")
     p.add_argument("--smooth-angle", type=float, default=40.0)
+    p.add_argument("--keep-uv", action="store_true",
+                   help="베이크하지 않고 VARCO의 UV와 텍스처를 그대로 줄여 쓴다(얇은 잎처럼 베이크가 빗나가는 물체용)")
     p.add_argument("--out", required=True, help="게임용 glb 경로")
     p.add_argument("--blend", help="수작업 폴리싱용 .blend 저장 경로")
     p.add_argument("--preview", help="미리보기 PNG 경로")
@@ -222,6 +225,42 @@ def build_low_material(obj, name, albedo, normal):
     return mat, tex_a, tex_n
 
 
+def source_images(obj):
+    """VARCO 재질에서 기본색·노멀 이미지를 찾는다."""
+    base = normal = None
+    for slot in obj.material_slots:
+        mat = slot.material
+        if not mat or not mat.use_nodes:
+            continue
+        for link in mat.node_tree.links:
+            to = link.to_node
+            frm = link.from_node
+            if frm.type != "TEX_IMAGE":
+                continue
+            if to.type == "BSDF_PRINCIPLED" and link.to_socket.name == "Base Color":
+                base = frm.image
+            elif to.type == "NORMAL_MAP":
+                normal = frm.image
+    return base, normal
+
+
+def scaled_copy(img, name, size, non_color=False):
+    if img is None:
+        return None
+    # 원본을 복사해 줄인 뒤 픽셀만 새 이미지에 옮긴다. 복사본을 바로 pack 하면 원래 크기 파일이 들어간다.
+    tmp = img.copy()
+    tmp.scale(size, size)
+    out = bpy.data.images.new(name, size, size, alpha=False)
+    if non_color:
+        out.colorspace_settings.name = "Non-Color"
+    buf = np.empty(size * size * 4, dtype=np.float32)
+    tmp.pixels.foreach_get(buf)
+    out.pixels.foreach_set(buf)
+    out.pack()
+    bpy.data.images.remove(tmp)
+    return out
+
+
 def bake(high, low, mat, node, bake_type, size_ref):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -236,8 +275,8 @@ def bake(high, low, mat, node, bake_type, size_ref):
     bk = scene.render.bake
     bk.use_selected_to_active = True
     bk.use_cage = False
-    bk.cage_extrusion = size_ref * 0.015
-    bk.max_ray_distance = size_ref * 0.06
+    bk.cage_extrusion = size_ref * 0.02
+    bk.max_ray_distance = size_ref * 0.1
     bk.margin = 8
     if bake_type == "DIFFUSE":
         bk.use_pass_direct = False
@@ -318,19 +357,33 @@ def main():
     islands, removed = cleanup(low, size_ref * 0.0005)
     decimate(low, target)
     cleanup(low, size_ref * 0.0005)
+    # 줄이면서 바닥 아래로 내려간 꼭짓점이 생길 수 있어 다시 바닥에 맞춘다.
+    lmn, _ = world_bbox(low)
+    if abs(lmn.z) > 1e-4:
+        low.location.z -= lmn.z
+        apply_transforms(low)
     select_only(low)
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(a.smooth_angle))
-    unwrap(low)
 
-    albedo = new_image(a.name + "_albedo", a.tex)
-    normal = None if a.no_normal else new_image(a.name + "_normal", a.tex, non_color=True)
-    mat, tex_a, tex_n = build_low_material(low, a.name, albedo, normal)
-    bake(high, low, mat, tex_a, "DIFFUSE", size_ref)
-    if tex_n is not None:
-        bake(high, low, mat, tex_n, "NORMAL", size_ref)
-    for img in (albedo, normal):
-        if img is not None:
-            img.pack()
+    if a.keep_uv:
+        if a.low:
+            raise SystemExit("--keep-uv 는 --low 없이(데시메이트로) 써야 한다")
+        src_base, src_normal = source_images(high)
+        albedo = scaled_copy(src_base, a.name + "_albedo", a.tex)
+        normal = None if a.no_normal else scaled_copy(src_normal, a.name + "_normal", a.tex, non_color=True)
+        build_low_material(low, a.name, albedo, normal)
+        source += "+keep_uv"
+    else:
+        unwrap(low)
+        albedo = new_image(a.name + "_albedo", a.tex)
+        normal = None if a.no_normal else new_image(a.name + "_normal", a.tex, non_color=True)
+        mat, tex_a, tex_n = build_low_material(low, a.name, albedo, normal)
+        bake(high, low, mat, tex_a, "DIFFUSE", size_ref)
+        if tex_n is not None:
+            bake(high, low, mat, tex_n, "NORMAL", size_ref)
+        for img in (albedo, normal):
+            if img is not None:
+                img.pack()
 
     # 폴리싱용 .blend: 하이폴리를 숨긴 채 함께 저장한다(재베이크용).
     if a.blend:

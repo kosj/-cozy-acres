@@ -1,0 +1,18 @@
+{
+  "name": "rock_stone",
+  "source": "decimate",
+  "high": "rock_stone_raw.glb",
+  "high_tris": 100000,
+  "low_tris": 594,
+  "budget_tris": 800,
+  "texture_px": 512,
+  "normal_map": true,
+  "dimensions_m": [
+    0.471,
+    0.449,
+    0.453
+  ],
+  "islands_before_cleanup": 2,
+  "faces_removed_as_debris": 72,
+  "out": "assets/models/debris/rock_stone.glb"
+}

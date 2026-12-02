@@ -22,8 +22,15 @@ const DEBRIS := {
 }
 const TOOL_ENERGY := 2
 
-const SOIL_DRY := Color(0.52, 0.36, 0.24)
-const SOIL_WET := Color(0.33, 0.22, 0.15)
+const SOIL_SHADER := preload("res://assets/shaders/tilled_soil.gdshader")
+## 모든 작물이 같이 쓰는 성장 단계 모습: 새싹(0단계)과 어린 잎(중간 단계).
+const SPROUT := preload("res://assets/models/crops/crop_sprout.glb")
+const YOUNG := preload("res://assets/models/crops/crop_young.glb")
+const DEBRIS_MODELS := {
+	&"stone": preload("res://assets/models/debris/rock_stone.glb"),
+	&"twig": preload("res://assets/models/debris/prop_twig.glb"),
+	&"weed": preload("res://assets/models/debris/prop_weed.glb"),
+}
 
 var save_key := "farm_grid"
 var cells: Dictionary = {}  # Vector2i -> Dictionary
@@ -35,7 +42,6 @@ var _soil_dry: MultiMeshInstance3D
 var _soil_wet: MultiMeshInstance3D
 var _crop_nodes: Dictionary = {}  # Vector2i -> Node3D
 var _debris_nodes: Dictionary = {}  # Vector2i -> Node3D
-var _debris_meshes: Dictionary = {}
 var _placeholder_cache: Dictionary = {}
 var _soil_dirty := true
 
@@ -43,9 +49,9 @@ var _soil_dirty := true
 func _ready() -> void:
 	add_to_group(SaveGame.SAVEABLE_GROUP)
 	_rng.seed = debris_seed
-	_soil_dry = _make_soil_layer(SOIL_DRY)
-	_soil_wet = _make_soil_layer(SOIL_WET)
-	_build_debris_meshes()
+	_soil_dry = _make_soil_layer(0.0)
+	_soil_wet = _make_soil_layer(1.0)
+	EventBus.quality_changed.connect(func(_p: int) -> void: _refresh_shadows())
 	for i in initial_debris:
 		_spawn_random_debris(_rng.randi_range(0, 2))
 
@@ -231,18 +237,19 @@ func _changed(cell: Vector2i) -> void:
 	EventBus.tile_changed.emit(cell)
 
 
-func _make_soil_layer(color: Color) -> MultiMeshInstance3D:
+func _make_soil_layer(wet: float) -> MultiMeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.96, 0.05, 0.96)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 1.0
+	var mat := ShaderMaterial.new()
+	mat.shader = SOIL_SHADER
+	mat.set_shader_parameter("wet", wet)
 	mesh.material = mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	var inst := MultiMeshInstance3D.new()
 	inst.multimesh = mm
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(inst)
 	return inst
 
@@ -286,6 +293,7 @@ func _update_crop_visual(cell: Vector2i) -> void:
 	node.rotation.y = float(hash(cell) % 360) * PI / 180.0
 	add_child(node)
 	_crop_nodes[cell] = node
+	_apply_shadow(node)
 
 
 func _make_crop_visual(crop: CropData, stage: int) -> Node3D:
@@ -293,12 +301,22 @@ func _make_crop_visual(crop: CropData, stage: int) -> Node3D:
 	var frac := float(stage + 1) / float(stages + 1)  # 새싹 0.2 … 다 자람 1.0
 	var root := Node3D.new()
 	if crop.model:
-		var m := crop.model.instantiate() as Node3D
-		var s := lerpf(0.35, 1.0, frac) if stage < stages else 1.0
-		m.scale = Vector3.ONE * s
-		# 덜 자란 작물은 뿌리가 흙에 묻혀 잎만 보이도록 내린다.
-		m.position.y = -0.16 * (1.0 - frac) if stage < stages else 0.0
+		var m: Node3D
+		var height := 0.4
+		if stage >= stages:
+			m = crop.model.instantiate()
+			m.position.y = crop.mature_offset_y
+		elif stage == 0:
+			m = SPROUT.instantiate()
+			height = 0.14
+		else:
+			# 중간 단계는 어린 잎을 조금씩 키운다.
+			m = YOUNG.instantiate()
+			var k := float(stage - 1) / maxf(float(stages - 2), 1.0)
+			m.scale = Vector3.ONE * lerpf(0.6, 1.05, k)
+			height = 0.2
 		root.add_child(m)
+		WindMaterial.apply(m, 0.025, height)
 		return root
 	# 모델이 없는 작물: 잎(원뿔 3개) + 다 자라면 뿌리 윗부분
 	var leaf := _placeholder_mesh("leaf", Color(0.36, 0.62, 0.28), _leaf_mesh)
@@ -348,35 +366,6 @@ func _placeholder_mesh(key: String, color: Color, make: Callable) -> Mesh:
 	return _placeholder_cache[key]
 
 
-func _build_debris_meshes() -> void:
-	var stone := SphereMesh.new()
-	stone.radius = 0.28
-	stone.height = 0.34
-	stone.radial_segments = 8
-	stone.rings = 4
-	stone.material = _mat(Color(0.6, 0.6, 0.58))
-	var twig := CylinderMesh.new()
-	twig.top_radius = 0.04
-	twig.bottom_radius = 0.06
-	twig.height = 0.7
-	twig.radial_segments = 6
-	twig.material = _mat(Color(0.5, 0.36, 0.24))
-	var weed := CylinderMesh.new()
-	weed.top_radius = 0.0
-	weed.bottom_radius = 0.16
-	weed.height = 0.3
-	weed.radial_segments = 6
-	weed.material = _mat(Color(0.34, 0.55, 0.24))
-	_debris_meshes = {&"stone": stone, &"twig": twig, &"weed": weed}
-
-
-func _mat(color: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 1.0
-	return m
-
-
 func _spawn_random_debris(kind_index: int) -> void:
 	var kinds := [&"stone", &"twig", &"weed"]
 	for attempt in 20:
@@ -387,22 +376,17 @@ func _spawn_random_debris(kind_index: int) -> void:
 
 
 func _add_debris(cell: Vector2i, kind: StringName) -> void:
-	if not _debris_meshes.has(kind):
+	if not DEBRIS_MODELS.has(kind):
 		return
 	debris[cell] = kind
-	var mi := MeshInstance3D.new()
-	mi.mesh = _debris_meshes[kind]
-	mi.position = Player.cell_center(cell)
-	match kind:
-		&"stone":
-			mi.position.y = 0.1
-			mi.scale = Vector3(1.0, 0.8, 0.9)
-		&"twig":
-			mi.position.y = 0.06
-			mi.rotation = Vector3(0, float(hash(cell) % 180) * PI / 180.0, PI / 2)
-		&"weed":
-			mi.position.y = 0.15
-	var node: Node3D = mi
+	var model := (DEBRIS_MODELS[kind] as PackedScene).instantiate() as Node3D
+	var h := hash(cell)
+	model.rotation.y = float(h % 360) * PI / 180.0
+	model.scale = Vector3.ONE * (0.85 + float(h % 30) / 100.0)
+	if kind == &"weed":
+		WindMaterial.apply(model, 0.03, 0.3)
+	var node: Node3D = model
+	model.position = Player.cell_center(cell)
 	# 돌과 나뭇가지는 길을 막는다. 잡초는 밟고 지나갈 수 있다.
 	if kind != &"weed":
 		var body := StaticBody3D.new()
@@ -413,11 +397,26 @@ func _add_debris(cell: Vector2i, kind: StringName) -> void:
 		shape.shape = box
 		shape.position.y = 0.3
 		body.add_child(shape)
-		mi.position -= body.position
-		body.add_child(mi)
+		model.position = Vector3.ZERO
+		body.add_child(model)
 		node = body
 	add_child(node)
 	_debris_nodes[cell] = node
+	_apply_shadow(node)
+
+
+## LOW 품질에서는 작물·잔해가 그림자를 그리지 않게 해서 드로우콜을 아낀다(위에서 보면 거의 티가 나지 않는다).
+func _apply_shadow(node: Node) -> void:
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if Quality.preset == Quality.Preset.LOW else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for gi: GeometryInstance3D in node.find_children("*", "GeometryInstance3D", true, false):
+		gi.cast_shadow = mode
+
+
+func _refresh_shadows() -> void:
+	for n in _crop_nodes.values():
+		_apply_shadow(n)
+	for n in _debris_nodes.values():
+		_apply_shadow(n)
 
 
 func _remove_debris(cell: Vector2i) -> void:

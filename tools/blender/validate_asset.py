@@ -92,12 +92,13 @@ def check(path):
         errors.append(f"텍스처 {tex}px > 예산 {max_tex}px")
     if no_uv:
         errors.append(f"UV 없음: {', '.join(no_uv)}")
-    if abs(mn.z) > ORIGIN_TOL:
+    hand_held = kind == "tool"  # 도구는 원점이 쥐는 곳이라 바닥·중앙 검사를 하지 않는다
+    if not hand_held and abs(mn.z) > ORIGIN_TOL:
         errors.append(f"원점이 바닥에 있지 않음 (Z 최솟값 {mn.z:.3f}m)")
     cx, cy = (mn.x + mx.x) / 2, (mn.y + mx.y) / 2
-    if abs(cx) > CENTER_TOL or abs(cy) > CENTER_TOL:
+    if not hand_held and (abs(cx) > CENTER_TOL or abs(cy) > CENTER_TOL):
         warnings.append(f"원점이 중앙에서 벗어남 ({cx:.3f}, {cy:.3f})m")
-    if not (h_min <= height <= h_max):
+    if not hand_held and not (h_min <= height <= h_max):
         errors.append(f"높이 {height:.2f}m 가 {kind} 권장 범위 {h_min}~{h_max}m 밖 (스케일 확인)")
     if ngons:
         warnings.append(f"엔곤 {ngons}개 (내보낼 때 삼각형으로 나뉨)")

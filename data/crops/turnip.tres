@@ -11,4 +11,5 @@ product_id = &"turnip"
 stage_days = PackedInt32Array(1, 1, 1, 1)
 seasons = PackedInt32Array(0)
 model = ExtResource("2_model")
+mature_offset_y = -0.02
 placeholder_color = Color(0.71, 0.33, 0.6, 1)
