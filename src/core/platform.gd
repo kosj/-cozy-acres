@@ -23,11 +23,6 @@ const KEY_ACTIONS := {
 	&"menu": [KEY_ESCAPE],
 }
 
-const MOUSE_ACTIONS := {
-	&"use_tool": MOUSE_BUTTON_LEFT,
-	&"interact": MOUSE_BUTTON_RIGHT,
-}
-
 const PAD_BUTTONS := {
 	&"use_tool": JOY_BUTTON_X,
 	&"interact": JOY_BUTTON_A,
@@ -71,11 +66,8 @@ func _register_actions() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = keycode
 			InputMap.action_add_event(action, ev)
-	for action: StringName in MOUSE_ACTIONS:
-		_ensure_action(action)
-		var mb := InputEventMouseButton.new()
-		mb.button_index = MOUSE_ACTIONS[action]
-		InputMap.action_add_event(action, mb)
+	# 마우스 클릭은 액션에 넣지 않는다. 터치를 흉내 낸 마우스 클릭이 도구를 쓰지 않도록
+	# Player가 실제 마우스 클릭만 골라 직접 처리한다.
 	for action: StringName in PAD_BUTTONS:
 		_ensure_action(action)
 		var jb := InputEventJoypadButton.new()
@@ -100,6 +92,9 @@ func _add_axis(action: StringName, axis: JoyAxis, value: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# 터치를 흉내 낸 마우스 이벤트로는 입력 방식을 바꾸지 않는다.
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	var touch_now := is_touch
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		touch_now = true

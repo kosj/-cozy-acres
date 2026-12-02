@@ -1,9 +1,12 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://src/world/farm.gd" id="1_farm"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="Script" path="res://src/world/camera_rig.gd" id="3_cam"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="4_hud"]
+[ext_resource type="Script" path="res://src/farming/farm_grid.gd" id="5_grid"]
+[ext_resource type="Script" path="res://src/world/shipping_bin.gd" id="6_bin"]
+[ext_resource type="Script" path="res://src/world/event_interactable.gd" id="7_event"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
 sky_top_color = Color(0.4, 0.62, 0.88, 1)
@@ -21,7 +24,7 @@ sky = SubResource("Sky")
 ambient_light_source = 2
 ambient_light_sky_contribution = 0.2
 ambient_light_color = Color(0.82, 0.8, 0.74, 1)
-ambient_light_energy = 0.6
+ambient_light_energy = 0.1
 glow_enabled = true
 glow_intensity = 0.25
 glow_bloom = 0.02
@@ -32,18 +35,10 @@ roughness = 1.0
 
 [sub_resource type="PlaneMesh" id="Mesh_ground"]
 material = SubResource("Mat_grass")
-size = Vector2(60, 60)
+size = Vector2(80, 80)
 
 [sub_resource type="BoxShape3D" id="Shape_ground"]
-size = Vector3(60, 1, 60)
-
-[sub_resource type="StandardMaterial3D" id="Mat_soil"]
-albedo_color = Color(0.58, 0.4, 0.27, 1)
-roughness = 1.0
-
-[sub_resource type="PlaneMesh" id="Mesh_plot"]
-material = SubResource("Mat_soil")
-size = Vector2(10, 8)
+size = Vector3(80, 1, 80)
 
 [sub_resource type="StandardMaterial3D" id="Mat_wall"]
 albedo_color = Color(0.93, 0.86, 0.72, 1)
@@ -64,16 +59,52 @@ size = Vector3(6.8, 2.2, 5.6)
 [sub_resource type="BoxShape3D" id="Shape_house"]
 size = Vector3(6, 4, 5)
 
-[sub_resource type="StandardMaterial3D" id="Mat_bin"]
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
 albedo_color = Color(0.6, 0.42, 0.26, 1)
 roughness = 0.95
 
+[sub_resource type="BoxMesh" id="Mesh_door"]
+material = SubResource("Mat_wood")
+size = Vector3(1.1, 2.1, 0.12)
+
 [sub_resource type="BoxMesh" id="Mesh_bin"]
-material = SubResource("Mat_bin")
+material = SubResource("Mat_wood")
 size = Vector3(1.4, 0.9, 0.9)
 
 [sub_resource type="BoxShape3D" id="Shape_bin"]
 size = Vector3(1.4, 0.9, 0.9)
+
+[sub_resource type="BoxMesh" id="Mesh_stand"]
+material = SubResource("Mat_wood")
+size = Vector3(1.8, 0.9, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="Mat_awning"]
+albedo_color = Color(0.86, 0.48, 0.36, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="Mesh_awning"]
+material = SubResource("Mat_awning")
+size = Vector3(2.1, 0.08, 1.2)
+
+[sub_resource type="BoxShape3D" id="Shape_stand"]
+size = Vector3(1.8, 0.9, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="Mat_water"]
+albedo_color = Color(0.36, 0.6, 0.82, 1)
+metallic_specular = 0.8
+roughness = 0.15
+
+[sub_resource type="CylinderMesh" id="Mesh_pond"]
+material = SubResource("Mat_water")
+top_radius = 2.4
+bottom_radius = 2.4
+height = 0.04
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="Shape_pond"]
+height = 1.0
+radius = 2.2
 
 [sub_resource type="StandardMaterial3D" id="Mat_cursor"]
 transparency = 1
@@ -108,9 +139,8 @@ mesh = SubResource("Mesh_ground")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("Shape_ground")
 
-[node name="FarmPlot" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.01, 4)
-mesh = SubResource("Mesh_plot")
+[node name="FarmGrid" type="Node3D" parent="."]
+script = ExtResource("5_grid")
 
 [node name="Props" type="Node3D" parent="."]
 
@@ -125,12 +155,25 @@ mesh = SubResource("Mesh_house")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.1, 0)
 mesh = SubResource("Mesh_roof")
 
+[node name="DoorMesh" type="MeshInstance3D" parent="Props/House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 2.52)
+mesh = SubResource("Mesh_door")
+
 [node name="Collision" type="CollisionShape3D" parent="Props/House"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("Shape_house")
 
+[node name="Door" type="Node3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -4.3)
+script = ExtResource("7_event")
+prompt = "잠자기"
+radius = 0.6
+action = 1
+
 [node name="ShippingBin" type="StaticBody3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -3)
+script = ExtResource("6_bin")
+radius = 0.9
 
 [node name="Mesh" type="MeshInstance3D" parent="Props/ShippingBin"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
@@ -140,12 +183,45 @@ mesh = SubResource("Mesh_bin")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("Shape_bin")
 
+[node name="SeedStand" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -2.5)
+script = ExtResource("7_event")
+prompt = "씨앗 상점"
+radius = 1.0
+
+[node name="Mesh" type="MeshInstance3D" parent="Props/SeedStand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("Mesh_stand")
+
+[node name="Awning" type="MeshInstance3D" parent="Props/SeedStand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
+mesh = SubResource("Mesh_awning")
+
+[node name="Collision" type="CollisionShape3D" parent="Props/SeedStand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("Shape_stand")
+
+[node name="Pond" type="StaticBody3D" parent="Props"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 7)
+
+[node name="Water" type="MeshInstance3D" parent="Props/Pond"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_pond")
+
+[node name="Collision" type="CollisionShape3D" parent="Props/Pond"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("Shape_pond")
+
+[node name="WakePoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -3.4)
+
 [node name="TileCursor" type="MeshInstance3D" parent="."]
 cast_shadow = 0
 mesh = SubResource("Mesh_cursor")
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -3.4)
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("3_cam")

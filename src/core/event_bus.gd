@@ -20,6 +20,17 @@ signal item_removed(item_id: StringName, amount: int)
 signal hotbar_selected(index: int)
 signal money_changed(total: int)
 
+# 플레이어 행동과 화면 안내
+## 지금 상호작용하면 무슨 일이 일어나는지 (빈 문자열이면 숨김). 예: "수확", "출하 상자"
+signal prompt_changed(text: String)
+signal toast(text: String)
+signal tool_used(tool: int, cell: Vector2i, success: bool)
+signal open_shop
+signal request_sleep
+## 하루 정산 화면에 보여 줄 내용: {"date": String, "sales": Array[{name, count, price}], "total": int, "passed_out": bool}
+signal show_day_summary(summary: Dictionary)
+signal day_summary_closed
+
 # 저장
 signal game_saved(slot: int)
 signal game_loaded(slot: int)

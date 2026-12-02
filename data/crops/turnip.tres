@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CropData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/crop_data.gd" id="1_crop"]
+[ext_resource type="PackedScene" path="res://assets/models/crops/crop_turnip.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"turnip"
+display_name = "순무"
+product_id = &"turnip"
+stage_days = PackedInt32Array(1, 1, 1, 1)
+seasons = PackedInt32Array(0)
+model = ExtResource("2_model")
+placeholder_color = Color(0.71, 0.33, 0.6, 1)

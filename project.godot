@@ -30,6 +30,9 @@ Quality="*res://src/core/quality.gd"
 GameClock="*res://src/core/game_clock.gd"
 SaveGame="*res://src/core/save_game.gd"
 AudioDirector="*res://src/core/audio_director.gd"
+ItemDB="*res://src/core/item_db.gd"
+PlayerState="*res://src/core/player_state.gd"
+Inventory="*res://src/inventory/inventory.gd"
 
 [display]
 
@@ -45,7 +48,7 @@ theme/custom="res://assets/ui/theme.tres"
 
 [input_devices]
 
-pointing/emulate_mouse_from_touch=false
+pointing/emulate_mouse_from_touch=true
 
 [physics]
 

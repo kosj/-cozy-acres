@@ -21,6 +21,7 @@ var _stick_vec := Vector2.ZERO
 ## 손가락 번호 -> 누르고 있는 액션
 var _button_fingers: Dictionary = {}
 var _buttons: Array[Dictionary] = []
+var _interact_label := "행동"
 
 
 func _ready() -> void:
@@ -28,6 +29,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = Platform.is_touch
 	EventBus.input_mode_changed.connect(_on_input_mode_changed)
+	EventBus.prompt_changed.connect(_on_prompt_changed)
 	resized.connect(_layout)
 	_layout()
 
@@ -38,11 +40,24 @@ func _on_input_mode_changed(is_touch: bool) -> void:
 		_release_all()
 
 
+## 버튼 안에 들어갈 짧은 이름. 없으면 앞 세 글자.
+const SHORT_LABELS := {"출하 상자": "출하", "씨앗 상점": "상점", "잡초 뽑기": "뽑기"}
+
+
+## "행동" 버튼 글자를 지금 할 수 있는 일로 바꾼다(예: 수확, 출하).
+func _on_prompt_changed(text: String) -> void:
+	if text.is_empty():
+		_interact_label = "행동"
+	else:
+		_interact_label = SHORT_LABELS.get(text, text.substr(0, 3))
+	_layout()
+
+
 func _layout() -> void:
 	var corner := size - Vector2(EDGE_MARGIN, EDGE_MARGIN) - Vector2(BUTTON_RADIUS, BUTTON_RADIUS)
 	_buttons = [
 		{"action": &"use_tool", "label": "사용", "center": corner},
-		{"action": &"interact", "label": "행동", "center": corner + Vector2(-BUTTON_RADIUS * 2.5, BUTTON_RADIUS * 0.35)},
+		{"action": &"interact", "label": _interact_label, "center": corner + Vector2(-BUTTON_RADIUS * 2.5, BUTTON_RADIUS * 0.35)},
 		{"action": &"hotbar_next", "label": "도구", "center": corner + Vector2(BUTTON_RADIUS * 0.35, -BUTTON_RADIUS * 2.5)},
 	]
 	queue_redraw()
@@ -122,8 +137,8 @@ func _release_all() -> void:
 
 
 func _notification(what: int) -> void:
-	# 앱이 백그라운드로 가면 손가락을 뗀 이벤트가 오지 않을 수 있다.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+	# 앱이 백그라운드로 가거나 창이 열려 게임이 멈추면 손가락을 뗀 이벤트가 오지 않을 수 있다.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_PAUSED]:
 		_release_all()
 
 

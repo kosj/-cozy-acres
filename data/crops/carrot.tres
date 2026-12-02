@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CropData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/crop_data.gd" id="1_crop"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"carrot"
+display_name = "당근"
+product_id = &"carrot"
+stage_days = PackedInt32Array(1, 1, 1, 2)
+seasons = PackedInt32Array(0)
+placeholder_color = Color(0.95, 0.52, 0.18, 1)

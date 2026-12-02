@@ -1,13 +1,14 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://src/ui/touch_controls.gd" id="2_touch"]
+[ext_resource type="Script" path="res://src/ui/dialogs.gd" id="3_dialogs"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_clock"]
 content_margin_left = 18.0
 content_margin_top = 10.0
 content_margin_right = 18.0
-content_margin_bottom = 10.0
+content_margin_bottom = 12.0
 bg_color = Color(0.98, 0.94, 0.85, 0.9)
 border_width_left = 3
 border_width_top = 3
@@ -18,6 +19,17 @@ corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.2, 0.14, 0.09, 0.72)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
 
 [node name="HUD" type="CanvasLayer"]
 
@@ -36,10 +48,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -260.0
+offset_left = -250.0
 offset_top = 20.0
 offset_right = -20.0
-offset_bottom = 136.0
+offset_bottom = 160.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_clock")
@@ -52,7 +64,6 @@ theme_override_constants/separation = 2
 [node name="Date" type="Label" parent="Root/ClockPanel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.36, 0.25, 0.16, 1)
 theme_override_font_sizes/font_size = 20
 text = "1년차 봄 1일"
 horizontal_alignment = 2
@@ -60,7 +71,6 @@ horizontal_alignment = 2
 [node name="Time" type="Label" parent="Root/ClockPanel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.36, 0.25, 0.16, 1)
 theme_override_font_sizes/font_size = 32
 text = "06:00"
 horizontal_alignment = 2
@@ -73,6 +83,64 @@ theme_override_font_sizes/font_size = 20
 text = "500 G"
 horizontal_alignment = 2
 
+[node name="EnergyRow" type="HBoxContainer" parent="Root/ClockPanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="EnergyLabel" type="Label" parent="Root/ClockPanel/VBox/EnergyRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "기력"
+
+[node name="Energy" type="ProgressBar" parent="Root/ClockPanel/VBox/EnergyRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+max_value = 120.0
+value = 120.0
+show_percentage = false
+
+[node name="Toast" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 24.0
+offset_right = 300.0
+offset_bottom = 64.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_pill")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Prompt" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -152.0
+offset_right = 200.0
+offset_bottom = -108.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_pill")
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Hotbar" type="HBoxContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -81,15 +149,15 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -170.0
-offset_top = -100.0
-offset_right = 170.0
-offset_bottom = -24.0
+offset_left = -300.0
+offset_top = -96.0
+offset_right = 300.0
+offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 alignment = 1
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
 [node name="TouchControls" type="Control" parent="."]
 layout_mode = 3
@@ -100,3 +168,13 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("2_touch")
+
+[node name="Dialogs" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_dialogs")

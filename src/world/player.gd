@@ -1,36 +1,48 @@
 class_name Player
 extends CharacterBody3D
-## 플레이어 이동과 바라보는 타일 계산.
+## 플레이어: 이동, 대상 타일 고르기, 도구 사용, 상호작용.
 ## 입력은 Platform이 등록한 액션만 쓰므로 키보드·게임패드·가상 조이스틱이 똑같이 동작한다.
+## 데스크톱에서는 마우스가 가리키는 칸이 바로 옆이면 그 칸을, 아니면 바라보는 칸을 대상으로 삼는다.
 ## 모델은 glTF 관례대로 +Z를 앞으로 본다고 가정한다.
 
 signal facing_cell_changed(cell: Vector2i)
+signal target_changed(cell: Vector2i)
 
 ## 타일 한 칸 = 1m.
 const TILE_SIZE := 1.0
+## Godot은 glb의 idle_loop, walk_loop 를 반복 동작 idle, walk 로 가져온다.
+const ANIM_IDLE := &"idle"
+const ANIM_WALK := &"walk"
+## 도구를 한 번 쓰고 다음 사용까지 기다리는 시간(초).
+const TOOL_COOLDOWN := 0.32
+## 손이 닿는 거리(m). 상호작용 물체의 radius 에 더해진다.
+const HAND_REACH := 0.9
 
 @export var walk_speed: float = 3.2
 @export var acceleration: float = 32.0
 @export var turn_sharpness: float = 14.0
 ## 앞쪽 타일을 고를 때 몸 중심에서 얼마나 앞을 보는지(m).
 @export var reach: float = 0.85
+## 걷기 동작이 발 미끄러짐 없이 맞는 이동 속도(m/s). 동작 재생 속도를 여기에 맞춘다.
+@export var walk_anim_speed: float = 2.0
 
+## 농장 씬이 채워 준다.
+var grid: FarmGrid
 ## 마지막으로 움직인 방향(월드, 수평 단위 벡터).
 var facing := Vector3.BACK
 ## 지금 바라보는 타일 좌표(x, z).
 var facing_cell := Vector2i(0, 0)
-
-## 걷기 동작이 발 미끄러짐 없이 맞는 이동 속도(m/s). 동작 재생 속도를 여기에 맞춘다.
-@export var walk_anim_speed: float = 2.0
-
-## Godot은 glb의 idle_loop, walk_loop 를 반복 동작 idle, walk 로 가져온다.
-const ANIM_IDLE := &"idle"
-const ANIM_WALK := &"walk"
+## 도구·상호작용 대상 타일.
+var target_cell := Vector2i(0, 0)
 
 @onready var _visual: Node3D = $Visual
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _anim: AnimationPlayer
+var _cooldown := 0.0
+var _prompt := ""
+var _mouse_cell_valid := false
+var _mouse_cell := Vector2i.ZERO
 
 
 func _ready() -> void:
@@ -43,20 +55,33 @@ func _ready() -> void:
 	_update_facing_cell(true)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_cooldown = maxf(_cooldown - delta, 0.0)
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if speed > 0.4:
 		_play(ANIM_WALK, clampf(speed / walk_anim_speed, 0.7, 1.8))
 	else:
 		_play(ANIM_IDLE)
 
+	# 터치 버튼은 입력 이벤트 없이 액션 상태만 바꾸므로 여기서 눌림을 확인한다.
+	if Input.is_action_just_pressed(&"use_tool"):
+		use_tool()
+	if Input.is_action_just_pressed(&"interact"):
+		interact()
+	_update_mouse_cell()
+	_update_target()
+	_update_prompt()
 
-func _play(anim_name: StringName, speed_scale: float = 1.0) -> void:
-	if _anim == null or not _anim.has_animation(anim_name):
-		return
-	if _anim.current_animation != anim_name:
-		_anim.play(anim_name, 0.2)
-	_anim.speed_scale = speed_scale
+
+func _unhandled_input(event: InputEvent) -> void:
+	# 마우스 클릭으로 도구 사용·상호작용. 터치에서 흉내 낸 마우스 이벤트는 무시한다(터치 버튼이 따로 있음).
+	if event is InputEventMouseButton and event.pressed and event.device != InputEvent.DEVICE_ID_EMULATION:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			use_tool()
+			get_viewport().set_input_as_handled()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			interact()
+			get_viewport().set_input_as_handled()
 
 
 func _physics_process(delta: float) -> void:
@@ -79,6 +104,16 @@ func _physics_process(delta: float) -> void:
 	_update_facing_cell()
 
 
+# ---------------------------------------------------------------- 대상 고르기
+
+func current_cell() -> Vector2i:
+	return Vector2i(floori(global_position.x / TILE_SIZE), floori(global_position.z / TILE_SIZE))
+
+
+static func cell_center(cell: Vector2i) -> Vector3:
+	return Vector3((cell.x + 0.5) * TILE_SIZE, 0.0, (cell.y + 0.5) * TILE_SIZE)
+
+
 ## 바라보는 방향을 동서남북 중 하나로 맞춰 앞 칸을 고른다. 농사 조작이 예측 가능해진다.
 func _update_facing_cell(force: bool = false) -> void:
 	var dir := Vector3(signf(facing.x), 0.0, 0.0) if absf(facing.x) > absf(facing.z) else Vector3(0.0, 0.0, signf(facing.z))
@@ -89,5 +124,230 @@ func _update_facing_cell(force: bool = false) -> void:
 		facing_cell_changed.emit(cell)
 
 
-static func cell_center(cell: Vector2i) -> Vector3:
-	return Vector3((cell.x + 0.5) * TILE_SIZE, 0.0, (cell.y + 0.5) * TILE_SIZE)
+func _update_mouse_cell() -> void:
+	_mouse_cell_valid = false
+	if Platform.is_touch:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var mp := get_viewport().get_mouse_position()
+	var origin := cam.project_ray_origin(mp)
+	var dir := cam.project_ray_normal(mp)
+	if absf(dir.y) < 0.0001:
+		return
+	var t := -origin.y / dir.y
+	if t <= 0.0:
+		return
+	var p := origin + dir * t
+	_mouse_cell = Vector2i(floori(p.x / TILE_SIZE), floori(p.z / TILE_SIZE))
+	_mouse_cell_valid = true
+
+
+func _update_target() -> void:
+	var cell := facing_cell
+	if _mouse_cell_valid:
+		var me := current_cell()
+		if maxi(absi(_mouse_cell.x - me.x), absi(_mouse_cell.y - me.y)) <= 1 and _mouse_cell != me:
+			cell = _mouse_cell
+	if cell != target_cell:
+		target_cell = cell
+		target_changed.emit(cell)
+
+
+func _face_cell(cell: Vector2i) -> void:
+	var to := cell_center(cell) - global_position
+	to.y = 0.0
+	if to.length() > 0.05:
+		facing = to.normalized()
+
+
+# ---------------------------------------------------------------- 도구
+
+func use_tool() -> void:
+	if _cooldown > 0.0 or grid == null:
+		return
+	var item := Inventory.selected_item()
+	if item == null:
+		return
+	var cell := target_cell
+	_face_cell(cell)
+	match item.kind:
+		ItemData.Kind.TOOL:
+			_use_tool_item(item, cell)
+		ItemData.Kind.SEED:
+			_plant(item, cell)
+		_:
+			EventBus.toast.emit("%s은(는) 출하 상자에 넣어 팔 수 있습니다" % item.display_name)
+
+
+func _use_tool_item(item: ItemData, cell: Vector2i) -> void:
+	_cooldown = TOOL_COOLDOWN
+	if item.tool == ItemData.Tool.WATERING_CAN:
+		_use_watering_can(cell)
+		return
+	var action := grid.tool_action(item.tool, cell)
+	if action == &"":
+		_swing(false)
+		EventBus.tool_used.emit(item.tool, cell, false)
+		return
+	if not PlayerState.use_energy(grid.energy_cost(action, cell)):
+		EventBus.toast.emit("너무 지쳤습니다. 오늘은 쉬세요")
+		return
+	var drop := grid.do_tool_action(action, cell)
+	if drop != &"":
+		_give(drop, 1)
+	_swing(true)
+	AudioDirector.play_sfx({&"till": "sfx_hoe_till", &"untill": "sfx_pickaxe_hit", &"clear": "sfx_rock_break"}.get(action, "sfx_tool_swing"))
+	EventBus.tool_used.emit(item.tool, cell, true)
+
+
+func _use_watering_can(cell: Vector2i) -> void:
+	if grid.is_water(cell):
+		PlayerState.refill_water()
+		EventBus.toast.emit("물뿌리개를 가득 채웠습니다")
+		AudioDirector.play_sfx("sfx_water_refill")
+		_swing(true)
+		return
+	if not grid.can_water(cell):
+		_swing(false)
+		return
+	if PlayerState.water <= 0:
+		EventBus.toast.emit("물뿌리개가 비었습니다. 연못에서 채우세요")
+		AudioDirector.play_sfx("sfx_water_empty")
+		return
+	if not PlayerState.use_energy(FarmGrid.TOOL_ENERGY):
+		EventBus.toast.emit("너무 지쳤습니다. 오늘은 쉬세요")
+		return
+	PlayerState.use_water()
+	grid.water(cell)
+	_swing(true)
+	AudioDirector.play_sfx("sfx_water_pour")
+	EventBus.tool_used.emit(ItemData.Tool.WATERING_CAN, cell, true)
+
+
+func _plant(item: ItemData, cell: Vector2i) -> void:
+	if grid.can_plant(cell, item.crop_id):
+		grid.plant(cell, item.crop_id)
+		Inventory.remove_at(Inventory.selected, 1)
+		AudioDirector.play_sfx("sfx_seed_plant")
+		_cooldown = TOOL_COOLDOWN * 0.5
+	elif not grid.is_tilled(cell):
+		EventBus.toast.emit("괭이로 간 땅에만 심을 수 있습니다")
+
+
+func _give(id: StringName, count: int) -> bool:
+	var left := Inventory.add_item(id, count)
+	if left > 0:
+		EventBus.toast.emit("가방이 가득 찼습니다")
+		return false
+	AudioDirector.play_sfx("sfx_item_pickup")
+	return true
+
+
+## 도구 동작이 생기기 전까지 쓰는 임시 연출: 몸을 앞으로 살짝 숙였다 편다.
+func _swing(success: bool) -> void:
+	var t := create_tween()
+	var lean := deg_to_rad(14.0 if success else 6.0)
+	t.tween_property(_visual, "rotation:x", lean, 0.08)
+	t.tween_property(_visual, "rotation:x", 0.0, 0.14)
+
+
+# ---------------------------------------------------------------- 상호작용
+
+func interact() -> void:
+	if grid == null:
+		return
+	var crop_cell: Variant = _harvest_candidate()
+	if crop_cell != null:
+		_harvest(crop_cell)
+		return
+	if grid.debris_at(target_cell) == &"weed":
+		var drop := grid.do_tool_action(&"clear", target_cell)
+		_give(drop, 1)
+		_swing(true)
+		return
+	var obj := _interactable_candidate()
+	if obj:
+		_face_cell(Vector2i(floori(obj.global_position.x), floori(obj.global_position.z)))
+		obj.interact(self)
+
+
+## 대상 칸이 다 자란 작물이면 그 칸, 아니면 몸 주변 8칸 중 바라보는 쪽에 가장 가까운 다 자란 작물.
+## 터치에서 정확히 칸을 맞추지 않아도 수확되게 한다.
+func _harvest_candidate() -> Variant:
+	if grid.harvestable(target_cell):
+		return target_cell
+	var me := current_cell()
+	var best: Variant = null
+	var best_dot := -2.0
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var c := me + Vector2i(dx, dz)
+			if grid.harvestable(c):
+				var to := (cell_center(c) - global_position)
+				to.y = 0.0
+				var d := facing.dot(to.normalized()) if to.length() > 0.01 else 1.0
+				if d > best_dot:
+					best_dot = d
+					best = c
+	return best
+
+
+func _harvest(cell: Vector2i) -> void:
+	_face_cell(cell)
+	var crop_id: StringName = grid.state(cell)["crop"]
+	var crop := ItemDB.crop(crop_id)
+	# 가방에 자리가 없으면 수확하지 않는다.
+	if not Inventory.can_add(crop.product_id, crop.harvest_count):
+		EventBus.toast.emit("가방이 가득 찼습니다")
+		return
+	var got := grid.harvest(cell)
+	Inventory.add_item(got["id"], got["count"])
+	_swing(true)
+	AudioDirector.play_sfx("sfx_harvest_pop")
+
+
+func _interactable_candidate() -> Interactable:
+	var best: Interactable = null
+	var best_score := INF
+	for node in get_tree().get_nodes_in_group(Interactable.GROUP):
+		var obj := node as Interactable
+		if obj == null or not obj.is_visible_in_tree():
+			continue
+		var to := obj.global_position - global_position
+		to.y = 0.0
+		var dist := to.length()
+		if dist > obj.radius + HAND_REACH:
+			continue
+		# 앞쪽에 있는 물체를 우선한다.
+		var score := dist - facing.dot(to.normalized()) * 0.5
+		if score < best_score:
+			best_score = score
+			best = obj
+	return best
+
+
+func _update_prompt() -> void:
+	var text := ""
+	if grid:
+		var crop_cell: Variant = _harvest_candidate()
+		if crop_cell != null:
+			text = "수확"
+		elif grid.debris_at(target_cell) == &"weed":
+			text = "잡초 뽑기"
+		else:
+			var obj := _interactable_candidate()
+			if obj:
+				text = obj.prompt
+	if text != _prompt:
+		_prompt = text
+		EventBus.prompt_changed.emit(text)
+
+
+func _play(anim_name: StringName, speed_scale: float = 1.0) -> void:
+	if _anim == null or not _anim.has_animation(anim_name):
+		return
+	if _anim.current_animation != anim_name:
+		_anim.play(anim_name, 0.2)
+	_anim.speed_scale = speed_scale

@@ -1,0 +1,144 @@
+extends Node
+## 가방. 24칸이고 앞의 8칸이 핫바다. 칸마다 {"id": StringName, "count": int} 또는 빈 Dictionary.
+## 저장 대상.
+
+signal changed
+
+const SIZE := 24
+const HOTBAR_SIZE := 8
+const START_ITEMS := [
+	[&"hoe", 1], [&"watering_can", 1], [&"axe", 1], [&"pickaxe", 1], [&"turnip_seeds", 15],
+]
+
+var save_key := "inventory"
+var slots: Array[Dictionary] = []
+var selected: int = 0
+
+
+func _ready() -> void:
+	add_to_group(SaveGame.SAVEABLE_GROUP)
+	reset()
+
+
+func reset() -> void:
+	slots.clear()
+	for i in SIZE:
+		slots.append({})
+	for pair in START_ITEMS:
+		add_item(pair[0], pair[1])
+	selected = 0
+	changed.emit()
+
+
+func selected_item() -> ItemData:
+	return item_at(selected)
+
+
+func item_at(index: int) -> ItemData:
+	if index < 0 or index >= slots.size() or slots[index].is_empty():
+		return null
+	return ItemDB.item(slots[index]["id"])
+
+
+func count_at(index: int) -> int:
+	return 0 if slots[index].is_empty() else int(slots[index]["count"])
+
+
+func select(index: int) -> void:
+	selected = clampi(index, 0, HOTBAR_SIZE - 1)
+	EventBus.hotbar_selected.emit(selected)
+	changed.emit()
+
+
+func select_next() -> void:
+	select((selected + 1) % HOTBAR_SIZE)
+
+
+func count_of(id: StringName) -> int:
+	var n := 0
+	for s in slots:
+		if not s.is_empty() and s["id"] == id:
+			n += int(s["count"])
+	return n
+
+
+## count 개를 모두 넣을 자리가 있는지.
+func can_add(id: StringName, count: int = 1) -> bool:
+	var data := ItemDB.item(id)
+	if data == null:
+		return false
+	var room := 0
+	for s in slots:
+		if s.is_empty():
+			room += data.stack_max if data.is_stackable() else 1
+		elif data.is_stackable() and s["id"] == id:
+			room += data.stack_max - int(s["count"])
+		if room >= count:
+			return true
+	return false
+
+
+## 넣지 못하고 남은 개수를 돌려준다(0이면 전부 들어감).
+func add_item(id: StringName, count: int = 1) -> int:
+	var data := ItemDB.item(id)
+	if data == null:
+		push_warning("모르는 아이템: %s" % id)
+		return count
+	var left := count
+	if data.is_stackable():
+		for s in slots:
+			if left == 0:
+				break
+			if not s.is_empty() and s["id"] == id and s["count"] < data.stack_max:
+				var take := mini(left, data.stack_max - int(s["count"]))
+				s["count"] += take
+				left -= take
+	for i in slots.size():
+		if left == 0:
+			break
+		if slots[i].is_empty():
+			var take := mini(left, data.stack_max if data.is_stackable() else 1)
+			slots[i] = {"id": id, "count": take}
+			left -= take
+	if left < count:
+		EventBus.item_added.emit(id, count - left)
+		changed.emit()
+	return left
+
+
+func remove_at(index: int, count: int = 1) -> void:
+	if slots[index].is_empty():
+		return
+	var id: StringName = slots[index]["id"]
+	slots[index]["count"] -= count
+	if slots[index]["count"] <= 0:
+		slots[index] = {}
+	EventBus.item_removed.emit(id, count)
+	changed.emit()
+
+
+## 한 칸을 통째로 꺼낸다(출하할 때).
+func take_stack(index: int) -> Dictionary:
+	var s := slots[index].duplicate()
+	if not s.is_empty():
+		slots[index] = {}
+		EventBus.item_removed.emit(s["id"], s["count"])
+		changed.emit()
+	return s
+
+
+func to_dict() -> Dictionary:
+	var out := []
+	for s in slots:
+		out.append({} if s.is_empty() else {"id": String(s["id"]), "count": s["count"]})
+	return {"slots": out, "selected": selected}
+
+
+func from_dict(d: Dictionary) -> void:
+	slots.clear()
+	for s: Dictionary in d.get("slots", []):
+		slots.append({} if s.is_empty() else {"id": StringName(s["id"]), "count": int(s["count"])})
+	while slots.size() < SIZE:
+		slots.append({})
+	selected = int(d.get("selected", 0))
+	changed.emit()

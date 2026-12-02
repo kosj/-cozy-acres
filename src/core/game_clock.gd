@@ -21,6 +21,10 @@ var minutes: int = DAY_START_MINUTES
 var running: bool = false
 
 var _accum: float = 0.0
+## 창이 포커스를 잃어서 우리가 멈췄는지. 메뉴가 멈춘 것은 풀지 않기 위해 구분한다.
+var _paused_by_focus := false
+## 마지막 하루가 26:00에 쓰러져서 끝났는지.
+var passed_out := false
 
 
 func _ready() -> void:
@@ -37,18 +41,20 @@ func _process(delta: float) -> void:
 		if minutes % 10 == 0:
 			EventBus.time_changed.emit(minutes)
 		if minutes >= DAY_END_MINUTES:
-			end_day()
+			end_day(true)
 			return
 
 
 func _notification(what: int) -> void:
 	# 브라우저 탭이 가려지거나 창이 포커스를 잃으면 시간을 멈춘다.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
-		if running and is_inside_tree():
+		if running and is_inside_tree() and not get_tree().paused:
 			get_tree().paused = true
+			_paused_by_focus = true
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
-		if is_inside_tree():
+		if is_inside_tree() and _paused_by_focus:
 			get_tree().paused = false
+			_paused_by_focus = false
 
 
 func start_day() -> void:
@@ -61,8 +67,9 @@ func start_day() -> void:
 
 ## 잠자리에 들거나 26:00이 되면 호출된다.
 ## 날짜를 먼저 넘긴 뒤 day_ended(끝난 날)를 보낸다. 그래야 이 시그널에서 저장하면 다음 날 아침으로 저장된다.
-func end_day() -> void:
+func end_day(fainted: bool = false) -> void:
 	running = false
+	passed_out = fainted
 	var finished_day := day
 	var season_changed := false
 	day += 1
