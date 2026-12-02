@@ -648,7 +648,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_advance()
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"menu"):
+	# 메뉴 키(Esc·Start)나 패드 B(ui_cancel)로 창을 닫는다.
+	if event.is_action_pressed(&"menu") or event.is_action_pressed(&"ui_cancel"):
 		_closed.emit(false)
 		_menu_closed.emit(null)
 		get_viewport().set_input_as_handled()
@@ -787,7 +788,17 @@ func open_controls() -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	vbox.add_child(grid)
 	var rows: Array
-	if Platform.is_touch:
+	if Platform.is_pad:
+		rows = [
+			[tr("걷기"), tr("왼쪽 스틱")],
+			[tr("도구 쓰기"), "X"],
+			[tr("말 걸기, 수확, 출하"), "A"],
+			[tr("도구 바꾸기"), "LB / RB, ← →"],
+			[tr("주민 수첩"), "Y, Back"],
+			[tr("메뉴"), "Start"],
+			[tr("창 닫기"), "B"],
+		]
+	elif Platform.is_touch:
 		rows = [
 			[tr("걷기"), tr("화면 왼쪽을 누른 채 끌기")],
 			[tr("도구 쓰기"), tr("사용 버튼")],
@@ -800,7 +811,8 @@ func open_controls() -> void:
 			[tr("걷기"), "W A S D / ↑ ↓ ← →"],
 			[tr("도구 쓰기"), tr("왼쪽 클릭, C")],
 			[tr("말 걸기, 수확, 출하"), tr("오른쪽 클릭, E, Space")],
-			[tr("도구 바꾸기"), tr("숫자 1–8, Tab, 아래 칸 누르기")],
+			[tr("도구 바꾸기"), tr("숫자 1–8, Tab·Q, 아래 칸 누르기")],
+			[tr("주민 수첩"), "N"],
 			[tr("가까이 보기, 멀리 보기"), tr("마우스 휠")],
 			[tr("메뉴"), "Esc"],
 		]

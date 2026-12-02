@@ -67,6 +67,10 @@ jobs:
       - name: Tutorial test
         run: godot --headless --path . res://tests/tutorial_test.tscn
 
+      # 패드만으로 걷기·도구 칸·메뉴·주민 수첩 열고 닫기
+      - name: Gamepad test
+        run: godot --headless --path . res://tests/gamepad_test.tscn
+
       # 꽃·덤불·숲이 길과 밭을 막지 않는지, 그리기 예산을 넘지 않는지
       - name: Decor test
         run: godot --headless --path . res://tests/decor_test.tscn

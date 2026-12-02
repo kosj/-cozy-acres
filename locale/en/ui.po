@@ -270,8 +270,8 @@ msgstr "Left-click, C"
 msgid "오른쪽 클릭, E, Space"
 msgstr "Right-click, E, Space"
 
-msgid "숫자 1–8, Tab, 아래 칸 누르기"
-msgstr "Keys 1–8, Tab, or click a slot"
+msgid "숫자 1–8, Tab·Q, 아래 칸 누르기"
+msgstr "Keys 1–8, Tab/Q, or click a slot"
 
 msgid "가까이 보기, 멀리 보기"
 msgstr "Zoom in and out"
@@ -282,3 +282,15 @@ msgstr "Mouse wheel"
 
 msgid "소리: 대부분 직접 합성했고, 새소리·동전·발소리 일부는 Kenney(kenney.nl)의 CC0 소리를 다듬어 썼습니다."
 msgstr "Sound: mostly synthesized for this game; some birdsong, coin and footstep sounds are edited from Kenney's (kenney.nl) CC0 sounds."
+
+msgid "왼쪽 스틱"
+msgstr "Left stick"
+
+msgid "창 닫기"
+msgstr "Close window"
+
+msgid "X 단추를 눌러요"
+msgstr "press X"
+
+msgid "A 단추를 눌러요"
+msgstr "press A"

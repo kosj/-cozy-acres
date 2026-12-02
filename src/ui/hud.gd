@@ -70,7 +70,10 @@ func _ready() -> void:
 
 	EventBus.prompt_changed.connect(_on_prompt_changed)
 	EventBus.toast.connect(_show_toast)
-	EventBus.input_mode_changed.connect(func(_t: bool) -> void: _layout.call_deferred())
+	EventBus.input_mode_changed.connect(func(_t: bool) -> void:
+		_prompt_key.kind = InkIcon.Kind.TAP if Platform.is_touch else InkIcon.Kind.KEY
+		_prompt_key.text = Platform.button_name(&"interact")
+		_layout.call_deferred())
 	resized.connect(_layout)
 	_on_prompt_changed("")
 	# 처음 며칠 "할 일" 꼬리표(주민 버튼에 매달려 있다)
@@ -80,9 +83,21 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	# 터치 "도구" 버튼은 액션 상태만 바꾸므로 여기서 눌림을 확인한다.
+	if _dialogs_open():
+		return
 	if Input.is_action_just_pressed(&"hotbar_next"):
 		Inventory.select_next()
 		AudioDirector.play_ui("ui_hotbar_select")
+	if Input.is_action_just_pressed(&"hotbar_prev"):
+		Inventory.select_prev()
+		AudioDirector.play_ui("ui_hotbar_select")
+	if Input.is_action_just_pressed(&"notebook") and not World.is_busy():
+		_open_social()
+
+
+func _dialogs_open() -> bool:
+	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+	return dialogs != null and dialogs.call("is_open")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -149,6 +164,7 @@ func _on_prompt_changed(text: String) -> void:
 		return
 	_prompt.visible = true
 	_prompt_key.kind = InkIcon.Kind.TAP if Platform.is_touch else InkIcon.Kind.KEY
+	_prompt_key.text = Platform.button_name(&"interact")
 	_prompt_label.text = text
 	_place_prompt.call_deferred()
 

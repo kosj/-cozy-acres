@@ -25,21 +25,22 @@ shadow_offset = Vector2(0, 0)
 corner = 6.0
 wobble = 0.4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_im0sm"]
-draw_center = false
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.24705882, 0.41568628, 0.6, 1)
-corner_radius_top_left = 9
-corner_radius_top_right = 9
-corner_radius_bottom_right = 9
-corner_radius_bottom_left = 9
-expand_margin_left = 4.0
-expand_margin_top = 4.0
-expand_margin_right = 4.0
-expand_margin_bottom = 4.0
+[sub_resource type="StyleBox" id="StyleBox_im0sm"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("3_im0sm")
+fill = Color(0, 0, 0, 0)
+outline = Color(0.72156864, 0.22745098, 0.16862746, 1)
+outline_width = 3.0
+shadow = Color(0, 0, 0, 0)
+corner = 8.0
+wobble = 1.4
+seed = 2
+grow = 5.0
 
 [sub_resource type="StyleBox" id="StyleBox_7h6bm"]
 resource_local_to_scene = false
@@ -93,7 +94,7 @@ content_margin_bottom = 8.0
 script = ExtResource("3_im0sm")
 fill = Color(0.9529412, 0.9529412, 0.9254902, 1)
 corner = 0.0
-seed = 11
+seed = 13
 binding = Color(0.72156864, 0.22745098, 0.16862746, 1)
 binding_height = 12.0
 
@@ -117,7 +118,7 @@ content_margin_right = 14.0
 content_margin_bottom = 6.0
 script = ExtResource("3_im0sm")
 fill = Color(0.96, 0.85, 0.3, 0.62)
-seed = 3
+seed = 5
 marker = true
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_urds4"]
@@ -143,13 +144,30 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_s0eex"]
+[sub_resource type="StyleBox" id="StyleBox_s0eex"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("3_im0sm")
+fill = Color(0, 0, 0, 0)
+outline = Color(0.72156864, 0.22745098, 0.16862746, 1)
+outline_width = 3.0
+shadow = Color(0, 0, 0, 0)
+corner = 8.0
+wobble = 1.4
+seed = 15
+grow = 3.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_llups"]
 content_margin_left = 6.0
 content_margin_top = 2.0
 content_margin_right = 6.0
 content_margin_bottom = 2.0
 
-[sub_resource type="StyleBox" id="StyleBox_llups"]
+[sub_resource type="StyleBox" id="StyleBox_iy48a"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = -1.0
@@ -158,10 +176,10 @@ content_margin_right = -1.0
 content_margin_bottom = -1.0
 script = ExtResource("3_im0sm")
 fill = Color(0.96, 0.85, 0.3, 0.62)
-seed = 4
+seed = 6
 marker = true
 
-[sub_resource type="StyleBox" id="StyleBox_iy48a"]
+[sub_resource type="StyleBox" id="StyleBox_ix1fq"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 76.0
@@ -171,13 +189,13 @@ content_margin_bottom = 22.0
 script = ExtResource("3_im0sm")
 fill = Color(0.9529412, 0.9529412, 0.9254902, 1)
 corner = 2.0
-seed = 8
+seed = 10
 rule_spacing = 34.0
 rule_color = Color(0.3, 0.5, 0.82, 0.9)
 rule_top = 84.0
 margin_x = 56.0
 
-[sub_resource type="StyleBox" id="StyleBox_ix1fq"]
+[sub_resource type="StyleBox" id="StyleBox_acm8m"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 24.0
@@ -187,9 +205,9 @@ content_margin_bottom = 20.0
 script = ExtResource("3_im0sm")
 fill = Color(0.9529412, 0.9529412, 0.9254902, 1)
 corner = 0.0
-seed = 6
+seed = 8
 
-[sub_resource type="StyleBox" id="StyleBox_acm8m"]
+[sub_resource type="StyleBox" id="StyleBox_knjjy"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 26.0
@@ -199,9 +217,9 @@ content_margin_bottom = 22.0
 script = ExtResource("3_im0sm")
 grain = ExtResource("4_7h6bm")
 grain_color = Color(0.36, 0.22, 0.08, 0.15)
-seed = 5
+seed = 7
 
-[sub_resource type="StyleBox" id="StyleBox_knjjy"]
+[sub_resource type="StyleBox" id="StyleBox_ngpgj"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 18.0
@@ -215,25 +233,26 @@ shadow = Color(0.14901961, 0.20784314, 0.16862746, 1)
 shadow_offset = Vector2(0, 0)
 corner = 6.0
 wobble = 0.4
-seed = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ngpgj"]
-draw_center = false
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.24705882, 0.41568628, 0.6, 1)
-corner_radius_top_left = 9
-corner_radius_top_right = 9
-corner_radius_bottom_right = 9
-corner_radius_bottom_left = 9
-expand_margin_left = 4.0
-expand_margin_top = 4.0
-expand_margin_right = 4.0
-expand_margin_bottom = 4.0
+seed = 3
 
 [sub_resource type="StyleBox" id="StyleBox_yuyab"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = -1.0
+content_margin_top = -1.0
+content_margin_right = -1.0
+content_margin_bottom = -1.0
+script = ExtResource("3_im0sm")
+fill = Color(0, 0, 0, 0)
+outline = Color(0.72156864, 0.22745098, 0.16862746, 1)
+outline_width = 3.0
+shadow = Color(0, 0, 0, 0)
+corner = 8.0
+wobble = 1.4
+seed = 4
+grow = 5.0
+
+[sub_resource type="StyleBox" id="StyleBox_oam8o"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 18.0
@@ -246,9 +265,9 @@ shadow = Color(0.14901961, 0.20784314, 0.16862746, 1)
 shadow_offset = Vector2(0, 3)
 corner = 6.0
 wobble = 0.4
-seed = 2
+seed = 3
 
-[sub_resource type="StyleBox" id="StyleBox_oam8o"]
+[sub_resource type="StyleBox" id="StyleBox_unbus"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 18.0
@@ -261,9 +280,9 @@ shadow = Color(0.14901961, 0.20784314, 0.16862746, 1)
 shadow_offset = Vector2(0, 0)
 corner = 6.0
 wobble = 0.4
-seed = 2
+seed = 3
 
-[sub_resource type="StyleBox" id="StyleBox_unbus"]
+[sub_resource type="StyleBox" id="StyleBox_tb1mf"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 18.0
@@ -276,9 +295,9 @@ shadow = Color(0.14901961, 0.20784314, 0.16862746, 1)
 shadow_offset = Vector2(0, 3)
 corner = 6.0
 wobble = 0.4
-seed = 2
+seed = 3
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tb1mf"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_il2qg"]
 bg_color = Color(0.6117647, 0.48235294, 0.32156864, 0.35)
 border_width_left = 2
 border_width_top = 2
@@ -290,7 +309,7 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_il2qg"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y7wg7"]
 bg_color = Color(0.30980393, 0.49803922, 0.19607843, 1)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
@@ -301,7 +320,7 @@ expand_margin_top = -2.0
 expand_margin_right = -2.0
 expand_margin_bottom = -2.0
 
-[sub_resource type="StyleBox" id="StyleBox_y7wg7"]
+[sub_resource type="StyleBox" id="StyleBox_pk2vs"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 26.0
@@ -311,11 +330,11 @@ content_margin_bottom = 30.0
 script = ExtResource("3_im0sm")
 fill = Color(0.9529412, 0.9529412, 0.9254902, 1)
 corner = 0.0
-seed = 7
+seed = 9
 bottom_edge = 1
 tooth = 14.0
 
-[sub_resource type="StyleBox" id="StyleBox_pk2vs"]
+[sub_resource type="StyleBox" id="StyleBox_mw5fd"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 18.0
@@ -326,9 +345,9 @@ script = ExtResource("3_im0sm")
 fill = Color(0.9529412, 0.9529412, 0.9254902, 1)
 shadow_offset = Vector2(0, 3)
 corner = 1.0
-seed = 10
+seed = 12
 
-[sub_resource type="StyleBox" id="StyleBox_mw5fd"]
+[sub_resource type="StyleBox" id="StyleBox_mkrm2"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 8.0
@@ -339,9 +358,9 @@ script = ExtResource("3_im0sm")
 grain = ExtResource("4_7h6bm")
 grain_color = Color(0.36, 0.22, 0.08, 0.15)
 corner = 4.0
-seed = 12
+seed = 14
 
-[sub_resource type="StyleBox" id="StyleBox_mkrm2"]
+[sub_resource type="StyleBox" id="StyleBox_hvi5t"]
 resource_local_to_scene = false
 resource_name = ""
 content_margin_left = 44.0
@@ -352,7 +371,7 @@ script = ExtResource("3_im0sm")
 grain = ExtResource("4_7h6bm")
 grain_color = Color(0.36, 0.22, 0.08, 0.15)
 corner = 10.0
-seed = 9
+seed = 11
 hole = Vector2(22, 22)
 
 [resource]
@@ -367,7 +386,7 @@ Button/colors/font_pressed_color = Color(0.14901961, 0.20784314, 0.16862746, 1)
 Button/font_sizes/font_size = 26
 Button/fonts/font = SubResource("FontVariation_omlnh")
 Button/styles/disabled = SubResource("StyleBox_lvrds")
-Button/styles/focus = SubResource("StyleBoxFlat_im0sm")
+Button/styles/focus = SubResource("StyleBox_im0sm")
 Button/styles/hover = SubResource("StyleBox_7h6bm")
 Button/styles/hover_pressed = SubResource("StyleBox_86uey")
 Button/styles/normal = SubResource("StyleBox_5jbdf")
@@ -387,45 +406,46 @@ HScrollBar/styles/grabber = SubResource("StyleBoxFlat_urds4")
 HScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_ek3dl")
 HScrollBar/styles/grabber_pressed = SubResource("StyleBoxFlat_ek3dl")
 HScrollBar/styles/scroll = SubResource("StyleBoxFlat_5qnlr")
+HSlider/styles/focus = SubResource("StyleBox_s0eex")
 Label/colors/font_color = Color(0.14901961, 0.20784314, 0.16862746, 1)
 LinkButtonFlat/base_type = &"Button"
 LinkButtonFlat/colors/font_color = Color(0.14901961, 0.20784314, 0.16862746, 0.7)
 LinkButtonFlat/colors/font_hover_color = Color(0.14901961, 0.20784314, 0.16862746, 1)
 LinkButtonFlat/font_sizes/font_size = 15
 LinkButtonFlat/fonts/font = SubResource("FontVariation_66ixa")
-LinkButtonFlat/styles/disabled = SubResource("StyleBoxEmpty_s0eex")
-LinkButtonFlat/styles/focus = SubResource("StyleBox_llups")
-LinkButtonFlat/styles/hover = SubResource("StyleBoxEmpty_s0eex")
-LinkButtonFlat/styles/hover_pressed = SubResource("StyleBoxEmpty_s0eex")
-LinkButtonFlat/styles/normal = SubResource("StyleBoxEmpty_s0eex")
-LinkButtonFlat/styles/pressed = SubResource("StyleBoxEmpty_s0eex")
+LinkButtonFlat/styles/disabled = SubResource("StyleBoxEmpty_llups")
+LinkButtonFlat/styles/focus = SubResource("StyleBox_iy48a")
+LinkButtonFlat/styles/hover = SubResource("StyleBoxEmpty_llups")
+LinkButtonFlat/styles/hover_pressed = SubResource("StyleBoxEmpty_llups")
+LinkButtonFlat/styles/normal = SubResource("StyleBoxEmpty_llups")
+LinkButtonFlat/styles/pressed = SubResource("StyleBoxEmpty_llups")
 NotebookPanel/base_type = &"PanelContainer"
-NotebookPanel/styles/panel = SubResource("StyleBox_iy48a")
+NotebookPanel/styles/panel = SubResource("StyleBox_ix1fq")
 PagePanel/base_type = &"PanelContainer"
-PagePanel/styles/panel = SubResource("StyleBox_ix1fq")
-PanelContainer/styles/panel = SubResource("StyleBox_acm8m")
+PagePanel/styles/panel = SubResource("StyleBox_acm8m")
+PanelContainer/styles/panel = SubResource("StyleBox_knjjy")
 PrimaryButton/base_type = &"Button"
 PrimaryButton/colors/font_color = Color(0.9529412, 0.9529412, 0.9254902, 1)
 PrimaryButton/colors/font_focus_color = Color(0.9529412, 0.9529412, 0.9254902, 1)
 PrimaryButton/colors/font_hover_color = Color(0.9529412, 0.9529412, 0.9254902, 1)
 PrimaryButton/colors/font_hover_pressed_color = Color(0.9529412, 0.9529412, 0.9254902, 1)
 PrimaryButton/colors/font_pressed_color = Color(0.9529412, 0.9529412, 0.9254902, 1)
-PrimaryButton/styles/disabled = SubResource("StyleBox_knjjy")
-PrimaryButton/styles/focus = SubResource("StyleBoxFlat_ngpgj")
-PrimaryButton/styles/hover = SubResource("StyleBox_yuyab")
-PrimaryButton/styles/hover_pressed = SubResource("StyleBox_oam8o")
-PrimaryButton/styles/normal = SubResource("StyleBox_unbus")
-PrimaryButton/styles/pressed = SubResource("StyleBox_oam8o")
-ProgressBar/styles/background = SubResource("StyleBoxFlat_tb1mf")
-ProgressBar/styles/fill = SubResource("StyleBoxFlat_il2qg")
+PrimaryButton/styles/disabled = SubResource("StyleBox_ngpgj")
+PrimaryButton/styles/focus = SubResource("StyleBox_yuyab")
+PrimaryButton/styles/hover = SubResource("StyleBox_oam8o")
+PrimaryButton/styles/hover_pressed = SubResource("StyleBox_unbus")
+PrimaryButton/styles/normal = SubResource("StyleBox_tb1mf")
+PrimaryButton/styles/pressed = SubResource("StyleBox_unbus")
+ProgressBar/styles/background = SubResource("StyleBoxFlat_il2qg")
+ProgressBar/styles/fill = SubResource("StyleBoxFlat_y7wg7")
 ReceiptPanel/base_type = &"PanelContainer"
-ReceiptPanel/styles/panel = SubResource("StyleBox_y7wg7")
+ReceiptPanel/styles/panel = SubResource("StyleBox_pk2vs")
 SlipPanel/base_type = &"PanelContainer"
-SlipPanel/styles/panel = SubResource("StyleBox_pk2vs")
+SlipPanel/styles/panel = SubResource("StyleBox_mw5fd")
 StripPanel/base_type = &"PanelContainer"
-StripPanel/styles/panel = SubResource("StyleBox_mw5fd")
+StripPanel/styles/panel = SubResource("StyleBox_mkrm2")
 TagPanel/base_type = &"PanelContainer"
-TagPanel/styles/panel = SubResource("StyleBox_mkrm2")
+TagPanel/styles/panel = SubResource("StyleBox_hvi5t")
 VScrollBar/styles/grabber = SubResource("StyleBoxFlat_urds4")
 VScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_ek3dl")
 VScrollBar/styles/grabber_pressed = SubResource("StyleBoxFlat_ek3dl")

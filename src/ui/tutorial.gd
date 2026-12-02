@@ -337,9 +337,14 @@ static func _wrap_words(text: String, label: Label, width: float) -> String:
 
 func _fill(text: String) -> String:
 	var touch := Platform.is_touch
+	var use := tr("사용 버튼을 눌러요") if touch else tr("왼쪽 클릭(또는 C)")
+	var act := tr("행동 버튼을 눌러요") if touch else tr("오른쪽 클릭(또는 E)")
+	if Platform.is_pad:
+		use = tr("X 단추를 눌러요")
+		act = tr("A 단추를 눌러요")
 	return text.format({
-		"use": tr("사용 버튼을 눌러요") if touch else tr("왼쪽 클릭(또는 C)"),
-		"act": tr("행동 버튼을 눌러요") if touch else tr("오른쪽 클릭(또는 E)"),
+		"use": use,
+		"act": act,
 		"seeds": Inventory.count_of(START_SEEDS),
 	})
 

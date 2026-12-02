@@ -153,6 +153,10 @@ func _init() -> void:
 	bar_fill.set_expand_margin_all(-2.0)
 	t.set_stylebox("background", "ProgressBar", bar_bg)
 	t.set_stylebox("fill", "ProgressBar", bar_fill)
+	# 음량 막대도 키보드·패드로 고르면 빨간 연필 테두리
+	var slider_focus := _focus_ring()
+	slider_focus.grow = 3.0
+	t.set_stylebox("focus", "HSlider", slider_focus)
 
 	# ---------------------------------------------------------- 스크롤 막대: 가는 먹 막대
 	var track := StyleBoxFlat.new()
@@ -211,18 +215,25 @@ func _button_styles(t: Theme, type: String, fill: Color, hover: Color, _text: Co
 	disabled.fill = Color(fill, 0.55)
 	disabled.outline = Color(INK, 0.4)
 	disabled.shadow_offset = Vector2.ZERO
-	var focus := StyleBoxFlat.new()
-	focus.draw_center = false
-	focus.set_border_width_all(2)
-	focus.border_color = RAIN
-	focus.set_corner_radius_all(9)
-	focus.set_expand_margin_all(4.0)
+	# 키보드·패드로 고른 단추: 빨간 연필로 둘러 그린 테두리(도구 칸의 빨간 동그라미와 같은 표시)
+	var focus := _focus_ring()
 	t.set_stylebox("normal", type, normal)
 	t.set_stylebox("hover", type, hov)
 	t.set_stylebox("pressed", type, pressed)
 	t.set_stylebox("hover_pressed", type, pressed)
 	t.set_stylebox("disabled", type, disabled)
 	t.set_stylebox("focus", type, focus)
+
+
+func _focus_ring() -> PaperStyle:
+	var f := _paper(Color(0, 0, 0, 0))
+	f.outline = SEAL
+	f.outline_width = 3.0
+	f.shadow = Color(0, 0, 0, 0)
+	f.wobble = 1.4
+	f.corner = 8.0
+	f.grow = 5.0
+	return f
 
 
 func _margins(s: StyleBox, l: float, top: float, r: float, b: float) -> void:

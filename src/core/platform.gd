@@ -5,6 +5,8 @@ extends Node
 
 ## 현재 터치 입력을 쓰고 있는지. 마지막으로 들어온 입력 종류로 바뀐다.
 var is_touch: bool = false
+## 마지막 입력이 게임패드였는지(안내 글·버튼 그림을 패드 단추로 보여 준다).
+var is_pad: bool = false
 ## 웹 빌드가 휴대폰·태블릿 브라우저에서 돌고 있는지.
 var is_mobile_web: bool = false
 
@@ -20,14 +22,19 @@ const KEY_ACTIONS := {
 	&"hotbar_3": [KEY_3],
 	&"hotbar_4": [KEY_4],
 	&"hotbar_next": [KEY_TAB],
+	&"hotbar_prev": [KEY_Q],
+	&"notebook": [KEY_N],
 	&"menu": [KEY_ESCAPE],
 }
 
+## 게임패드(엑스박스 배치 기준: A 아래, B 오른쪽, X 왼쪽, Y 위). 창을 닫는 B 는 Godot 기본 ui_cancel 에 들어 있다.
 const PAD_BUTTONS := {
-	&"use_tool": JOY_BUTTON_X,
-	&"interact": JOY_BUTTON_A,
-	&"hotbar_next": JOY_BUTTON_RIGHT_SHOULDER,
-	&"menu": JOY_BUTTON_START,
+	&"use_tool": [JOY_BUTTON_X],
+	&"interact": [JOY_BUTTON_A],
+	&"hotbar_next": [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT],
+	&"hotbar_prev": [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_DPAD_LEFT],
+	&"notebook": [JOY_BUTTON_BACK, JOY_BUTTON_Y],
+	&"menu": [JOY_BUTTON_START],
 }
 
 
@@ -70,9 +77,20 @@ func _register_actions() -> void:
 	# Player가 실제 마우스 클릭만 골라 직접 처리한다.
 	for action: StringName in PAD_BUTTONS:
 		_ensure_action(action)
-		var jb := InputEventJoypadButton.new()
-		jb.button_index = PAD_BUTTONS[action]
-		InputMap.action_add_event(action, jb)
+		for button: JoyButton in PAD_BUTTONS[action]:
+			var jb := InputEventJoypadButton.new()
+			jb.button_index = button
+			InputMap.action_add_event(action, jb)
+	# 창 닫기(B)·고르기(A). Godot 4.7 기본 ui_cancel 에는 Esc 만 있다.
+	for pair in [[&"ui_cancel", JOY_BUTTON_B], [&"ui_accept", JOY_BUTTON_A]]:
+		var has := false
+		for ev in InputMap.action_get_events(pair[0]):
+			if ev is InputEventJoypadButton and ev.button_index == pair[1]:
+				has = true
+		if not has:
+			var jb := InputEventJoypadButton.new()
+			jb.button_index = pair[1]
+			InputMap.action_add_event(pair[0], jb)
 	_add_axis(&"move_left", JOY_AXIS_LEFT_X, -1.0)
 	_add_axis(&"move_right", JOY_AXIS_LEFT_X, 1.0)
 	_add_axis(&"move_up", JOY_AXIS_LEFT_Y, -1.0)
@@ -96,12 +114,27 @@ func _input(event: InputEvent) -> void:
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	var touch_now := is_touch
+	var pad_now := is_pad
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		touch_now = true
-	elif event is InputEventKey or event is InputEventJoypadButton:
+		pad_now = false
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
 		touch_now = false
-	elif event is InputEventMouseMotion and not is_mobile_web:
+		pad_now = true
+	elif event is InputEventKey or event is InputEventMouseButton:
 		touch_now = false
-	if touch_now != is_touch:
+		pad_now = false
+	elif event is InputEventMouseMotion and not is_mobile_web and event.relative.length() > 2.0:
+		touch_now = false
+		pad_now = false
+	if touch_now != is_touch or pad_now != is_pad:
 		is_touch = touch_now
+		is_pad = pad_now
 		EventBus.input_mode_changed.emit(is_touch)
+
+
+## 행동 단추 이름(안내 글에 쓴다): 패드면 패드 단추, 아니면 키보드 키.
+func button_name(action: StringName) -> String:
+	if is_pad:
+		return {&"use_tool": "X", &"interact": "A", &"hotbar_next": "RB", &"hotbar_prev": "LB", &"menu": "Start", &"notebook": "Y"}.get(action, "")
+	return {&"use_tool": "C", &"interact": "E", &"hotbar_next": "Tab", &"hotbar_prev": "Q", &"menu": "Esc", &"notebook": "N"}.get(action, "")

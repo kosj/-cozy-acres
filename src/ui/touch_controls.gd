@@ -37,9 +37,10 @@ func _ready() -> void:
 
 
 func _on_input_mode_changed(is_touch: bool) -> void:
-	visible = is_touch
-	if not is_touch:
+	# 터치에서 다른 입력으로 넘어갈 때만 누르고 있던 것을 뗀다(패드↔키보드 전환 때 떼면 패드 스틱 입력이 지워진다).
+	if visible and not is_touch:
 		_release_all()
+	visible = is_touch
 
 
 ## 버튼 안에 들어갈 짧은 이름(한국어 원문 → 짧은 원문). 안내 글은 번역되어 오므로 번역끼리 맞춰 본다.

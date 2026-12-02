@@ -36,10 +36,14 @@ enum Edge { STRAIGHT, ZIGZAG }
 @export var hole := Vector2(-1, -1)
 ## 형광펜 띠로 그린다(테두리·그림자 없음).
 @export var marker := false
+## 그리는 상자를 이만큼(px) 밖으로 키운다(초점 테두리처럼 단추 바깥에 둘러 그릴 때)
+@export var grow := 0.0
 
 
 func _draw(ci: RID, rect: Rect2) -> void:
 	var rs := RenderingServer
+	if grow != 0.0:
+		rect = rect.grow(grow)
 	if marker:
 		_draw_marker(ci, rect)
 		return

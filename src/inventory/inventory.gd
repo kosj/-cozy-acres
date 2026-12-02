@@ -56,6 +56,10 @@ func select_next() -> void:
 	select((selected + 1) % HOTBAR_SIZE)
 
 
+func select_prev() -> void:
+	select((selected + HOTBAR_SIZE - 1) % HOTBAR_SIZE)
+
+
 func count_of(id: StringName) -> int:
 	var n := 0
 	for s in slots:

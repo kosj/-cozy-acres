@@ -107,7 +107,7 @@ msgstr ""
 msgid "어서 와요! 뭐가 필요해요?"
 msgstr ""
 
-#: src/ui/boot.gd:119 src/ui/credits.gd:37 src/ui/dialogs.gd:712
+#: src/ui/boot.gd:119 src/ui/credits.gd:37 src/ui/dialogs.gd:713
 msgid "만든 것과 라이선스"
 msgstr ""
 
@@ -143,7 +143,7 @@ msgstr ""
 msgid "기력"
 msgstr ""
 
-#: src/ui/credits.gd:57 src/ui/dialogs.gd:160 src/ui/dialogs.gd:416 src/ui/dialogs.gd:810
+#: src/ui/credits.gd:57 src/ui/dialogs.gd:160 src/ui/dialogs.gd:416 src/ui/dialogs.gd:822
 msgid "닫기"
 msgstr ""
 
@@ -303,7 +303,7 @@ msgstr ""
 msgid "출하"
 msgstr ""
 
-#: src/ui/dialogs.gd:404 src/ui/dialogs.gd:705
+#: src/ui/dialogs.gd:404 src/ui/dialogs.gd:706 src/ui/dialogs.gd:797 src/ui/dialogs.gd:815
 msgid "주민 수첩"
 msgstr ""
 
@@ -323,123 +323,131 @@ msgstr ""
 msgid "이번 주에 준 선물"
 msgstr ""
 
-#: src/ui/dialogs.gd:665 src/ui/dialogs.gd:796 src/ui/dialogs.gd:805 src/ui/hud.gd:34
+#: src/ui/dialogs.gd:666 src/ui/dialogs.gd:798 src/ui/dialogs.gd:807 src/ui/dialogs.gd:817
 msgid "메뉴"
 msgstr ""
 
-#: src/ui/dialogs.gd:666 src/ui/dialogs.gd:735
+#: src/ui/dialogs.gd:667 src/ui/dialogs.gd:736
 msgid "계속하기"
 msgstr ""
 
-#: src/ui/dialogs.gd:670
+#: src/ui/dialogs.gd:671
 msgid "화질"
 msgstr ""
 
-#: src/ui/dialogs.gd:672
+#: src/ui/dialogs.gd:673
 msgid "자동"
 msgstr ""
 
-#: src/ui/dialogs.gd:672
+#: src/ui/dialogs.gd:673
 msgid "낮음"
 msgstr ""
 
-#: src/ui/dialogs.gd:672
+#: src/ui/dialogs.gd:673
 msgid "보통"
 msgstr ""
 
-#: src/ui/dialogs.gd:672
+#: src/ui/dialogs.gd:673
 msgid "높음"
 msgstr ""
 
-#: src/ui/dialogs.gd:676
+#: src/ui/dialogs.gd:677
 msgid "언어"
 msgstr ""
 
-#: src/ui/dialogs.gd:685
+#: src/ui/dialogs.gd:686
 msgid "효과음"
 msgstr ""
 
-#: src/ui/dialogs.gd:685
+#: src/ui/dialogs.gd:686
 msgid "배경음"
 msgstr ""
 
-#: src/ui/dialogs.gd:705 src/ui/dialogs.gd:783
+#: src/ui/dialogs.gd:706 src/ui/dialogs.gd:784
 msgid "조작 안내"
 msgstr ""
 
-#: src/ui/dialogs.gd:712
+#: src/ui/dialogs.gd:713
 msgid "저장 파일 백업"
 msgstr ""
 
-#: src/ui/dialogs.gd:716 src/ui/dialogs.gd:735
+#: src/ui/dialogs.gd:717 src/ui/dialogs.gd:736
 msgid "처음 화면으로"
 msgstr ""
 
-#: src/ui/dialogs.gd:731
+#: src/ui/dialogs.gd:732
 msgid "저장 파일을 내려받았습니다"
 msgstr ""
 
-#: src/ui/dialogs.gd:731
+#: src/ui/dialogs.gd:732
 msgid "아직 저장한 적이 없어요. 잠자리에 들면 저장돼요"
 msgstr ""
 
-#: src/ui/dialogs.gd:735
+#: src/ui/dialogs.gd:736
 msgid "처음 화면으로 갈까요?\n오늘 한 일은 저장되지 않아요(잠자리에 들면 저장돼요)."
 msgstr ""
 
-#: src/ui/dialogs.gd:792 src/ui/dialogs.gd:800
+#: src/ui/dialogs.gd:793 src/ui/dialogs.gd:803 src/ui/dialogs.gd:811
 msgid "걷기"
 msgstr ""
 
-#: src/ui/dialogs.gd:792
-msgid "화면 왼쪽을 누른 채 끌기"
+#: src/ui/dialogs.gd:793
+msgid "왼쪽 스틱"
 msgstr ""
 
-#: src/ui/dialogs.gd:793 src/ui/dialogs.gd:801
+#: src/ui/dialogs.gd:794 src/ui/dialogs.gd:804 src/ui/dialogs.gd:812
 msgid "도구 쓰기"
 msgstr ""
 
-#: src/ui/dialogs.gd:793
-msgid "사용 버튼"
-msgstr ""
-
-#: src/ui/dialogs.gd:794 src/ui/dialogs.gd:802
+#: src/ui/dialogs.gd:795 src/ui/dialogs.gd:805 src/ui/dialogs.gd:813
 msgid "말 걸기, 수확, 출하"
 msgstr ""
 
-#: src/ui/dialogs.gd:794
-msgid "행동 버튼(지금 할 수 있는 일이 적혀 있어요)"
-msgstr ""
-
-#: src/ui/dialogs.gd:795 src/ui/dialogs.gd:803
+#: src/ui/dialogs.gd:796 src/ui/dialogs.gd:806 src/ui/dialogs.gd:814
 msgid "도구 바꾸기"
 msgstr ""
 
-#: src/ui/dialogs.gd:795
-msgid "도구 버튼, 또는 아래 칸 누르기"
-msgstr ""
-
-#: src/ui/dialogs.gd:796
-msgid "왼쪽 위 메뉴 버튼"
-msgstr ""
-
-#: src/ui/dialogs.gd:801
-msgid "왼쪽 클릭, C"
-msgstr ""
-
-#: src/ui/dialogs.gd:802
-msgid "오른쪽 클릭, E, Space"
+#: src/ui/dialogs.gd:799
+msgid "창 닫기"
 msgstr ""
 
 #: src/ui/dialogs.gd:803
-msgid "숫자 1–8, Tab, 아래 칸 누르기"
+msgid "화면 왼쪽을 누른 채 끌기"
 msgstr ""
 
 #: src/ui/dialogs.gd:804
+msgid "사용 버튼"
+msgstr ""
+
+#: src/ui/dialogs.gd:805
+msgid "행동 버튼(지금 할 수 있는 일이 적혀 있어요)"
+msgstr ""
+
+#: src/ui/dialogs.gd:806
+msgid "도구 버튼, 또는 아래 칸 누르기"
+msgstr ""
+
+#: src/ui/dialogs.gd:807
+msgid "왼쪽 위 메뉴 버튼"
+msgstr ""
+
+#: src/ui/dialogs.gd:812
+msgid "왼쪽 클릭, C"
+msgstr ""
+
+#: src/ui/dialogs.gd:813
+msgid "오른쪽 클릭, E, Space"
+msgstr ""
+
+#: src/ui/dialogs.gd:814
+msgid "숫자 1–8, Tab·Q, 아래 칸 누르기"
+msgstr ""
+
+#: src/ui/dialogs.gd:816
 msgid "가까이 보기, 멀리 보기"
 msgstr ""
 
-#: src/ui/dialogs.gd:804
+#: src/ui/dialogs.gd:816
 msgid "마우스 휠"
 msgstr ""
 
@@ -615,20 +623,28 @@ msgstr ""
 msgid "다 했어요"
 msgstr ""
 
-#: src/ui/tutorial.gd:341
+#: src/ui/tutorial.gd:340
 msgid "사용 버튼을 눌러요"
 msgstr ""
 
-#: src/ui/tutorial.gd:341
+#: src/ui/tutorial.gd:340
 msgid "왼쪽 클릭(또는 C)"
 msgstr ""
 
-#: src/ui/tutorial.gd:342
+#: src/ui/tutorial.gd:341
 msgid "행동 버튼을 눌러요"
 msgstr ""
 
-#: src/ui/tutorial.gd:342
+#: src/ui/tutorial.gd:341
 msgid "오른쪽 클릭(또는 E)"
+msgstr ""
+
+#: src/ui/tutorial.gd:343
+msgid "X 단추를 눌러요"
+msgstr ""
+
+#: src/ui/tutorial.gd:344
+msgid "A 단추를 눌러요"
 msgstr ""
 
 #: src/world/farm.gd:52
@@ -643,7 +659,7 @@ msgstr ""
 msgid "더 있기"
 msgstr ""
 
-#: src/world/farm.gd:104
+#: src/world/farm.gd:105
 msgid "마을 가는 길"
 msgstr ""
 
