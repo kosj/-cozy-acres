@@ -120,6 +120,21 @@ jobs:
           path: build/web
           if-no-files-found: error
 
+      # 윈도우판: exe 하나(데이터 포함) + 라이선스 표시. itch.io 윈도우 다운로드용.
+      - name: Export Windows
+        run: |
+          mkdir -p build/windows
+          godot --headless --path . --export-release "Windows" build/windows/CozyAcres.exe
+          cp build/web/THIRD-PARTY-NOTICES.txt build/windows/
+          ls -la build/windows
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: cozy-acres-windows
+          path: build/windows
+          if-no-files-found: error
+
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

@@ -47,6 +47,13 @@ func _ready() -> void:
 	var farm: Node = load("res://scenes/%s.tscn" % location).instantiate()
 	add_child(farm)
 	await get_tree().process_frame
+	if args.has("demo"):
+		_build_demo(farm)
+	# --clean: 할 일 꼬리표를 숨긴다(홍보용 화면)
+	if args.has("clean"):
+		for t in get_tree().get_nodes_in_group(&"tutorial"):
+			t.set("finished", true)
+			t.call("_refresh")
 	if args.has("at"):
 		var xz: PackedStringArray = args["at"].split(",")
 		var p: Player = farm.get_node("Player")
@@ -56,8 +63,6 @@ func _ready() -> void:
 		var rig: Node = farm.get_node("CameraRig")
 		rig.distance = float(args["zoom"])
 		rig.call("_apply_offset")
-	if args.has("demo"):
-		_build_demo(farm)
 	if args.has("touch"):
 		EventBus.input_mode_changed.emit(true)
 	if args.has("time"):
