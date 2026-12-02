@@ -10,7 +10,7 @@ var _zoom := 1.0
 const CASES := [
 	["idle", -1], ["walk", -1], ["run", -1],
 	["swing", ItemData.Tool.HOE], ["swing", ItemData.Tool.AXE], ["swing", ItemData.Tool.PICKAXE],
-	["water", ItemData.Tool.WATERING_CAN], ["pickup", -1],
+	["water", ItemData.Tool.WATERING_CAN], ["pull", -1], ["sow", -1],
 ]
 
 var _player: Player

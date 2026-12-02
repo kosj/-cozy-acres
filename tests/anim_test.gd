@@ -11,6 +11,7 @@ extends Node3D
 const CASES := [
 	[&"swing", ItemData.Tool.HOE], [&"swing", ItemData.Tool.AXE], [&"swing", ItemData.Tool.PICKAXE],
 	[&"water", ItemData.Tool.WATERING_CAN],
+	[&"pull", -1], [&"sow", -1],
 ]
 const STEPS := 24
 
@@ -40,7 +41,7 @@ func _ready() -> void:
 	for c in CASES:
 		var anim_name: StringName = c[0]
 		var tool: int = c[1]
-		var label := "%s/%s" % [anim_name, ItemData.Tool.keys()[tool].to_lower()]
+		var label := "%s/%s" % [anim_name, ItemData.Tool.keys()[tool].to_lower() if tool >= 0 else "hand"]
 		var timing := rig.timing(anim_name)
 		var worst_right := 0.0
 		var worst_left := 0.0
@@ -58,7 +59,7 @@ func _ready() -> void:
 				worst_left = maxf(worst_left, _bone(sk, vis, "LeftHand").distance_to(vis.to_local(targets[1].global_position)))
 			for f: String in feet:
 				worst_foot = maxf(worst_foot, _bone(sk, vis, f).distance_to(feet[f]))
-			if tool != ItemData.Tool.WATERING_CAN:
+			if tool >= 0 and tool != ItemData.Tool.WATERING_CAN:
 				closest_head = minf(closest_head, rig.contact_point().distance_to(_bone(sk, vis, "Head") + Vector3(0, 0.08, 0)))
 		_expect(worst_right <= 0.07, "%s 오른손이 자루에 붙어 있다 (가장 멀 때 %.3fm)" % [label, worst_right])
 		if anim_name == &"swing":

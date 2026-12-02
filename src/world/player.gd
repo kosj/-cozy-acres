@@ -336,7 +336,7 @@ func _plant(item: ItemData, cell: Vector2i) -> void:
 		grid.plant(cell, item.crop_id)
 		Inventory.remove_at(Inventory.selected, 1)
 		EventBus.crop_planted.emit(item.crop_id, cell)
-		_act(&"pickup", -1, func() -> void:
+		_act(&"sow", -1, func() -> void:
 			EventBus.fx_requested.emit(&"dirt", cell)
 			AudioDirector.play_sfx("sfx_seed_plant"))
 	elif not grid.is_tilled(cell):
@@ -365,11 +365,11 @@ func interact() -> void:
 		var cell := target_cell
 		if grid.debris_at(cell) == &"weed":
 			_face_cell(cell)
-			_act(&"pickup", -1, _apply_tool_action.bind(-1, &"clear", cell, &"weed"))
+			_act(&"pull", -1, _apply_tool_action.bind(-1, &"clear", cell, &"weed"))
 			return
 		if grid.is_dead(cell):
 			_face_cell(cell)
-			_act(&"pickup", -1, _apply_tool_action.bind(-1, &"clear_dead", cell, &""))
+			_act(&"pull", -1, _apply_tool_action.bind(-1, &"clear_dead", cell, &""))
 			return
 	var obj := _interactable_candidate()
 	if obj:
@@ -406,7 +406,7 @@ func _harvest(cell: Vector2i) -> void:
 	if not Inventory.can_add(crop.product_id, crop.harvest_count + (1 if crop.extra_chance > 0.0 else 0)):
 		EventBus.toast.emit(tr("가방이 가득 찼습니다"))
 		return
-	_act(&"pickup", -1, _apply_harvest.bind(cell, crop_id))
+	_act(&"pull", -1, _apply_harvest.bind(cell, crop_id))
 
 
 func _apply_harvest(cell: Vector2i, crop_id: StringName) -> void:
@@ -414,6 +414,9 @@ func _apply_harvest(cell: Vector2i, crop_id: StringName) -> void:
 	if got.is_empty():
 		return
 	Inventory.add_item(got["id"], got["count"])
+	if _rig:
+		var item := ItemDB.item(got["id"])
+		_rig.pop_item(item.icon if item else null)
 	EventBus.crop_harvested.emit(crop_id, cell)
 	EventBus.fx_requested.emit(&"leaf", cell)
 	AudioDirector.play_sfx("sfx_harvest_pop")

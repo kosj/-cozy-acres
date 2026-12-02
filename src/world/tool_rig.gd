@@ -64,8 +64,25 @@ const WATER := [
 	{"t": 0.92, "p": Vector3(-0.16, 0.98, 0.4), "pitch": -4.0, "crouch": 0.02, "lean": 7.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 	{"t": 1.1, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 ]
+## 손으로 뽑기(수확·잡초): 쪼그려 앉아 손을 뻗어 쥐고, 홱 뽑아 올린다. 짧은 팔이라 손은 작물 잎 높이까지 내려간다.
+const PULL := [
+	{"t": 0.0, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
+	{"t": 0.16, "p": Vector3(-0.07, 0.5, 0.41), "pitch": 0.0, "crouch": 0.3, "lean": 44.0, "twist": -6.0, "left": 0.0, "ease": "out"},
+	{"t": 0.25, "p": Vector3(-0.07, 0.49, 0.42), "pitch": 0.0, "crouch": 0.31, "lean": 45.0, "twist": -6.0, "left": 0.0, "ease": "inout"},
+	{"t": 0.37, "p": Vector3(-0.14, 0.98, 0.24), "pitch": 0.0, "crouch": 0.05, "lean": 4.0, "twist": 0.0, "left": 0.0, "ease": "out"},
+	{"t": 0.6, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
+]
+## 씨 뿌리기: 손을 가슴께로 올렸다가 앞 땅으로 던지듯 내린다.
+const SOW := [
+	{"t": 0.0, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
+	{"t": 0.12, "p": Vector3(-0.13, 1.0, 0.22), "pitch": 0.0, "crouch": 0.03, "lean": 5.0, "twist": 6.0, "left": 0.0, "ease": "out"},
+	{"t": 0.26, "p": Vector3(-0.07, 0.72, 0.38), "pitch": 0.0, "crouch": 0.12, "lean": 20.0, "twist": -4.0, "left": 0.0, "ease": "in"},
+	{"t": 0.46, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
+]
 ## 동작 이름 → [키, 효과가 일어나는 순간(초)]
-const ACTIONS := {&"swing": [SWING, 0.4], &"water": [WATER, 0.38]}
+const ACTIONS := {&"swing": [SWING, 0.4], &"water": [WATER, 0.38], &"pull": [PULL, 0.26], &"sow": [SOW, 0.26]}
+## 도구 없이 손으로 하는 동작
+const HAND_ACTIONS := [&"pull", &"sow"]
 
 var _skeleton: Skeleton3D
 var _pivot: Node3D
@@ -141,6 +158,8 @@ func setup(skeleton: Skeleton3D) -> void:
 
 
 func has_action(anim: StringName, tool: int) -> bool:
+	if anim in HAND_ACTIONS:
+		return true
 	if not ACTIONS.has(anim) or not TOOLS.has(tool):
 		return false
 	# 물뿌리개만 물 주기, 나머지만 휘두르기
@@ -163,7 +182,8 @@ func play(anim: StringName, tool: int, reach: float = 0.9) -> void:
 	_playing = true
 	for t: int in _models:
 		_models[t].visible = t == tool
-	_left_target.position = Vector3(0, TOOLS[tool]["left"] * TOOLS[tool]["scale"], 0)
+	if TOOLS.has(tool):
+		_left_target.position = Vector3(0, TOOLS[tool]["left"] * TOOLS[tool]["scale"], 0)
 	_sample(0.0)
 
 
@@ -174,10 +194,32 @@ func held_model() -> Node3D:
 
 ## 날이 땅에 닿는 점의 지금 위치(캐릭터 공간, 검사용).
 func contact_point() -> Vector3:
-	if _tool < 0:
+	if not TOOLS.has(_tool):
 		return Vector3.ZERO
 	var spec: Dictionary = TOOLS[_tool]
 	return _pivot.transform * (spec["contact"] * float(spec["scale"]))
+
+
+## 얻은 물건 그림을 손에서 튀어 오르게 한다(수확).
+func pop_item(texture: Texture2D) -> void:
+	if texture == null or not is_inside_tree():
+		return
+	var sprite := Sprite3D.new()
+	sprite.texture = texture
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.pixel_size = 0.4 / maxf(texture.get_width(), 1.0)
+	sprite.no_depth_test = true
+	sprite.render_priority = 10
+	sprite.top_level = true
+	add_child(sprite)
+	sprite.global_position = _right_target.global_position + Vector3(0, 0.2, 0)
+	sprite.scale = Vector3.ONE * 0.4
+	var tw := sprite.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(sprite, "global_position:y", sprite.global_position.y + 0.7, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "modulate:a", 0.0, 0.2).set_delay(0.45)
+	tw.chain().tween_callback(sprite.queue_free)
 
 
 func grip_targets() -> Array[Node3D]:
@@ -228,7 +270,7 @@ func _process(delta: float) -> void:
 ## 키를 만든다: impact 키는 날이 reach 거리 땅에 닿도록, recoil 키는 그보다 살짝 튀어 오르게 채운다.
 func build_keys(anim: StringName, tool: int, reach: float) -> Array:
 	var keys: Array = []
-	var spec: Dictionary = TOOLS[tool]
+	var spec: Dictionary = TOOLS.get(tool, {})
 	var impact := {}
 	for k: Dictionary in ACTIONS[anim][0]:
 		var key := k.duplicate()
