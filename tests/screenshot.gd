@@ -67,18 +67,13 @@ func _ready() -> void:
 	if args.has("pose"):
 		var parts: PackedStringArray = args["pose"].split(":")
 		var player: Player = farm.get_node("Player")
-		var ap := player.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		var tool := {"swing": ItemData.Tool.HOE, "water": ItemData.Tool.WATERING_CAN}.get(parts[0], -1) as int
-		if player._tools_in_hand.has(tool):
-			player._tools_in_hand[tool].visible = true
 		player.set_process(false)
 		player.set_physics_process(false)
 		# 앞모습을 보려면 카메라 쪽(남쪽, +Z)을 보게 한다.
 		player.facing = Vector3.BACK
 		player.get_node("Visual").rotation.y = 0.0
-		ap.play(StringName(parts[0]))
-		ap.seek(float(parts[1]), true)
-		ap.pause()
+		player.debug_action(StringName(parts[0]), tool, float(parts[1]))
 	if args.has("shop"):
 		EventBus.open_shop.emit()
 	if args.has("talk"):

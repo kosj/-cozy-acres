@@ -13,6 +13,7 @@ const TILE_SIZE := 1.0
 ## Godot은 glb의 idle_loop, walk_loop 를 반복 동작 idle, walk 로 가져온다.
 const ANIM_IDLE := &"idle"
 const ANIM_WALK := &"walk"
+const ANIM_RUN := &"run"
 ## 한 번 하는 동작: 재생 속도, 효과가 일어나는 순간(초), 전체 길이(초, 이 동안 움직이지 않음).
 ## 동작 파일은 24fps. swing 1.125초(14프레임에 내려침), water 1.25초(14프레임에 기울임), pickup 4.17초(가운데쯤 땅에 손).
 const ACTIONS := {
@@ -20,18 +21,8 @@ const ACTIONS := {
 	&"water": {"speed": 1.6, "impact": 0.36, "length": 0.78},
 	&"pickup": {"speed": 3.6, "impact": 0.55, "length": 1.1},
 }
-## 손에 든 도구 크기. 실제 크기 그대로면 위에서 볼 때 너무 커 보인다.
-const TOOL_SCALE := 0.75
 ## 동작이 없는 모델(테스트용 등)에서 쓰는 기본값
 const FALLBACK_ACTION := {"speed": 1.0, "impact": 0.15, "length": 0.32}
-## 손에 쥐는 도구 모델
-const TOOL_MODELS := {
-	ItemData.Tool.HOE: preload("res://assets/models/tools/tool_hoe.glb"),
-	ItemData.Tool.WATERING_CAN: preload("res://assets/models/tools/tool_watering_can.glb"),
-	ItemData.Tool.AXE: preload("res://assets/models/tools/tool_axe.glb"),
-	ItemData.Tool.PICKAXE: preload("res://assets/models/tools/tool_pickaxe.glb"),
-}
-const HAND_BONE := "RightHand"
 ## 손이 닿는 거리(m). 상호작용 물체의 radius 에 더해진다.
 const HAND_REACH := 0.9
 
@@ -40,8 +31,12 @@ const HAND_REACH := 0.9
 @export var turn_sharpness: float = 14.0
 ## 앞쪽 타일을 고를 때 몸 중심에서 얼마나 앞을 보는지(m).
 @export var reach: float = 0.85
-## 걷기 동작이 발 미끄러짐 없이 맞는 이동 속도(m/s). 동작 재생 속도를 여기에 맞춘다.
-@export var walk_anim_speed: float = 2.0
+## 동작을 1배속으로 틀 때 땅을 디딘 발이 뒤로 미는 속도(m/s). 이동 속도 ÷ 이 값으로 재생하면 발이 미끄러지지 않는다.
+## tests/anim_test.gd 가 모델에서 재서 맞는지 확인한다.
+@export var walk_anim_speed: float = 0.71
+@export var run_anim_speed: float = 2.72
+## 이보다 빠르면 뛰기 동작(m/s). 키보드는 곧바로 walk_speed 까지 올라가 뛰고, 조이스틱을 살짝 밀면 걷는다.
+@export var run_above: float = 1.9
 
 ## 농장 씬이 채워 준다. 마을처럼 밭이 없는 곳에서는 null.
 var grid: FarmGrid
@@ -58,7 +53,8 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _anim: AnimationPlayer
 ## 동작 중이면 남은 시간(초). 이 동안은 걷지도, 다른 도구를 쓰지도 않는다.
 var _busy := 0.0
-var _tools_in_hand: Dictionary = {}  # ItemData.Tool -> Node3D
+## 도구 쓰기(휘두르기·물 주기)는 ToolRig 가 도구 길과 IK로 만든다. 줍기는 모델 동작(pickup)을 쓴다.
+var _rig: ToolRig
 var _prompt := ""
 var _mouse_cell_valid := false
 var _mouse_cell := Vector2i.ZERO
@@ -72,30 +68,15 @@ func _ready() -> void:
 			if _anim.has_animation(anim_name):
 				_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 		_play(ANIM_IDLE)
-	_attach_tools()
-	_update_facing_cell(true)
-
-
-## 오른손 뼈에 도구 모델을 달아 두고, 쓸 때만 보이게 한다.
-func _attach_tools() -> void:
+		# 게임이 멈춘 채(장소 이동 페이드, 창) 생겨도 T자 기본 자세가 보이지 않게 첫 자세를 바로 입힌다.
+		_anim.seek(0.0, true)
 	var skel := _visual.find_child("Skeleton3D", true, false) as Skeleton3D
-	if skel == null or skel.find_bone(HAND_BONE) < 0:
-		return
-	var hand := BoneAttachment3D.new()
-	hand.bone_name = HAND_BONE
-	skel.add_child(hand)
-	for tool: int in TOOL_MODELS:
-		var m := (TOOL_MODELS[tool] as PackedScene).instantiate() as Node3D
-		# 손목에서 주먹 가운데까지 조금 내려 쥔다. 물뿌리개는 손잡이를 쥐고 아래로 매단다.
-		m.position = Vector3(0, 0.08, 0.02)
-		m.scale = Vector3.ONE * TOOL_SCALE
-		if tool == ItemData.Tool.WATERING_CAN:
-			# 물뿌리개는 원점이 손잡이 꼭대기라, 뒤집어서 손가락 방향(팔 끝)으로 매달리게 한다.
-			m.rotation_degrees = Vector3(180, 0, 0)
-			m.scale = Vector3.ONE
-		m.visible = false
-		hand.add_child(m)
-		_tools_in_hand[tool] = m
+	if skel and skel.find_bone("RightHand") >= 0:
+		_rig = ToolRig.new()
+		_rig.name = "ToolRig"
+		_visual.add_child(_rig)
+		_rig.setup(skel)
+	_update_facing_cell(true)
 
 
 func is_busy() -> bool:
@@ -114,21 +95,49 @@ func face_direction(dir: Vector3) -> void:
 
 ## 동작을 재생하고, 효과가 일어나는 순간에 effect 를 부른다. 그동안 손에 tool 을 든다.
 func _act(anim: StringName, tool: int, effect: Callable) -> void:
+	velocity = Vector3.ZERO
+	if _rig and _rig.has_action(anim, tool):
+		# 도구 동작: 몸은 대기 동작 위에 ToolRig 가 자세를 얹는다.
+		var timing := _rig.timing(anim)
+		_busy = timing.y
+		_play(ANIM_IDLE)
+		_rig.play(anim, tool, _reach_to(target_cell))
+		await get_tree().create_timer(timing.x, false).timeout
+		effect.call()
+		return
 	var spec: Dictionary = ACTIONS.get(anim, FALLBACK_ACTION)
 	if _anim == null or not _anim.has_animation(anim):
 		spec = FALLBACK_ACTION
 	_busy = spec["length"]
-	velocity = Vector3.ZERO
 	if _anim and _anim.has_animation(anim):
 		_anim.play(anim, 0.08, spec["speed"])
-	var held: Node3D = _tools_in_hand.get(tool)
-	if held:
-		held.visible = true
 	await get_tree().create_timer(spec["impact"], false).timeout
 	effect.call()
-	await get_tree().create_timer(maxf(spec["length"] - spec["impact"], 0.0), false).timeout
-	if held:
-		held.visible = false
+
+
+## 몸에서 그 칸 가운데까지 수평 거리(m). 도구 날이 거기에 닿게 한다.
+func _reach_to(cell: Vector2i) -> float:
+	var to := cell_center(cell) - global_position
+	to.y = 0.0
+	return to.length() if grid else reach
+
+
+## 검수용: 그 동작·도구의 t초 자세로 멈춘다(tests/anim_sheet.gd).
+func debug_action(anim: StringName, tool: int, t: float) -> void:
+	if _rig and _rig.has_action(anim, tool):
+		_play(ANIM_IDLE)
+		_anim.seek(0.0, true)
+		_rig.pose_at(anim, tool, t, reach + 0.1)
+	elif _anim and _anim.has_animation(anim):
+		_anim.play(anim)
+		_anim.seek(t, true)
+		_anim.pause()
+
+
+func debug_action_length(anim: StringName, tool: int) -> float:
+	if _rig and _rig.has_action(anim, tool):
+		return _rig.timing(anim).y
+	return _anim.get_animation(anim).length if _anim and _anim.has_animation(anim) else 0.0
 
 
 func _process(delta: float) -> void:
@@ -136,8 +145,10 @@ func _process(delta: float) -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if _busy > 0.0:
 		pass  # 한 번 하는 동작이 재생 중
+	elif speed > run_above and _anim and _anim.has_animation(ANIM_RUN):
+		_play(ANIM_RUN, clampf(speed / run_anim_speed, 0.7, 1.5))
 	elif speed > 0.4:
-		_play(ANIM_WALK, clampf(speed / walk_anim_speed, 0.7, 1.8))
+		_play(ANIM_WALK, clampf(speed / walk_anim_speed, 0.6, 2.8))
 	else:
 		_play(ANIM_IDLE)
 

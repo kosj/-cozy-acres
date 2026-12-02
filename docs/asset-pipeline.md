@@ -88,9 +88,21 @@ blender -b --factory-startup --python tools/blender/add_actions.py -- \
 ```
 
 - VARCO Animate 결과(`pick_up` 등)에서 필요한 구간만 잘라 붙인다. 같은 VARCO Rig 뼈대여야 한다.
-- `swing`(괭이·도끼·곡괭이)과 `water`(물뿌리개)는 VARCO 목록에 맞는 동작이 없어 스크립트로 키프레임을 만든다.
-  뼈마다 "어느 방향을 가리켜라"를 정하면 회전값을 계산해 넣는다. 자세를 고치려면 `make_swing`, `make_water`의 방향 값을 바꾼다.
-- 동작 파일은 24fps다. 게임의 재생 속도와 효과 타이밍은 `player.gd`의 `ACTIONS`에서 맞춘다.
+- `run_loop`(뛰기)는 VARCO `run`이다. VARCO의 `run`·`jog_looping`은 몸 전체가 옆(90도)을 보고 뛰므로,
+  `add_actions.py`가 엉덩이 방향을 재서 90도 단위로 되돌린다(`straighten_heading`, 로그에 `HEADING`).
+  ```
+  blender -b --factory-startup --python tools/blender/add_actions.py -- \
+    --model assets/models/characters/char_player.glb \
+    --varco run_loop=art_source/varco/char_player_rig_run.glb --out assets/models/characters/char_player.glb
+  ```
+- 도구 쓰기(괭이·도끼·곡괭이 휘두르기, 물 주기)는 모델 동작이 아니라 게임 안 `ToolRig`(`src/world/tool_rig.gd`)가 만든다.
+  도구가 지나갈 길(손 자리·자루 각도·무릎·허리)을 키로 정하면, 두 손은 IK(`TwoBoneIK3D`)로 자루를 잡고
+  다리는 IK로 발을 땅에 붙인 채 무릎을 굽힌다. 내려치는 순간의 자세는 날이 앞 칸 땅에 닿도록 계산한다.
+  도구 모델마다 자루를 축으로 돌리는 각도(`mount`)로 날·끝이 내려치는 방향을 보게 맞춘다.
+  예전 스크립트 동작(`swing`, `water`)은 모델에 남아 있지만 쓰지 않는다.
+- 걷기·뛰기 재생 속도는 "1배속에서 땅에 닿은 발이 뒤로 미는 속도"(`walk_anim_speed`, `run_anim_speed`, 주민은 `NpcData.walk_anim_speed`)로 맞춘다.
+  모델을 바꾸면 `tests/anim_test.gd`가 재서 15% 넘게 어긋나면 실패한다.
+- 동작 검수: `tests/anim_sheet.tscn`(프레임별 옆모습·게임 카메라 그림), `tests/anim_test.tscn`(손이 자루에, 날이 땅에, 발이 제자리에, 날이 머리를 뚫지 않는지).
 
 ### 아이콘
 

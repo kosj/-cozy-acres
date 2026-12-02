@@ -56,6 +56,10 @@ jobs:
       - name: Smoke test in English
         run: godot --headless --path . res://tests/smoke_test.tscn -- --lang=en
 
+      # 손이 자루에, 날이 땅에, 발이 제자리에 있는지, 걷기·뛰기 재생 속도가 발 속도와 맞는지.
+      - name: Animation test
+        run: godot --headless --path . res://tests/anim_test.tscn
+
       - name: Tutorial test
         run: godot --headless --path . res://tests/tutorial_test.tscn
 

@@ -80,3 +80,9 @@ VARCO 흐름 `36eeaa83-211b-4fba-a8ad-e547e2cdb697`(Untitled)의 캔버스 y≈8
 | `varco/npc_hanul_rig_idle.glb` | https://3d.varco.ai/api/objects/bf1e738da306a6d14b32ea615b9ef6d0.glb |
 | `varco/npc_sol_rig_walk.glb` | https://3d.varco.ai/api/objects/e137a7ef085f52d18c771230ce396480.glb |
 | `varco/npc_sol_rig_idle.glb` | https://3d.varco.ai/api/objects/e98786786eb122df66fe668d5899dc5b.glb |
+
+## M4 동작
+
+| 파일 | 내용 | 링크 |
+| --- | --- | --- |
+| `varco/char_player_rig_run.glb` | 플레이어 뛰기(VARCO `run`, 제자리) | https://3d.varco.ai/api/objects/65692f3be7e34679adc5dcf8fb6bffb0.glb |

@@ -78,7 +78,58 @@ def take_varco_action(name, spec, arm):
             kp.interpolation = "LINEAR"
     for o in objs:
         bpy.data.objects.remove(o, do_unlink=True)
+    straighten_heading(act, arm)
     return act
+
+
+def straighten_heading(act, arm, root="Hips"):
+    """VARCO 동작 가운데 몸 전체가 옆(90도)을 보고 뛰는 것이 있다(run, jog_looping).
+    엉덩이 뼈가 바라보는 방향의 평균을 재서, 캐릭터 앞(-Y)에서 90도 단위로 벗어나 있으면
+    엉덩이 회전·위치 키를 그만큼 되돌린다. 걷기처럼 이미 앞을 보는 동작은 그대로 둔다."""
+    bone = arm.data.bones.get(root)
+    if bone is None:
+        return
+    rest = bone.matrix_local.to_3x3()
+    rest_q = rest.to_quaternion()
+    path_q = f'pose.bones["{root}"].rotation_quaternion'
+    path_l = f'pose.bones["{root}"].location'
+    curves = {(fc.data_path, fc.array_index): fc for fc in fcurves_of(act)}
+    qc = [curves.get((path_q, i)) for i in range(4)]
+    if any(c is None for c in qc):
+        return
+    frames = sorted({kp.co.x for kp in qc[0].keyframe_points})
+    fwd_local = rest.inverted() @ Vector((0, -1, 0))
+    sx = sy = 0.0
+    for f in frames:
+        q = Quaternion([c.evaluate(f) for c in qc])
+        v = rest @ (q @ fwd_local)
+        ang = math.atan2(v.x, -v.y)
+        sx += math.cos(ang)
+        sy += math.sin(ang)
+    mean = math.degrees(math.atan2(sy, sx))
+    snap = round(mean / 90.0) * 90.0
+    if abs(snap) < 1.0 or abs(mean - snap) > 25.0:
+        print(f"HEADING {act.name}: 평균 {mean:.1f}도, 그대로 둔다")
+        return
+    yaw = Quaternion(Vector((0, 0, 1)), math.radians(-snap))
+    fix = rest_q.inverted() @ yaw @ rest_q
+    for f_idx in range(len(qc[0].keyframe_points)):
+        kps = [c.keyframe_points[f_idx] for c in qc]
+        q = fix @ Quaternion([kp.co.y for kp in kps])
+        for i, kp in enumerate(kps):
+            kp.co.y = q[i]
+            kp.handle_left.y = q[i]
+            kp.handle_right.y = q[i]
+    lc = [curves.get((path_l, i)) for i in range(3)]
+    if all(c is not None for c in lc) and len({len(c.keyframe_points) for c in lc}) == 1:
+        for f_idx in range(len(lc[0].keyframe_points)):
+            kps = [c.keyframe_points[f_idx] for c in lc]
+            v = fix @ Vector([kp.co.y for kp in kps])
+            for i, kp in enumerate(kps):
+                kp.co.y = v[i]
+                kp.handle_left.y = v[i]
+                kp.handle_right.y = v[i]
+    print(f"HEADING {act.name}: 평균 {mean:.1f}도 → {snap:.0f}도 되돌림")
 
 
 # ---------------------------------------------------------------- 손으로 짠 동작
