@@ -50,6 +50,8 @@ func _ready() -> void:
 	_layout_hotbar()
 	_refresh_hotbar()
 	_build_menu_button()
+	# 처음 며칠 "할 일" 안내 카드(주민 버튼 아래)
+	add_child(Tutorial.new())
 
 
 func _process(_delta: float) -> void:

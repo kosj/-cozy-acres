@@ -26,6 +26,7 @@ func interact(_player: Node3D) -> void:
 	contents.append({"id": stack["id"], "count": int(stack["count"])})
 	EventBus.toast.emit("%s %d개를 출하 상자에 넣었습니다" % [item.display_name, stack["count"]])
 	AudioDirector.play_sfx("sfx_shipping_bin")
+	EventBus.item_shipped.emit(stack["id"], int(stack["count"]))
 
 
 ## 하루가 끝날 때 부른다. 판매 내역을 돌려주고 상자를 비운다. 돈은 부른 쪽에서 더한다.

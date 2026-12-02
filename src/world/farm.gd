@@ -7,6 +7,8 @@ const POND_CENTER := Vector3(-6.0, 0.0, 7.0)
 const POND_RADIUS := 2.4
 ## 농장 둘레 나무. 위치마다 크기와 방향을 조금씩 달리하고 바람에 흔들리게 한다.
 const TREE := preload("res://assets/models/trees/tree_oak.glb")
+const SIGNPOST := preload("res://assets/models/props/prop_signpost.glb")
+const FONT := preload("res://assets/fonts/Pretendard-SemiBold.otf")
 const TREE_SPOTS := [
 	Vector3(-12, 0, 2), Vector3(-13, 0, -6), Vector3(19, 0, -3), Vector3(18, 0, 14),
 	Vector3(4, 0, 16), Vector3(-10, 0, 14), Vector3(21, 0, 6), Vector3(-15, 0, 9),
@@ -24,6 +26,7 @@ func _build() -> void:
 	_register_pond()
 	_place_fences()
 	_spawn_trees()
+	_place_town_sign()
 	_player.target_changed.connect(_on_target_changed)
 	_on_target_changed(_player.target_cell)
 	EventBus.request_sleep.connect(_on_request_sleep)
@@ -90,6 +93,23 @@ func _place_fences() -> void:
 
 func _spawn_fence(scene: PackedScene, pos: Vector3, yaw_deg: float) -> void:
 	spawn_prop($Props, scene, pos, yaw_deg, Vector3(1.0, 0.9, 0.2))
+
+
+## 남쪽 길가 표지판: 마을로 가는 길임을 알린다.
+func _place_town_sign() -> void:
+	spawn_prop($Props, SIGNPOST, Vector3(7.0, 0.0, 19.0), 0.0, Vector3(0.4, 1.8, 0.4))
+	var label := Label3D.new()
+	label.text = "마을 가는 길"
+	label.font = FONT
+	label.font_size = 64
+	label.pixel_size = 0.4 / 64.0
+	label.position = Vector3(7.0, 2.05, 19.25)
+	label.modulate = Color(0.98, 0.94, 0.84)
+	label.outline_modulate = Color(0.28, 0.18, 0.12)
+	label.outline_size = 14
+	label.shaded = true
+	label.rotation_degrees.x = -35.0
+	$Props.add_child(label)
 
 
 func _spawn_trees() -> void:

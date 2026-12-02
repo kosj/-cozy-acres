@@ -42,6 +42,20 @@ jobs:
       - name: Fidelity test (simulator vs real game)
         run: godot --headless --path . res://tests/balance/fidelity_test.tscn
 
+      - name: Content test (data, dialogue, icons, UI text)
+        run: godot --headless --path . res://tests/content_test.tscn
+
+      - name: Tutorial test
+        run: godot --headless --path . res://tests/tutorial_test.tscn
+
+      # 무작위로 며칠씩 놀아 보며 스크립트 오류가 나는지 본다.
+      - name: Fuzz test (random play)
+        run: |
+          for seed in 1 2 3; do
+            godot --headless --path . res://tests/fuzz_test.tscn -- --seed=$seed 2>&1 | tee fuzz_$seed.log
+            if grep -q "SCRIPT ERROR" fuzz_$seed.log; then echo "script error with seed $seed"; exit 1; fi
+          done
+
       - name: Upload balance report
         if: always()
         uses: actions/upload-artifact@v4
@@ -55,6 +69,22 @@ jobs:
           mkdir -p build/web
           godot --headless --path . --export-release "Web" build/web/index.html
           ls -la build/web
+
+      # 마을 에셋은 따로 묶어 브라우저가 농장에 있는 동안 받는다(docs/web-loading.md).
+      - name: Export town pack (loaded later in the browser)
+        run: |
+          godot --headless --path . --export-pack "Web Town Pack" build/web/town.pck
+          python3 - <<'EOF'
+          import hashlib, json, os
+          p = "build/web/town.pck"
+          sha = hashlib.sha256(open(p, "rb").read()).hexdigest()
+          json.dump({"town": {"file": "town.pck", "sha256": sha, "bytes": os.path.getsize(p)}}, open("build/web/packs.json", "w"))
+          print(open("build/web/packs.json").read())
+          EOF
+          ls -la build/web
+
+      - name: Pack split test (main pack + town pack are complete)
+        run: godot --headless --main-pack build/web/index.pck --script "$GITHUB_WORKSPACE/tests/packs_test.gd" -- --pack-dir="$GITHUB_WORKSPACE/build/web"
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'

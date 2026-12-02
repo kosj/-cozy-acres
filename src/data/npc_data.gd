@@ -7,7 +7,9 @@ extends Resource
 @export var display_name: String
 ## 이름표 밑에 붙는 짧은 소개. 예: "잡화점 주인"
 @export var role: String
-@export var model: PackedScene
+## 모델 파일 경로. 웹에서는 마을 에셋이 따로 받는 묶음(town.pck)에 들어 있어서,
+## 시작할 때 불러오지 않고 마을을 만들 때 Npc 가 경로로 불러온다(ContentPacks 참고).
+@export_file("*.glb", "*.tscn") var model_path: String
 ## 모델이 없을 때 임시 모습 색, 대화창 이름표 색.
 @export var color := Color(0.6, 0.5, 0.4)
 @export var walk_speed := 1.6
@@ -29,6 +31,13 @@ extends Resource
 @export var rain_schedule: PackedStringArray
 ## 가게 주인이면 계산대 표식 이름. 영업시간에 여기 서 있으면 말을 걸 때 "물건 사기"를 고를 수 있다.
 @export var shop_marker: StringName
+
+
+## 모델을 불러온다. 파일이 아직 없으면(웹에서 마을 묶음을 받기 전) null.
+func load_model() -> PackedScene:
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		return null
+	return load(model_path) as PackedScene
 
 
 ## 선물 반응: &"loved", &"liked", &"disliked", &"neutral"

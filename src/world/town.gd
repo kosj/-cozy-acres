@@ -85,7 +85,7 @@ func _build() -> void:
 		spawn_tree($Props, TREE, t, rng)
 	# 진열대 차양 위 작은 간판, 갈림길 팻말. 카메라(위 52°)에서 읽히게 뒤로 눕힌다.
 	_add_sign("잡화점 · 9시~17시", Vector3(-11.4, 2.75, -1.25), 0.32)
-	_add_sign("↑ 농장", Vector3(2.2, 1.55, -18.25), 0.5)
+	_add_sign("농장 가는 길", Vector3(2.2, 1.55, -18.25), 0.4)
 	for id: StringName in MARKERS:
 		var m := Marker3D.new()
 		m.name = String(id)

@@ -124,6 +124,7 @@ func _buy(item: ItemData, count: int, refresh: Callable) -> void:
 		return
 	Inventory.add_item(item.id, count)
 	AudioDirector.play_ui("ui_purchase")
+	EventBus.item_bought.emit(item.id, count)
 	refresh.call()
 
 

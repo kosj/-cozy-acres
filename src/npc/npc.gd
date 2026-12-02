@@ -253,8 +253,9 @@ func _giftable(item: ItemData) -> bool:
 func _build_visual() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
-	if data.model:
-		_visual.add_child(data.model.instantiate())
+	var model := data.load_model()
+	if model:
+		_visual.add_child(model.instantiate())
 		_anim = _visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if _anim:
 			for a in [&"idle", &"walk"]:

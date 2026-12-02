@@ -304,6 +304,12 @@ func _test_spring_to_summer() -> void:
 	_grid.do_tool_action(&"clear_dead", cell)
 	_expect(_grid.is_tilled(cell) and not _grid.has_crop(cell), "치운 칸은 갈린 흙으로 남는다")
 	_expect(not _grid.can_plant(cell, &"turnip"), "여름에는 봄 씨앗을 심을 수 없다")
+	var with_crop := 0
+	for c: Vector2i in _grid.cells:
+		if _grid.has_crop(c):
+			with_crop += 1
+	await _frames(2)
+	_expect(_grid.crop_instance_count() == with_crop, "작물 모습 묶음이 밭과 맞다 (%d/%d)" % [_grid.crop_instance_count(), with_crop])
 	_expect(ItemDB.shop_items(GameClock.season).filter(func(i: ItemData) -> bool: return i.kind == ItemData.Kind.SEED).is_empty(), "여름 가게에는 봄 씨앗이 없다")
 
 

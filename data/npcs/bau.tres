@@ -1,13 +1,12 @@
-[gd_resource type="Resource" script_class="NpcData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="NpcData" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://src/data/npc_data.gd" id="1_npc"]
-[ext_resource type="PackedScene" path="res://assets/models/characters/npc_bau.glb" id="2_model"]
 
 [resource]
 script = ExtResource("1_npc")
 id = &"bau"
 display_name = "바우"
-model = ExtResource("2_model")
+model_path = "res://assets/models/characters/npc_bau.glb"
 walk_speed = 1.3
 walk_anim_speed = 1.84
 role = "목수"

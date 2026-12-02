@@ -28,6 +28,10 @@ signal tool_used(tool: int, cell: Vector2i, success: bool)
 ## 파티클 효과 요청. kind: dirt, water, stone, wood, leaf, sparkle
 signal fx_requested(kind: StringName, cell: Vector2i)
 signal crop_harvested(crop_id: StringName, cell: Vector2i)
+signal crop_planted(crop_id: StringName, cell: Vector2i)
+## 상점에서 산 물건, 출하 상자에 넣은 물건 (튜토리얼·통계용)
+signal item_bought(item_id: StringName, count: int)
+signal item_shipped(item_id: StringName, count: int)
 signal open_shop
 signal request_sleep
 ## 하루 정산 화면에 보여 줄 내용: {"date": String, "sales": Array[{name, count, price}], "total": int, "passed_out": bool}

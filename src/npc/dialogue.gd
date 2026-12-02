@@ -36,9 +36,10 @@ static func _load() -> void:
 		if row.size() <= col_text or row[col_npc].is_empty():
 			continue
 		var k := "%s/%s" % [row[col_npc], row[col_key]]
-		if not _lines.has(k):
-			_lines[k] = PackedStringArray()
-		(_lines[k] as PackedStringArray).append(row[col_text].replace("\\n", "\n"))
+		# PackedStringArray 는 값으로 복사되므로 꺼내서 더한 뒤 다시 넣는다.
+		var pool: PackedStringArray = _lines.get(k, PackedStringArray())
+		pool.append(row[col_text].replace("\\n", "\n"))
+		_lines[k] = pool
 
 
 static func lines(npc_id: StringName, key: String) -> PackedStringArray:

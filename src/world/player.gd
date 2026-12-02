@@ -324,6 +324,7 @@ func _plant(item: ItemData, cell: Vector2i) -> void:
 		# 씨앗은 바로 줄여서, 동작 중에 칸을 바꿔도 두 번 심어지지 않게 한다.
 		grid.plant(cell, item.crop_id)
 		Inventory.remove_at(Inventory.selected, 1)
+		EventBus.crop_planted.emit(item.crop_id, cell)
 		_act(&"pickup", -1, func() -> void:
 			EventBus.fx_requested.emit(&"dirt", cell)
 			AudioDirector.play_sfx("sfx_seed_plant"))

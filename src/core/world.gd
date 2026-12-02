@@ -39,6 +39,8 @@ var _needs_day_start := true
 var _busy := false
 var _rng := RandomNumberGenerator.new()
 var _fade: ColorRect
+## 묶음을 받는 동안 어두운 화면 가운데 보이는 글자
+var _loading: Label
 
 
 func _ready() -> void:
@@ -53,6 +55,15 @@ func _ready() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_fade)
+	_loading = Label.new()
+	_loading.set_anchors_preset(Control.PRESET_CENTER)
+	_loading.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_loading.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading.add_theme_font_size_override("font_size", 28)
+	_loading.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82))
+	_loading.visible = false
+	layer.add_child(_loading)
 	EventBus.day_ended.connect(_on_day_ended)
 
 
@@ -83,6 +94,8 @@ func enter(scene: Node, id: StringName) -> void:
 		_place_player(_pending_spawn)
 		_pending_spawn = &""
 	location_changed.emit(id)
+	# 웹: 농장이 뜨면 마을 에셋 묶음을 뒤에서 받기 시작한다.
+	ContentPacks.ensure_all()
 	if _needs_day_start:
 		_needs_day_start = false
 		GameClock.start_day()
@@ -120,11 +133,31 @@ func travel(to: StringName, spawn: StringName) -> void:
 	get_tree().paused = true
 	EventBus.prompt_changed.emit("")
 	await _fade_to(1.0)
+	if not await _wait_for_pack(to):
+		get_tree().paused = false
+		await _fade_to(0.0)
+		EventBus.toast.emit("마을을 불러오지 못했습니다. 잠시 뒤 다시 가 보세요")
+		_busy = false
+		return
 	_swap(to, spawn)
 	await get_tree().process_frame
 	get_tree().paused = false
 	await _fade_to(0.0)
 	_busy = false
+
+
+## 그 장소에 필요한 에셋 묶음을 다 받을 때까지 진행률을 보여 주며 기다린다. 실패하면 false.
+func _wait_for_pack(to: StringName) -> bool:
+	var pack := ContentPacks.pack_for_location(to)
+	if pack == &"" or ContentPacks.is_ready(pack):
+		return true
+	ContentPacks.ensure(pack)
+	_loading.visible = true
+	while not ContentPacks.is_ready(pack) and not ContentPacks.has_failed(pack):
+		_loading.text = "마을을 불러오는 중… %d%%" % int(ContentPacks.progress(pack) * 100.0)
+		await get_tree().process_frame
+	_loading.visible = false
+	return ContentPacks.is_ready(pack)
 
 
 func _swap(to: StringName, spawn: StringName) -> void:

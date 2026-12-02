@@ -26,6 +26,9 @@
 
 ## 하루 흐름 (M3)
 
+처음 며칠은 왼쪽 위 "할 일" 카드가 한 단계씩 안내한다(밭 갈기 → 심기 → 물주기 → 씨앗 모두 심기 → 잠자기 →
+마을 가기 → 인사하기 → 씨앗 사기 → 순무 거두기 → 출하 → 아침 정산). 카드를 누르면 접히고, "안내 끄기"로 끌 수 있다.
+
 1. 집 앞에서 아침 6시에 일어난다. 괭이·물뿌리개·도끼·곡괭이·순무 씨앗 15개, 500G를 갖고 시작한다. 기력 270.
 2. 울타리 안(16×12칸)을 괭이로 갈고, 씨앗을 들고 심고, 물뿌리개로 물을 준다(한 번 채우면 40칸). 물은 연못에서 채운다.
 3. 물을 받은 밤마다 하루씩 자란다. 비 오는 날은 밭이 저절로 젖는다(첫해 봄 3일은 늘 비).
@@ -86,6 +89,7 @@ docs/          아트 바이블, 공정 문서, 미리보기
 godot --headless --path . res://tests/smoke_test.tscn              # 농사 한 바퀴, 저장, 시간, 마을 오가기, 대화·선물, 비, 봄 28일→여름
 godot --headless --path . res://tests/balance/balance_test.tscn    # 난이도 곡선을 기준 게임과 비교 (1초)
 godot --headless --path . res://tests/balance/fidelity_test.tscn   # 시뮬레이터 = 실제 게임 규칙인지 (30초)
+godot --headless --path . res://tests/tutorial_test.tscn           # "할 일" 안내가 단계마다 넘어가는지, 장소 이동·저장 뒤에도 이어지는지 (25초)
 ```
 
 CI(`.github/workflows/web.yml`)가 푸시마다 세 테스트 → 웹 내보내기 → Pages 배포를 하고, 밸런스 결과 표(balance_report.csv)를 산출물로 올린다.

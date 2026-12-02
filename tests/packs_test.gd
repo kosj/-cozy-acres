@@ -1,0 +1,74 @@
+extends SceneTree
+## 나눈 웹 묶음이 완전한지 확인한다. 내보낸 기본 묶음(index.pck)으로 게임을 띄우고,
+## 마을 묶음(town.pck)을 로컬 폴더에서 얹은 뒤 농장 → 마을로 가서 건물·소품·주민 모델이 모두 불러와지는지 본다.
+##   godot --headless --main-pack build/web/index.pck --script <저장소>/tests/packs_test.gd -- --pack-dir=build/web
+## 기다림 화면을 찍으려면(화면 있는 실행): -- --pack-dir=build/web --pack-delay=3 --shot=/tmp/wait.png
+## 기본 묶음에 마을 에셋이 섞여 있거나(나누기 실패), 마을 묶음에 빠진 파일이 있으면 종료 코드 1.
+
+const TOWN_MODELS := [
+	"res://assets/models/buildings/bld_general_store.glb", "res://assets/models/buildings/bld_cottage_a.glb",
+	"res://assets/models/buildings/bld_cottage_b.glb", "res://assets/models/props/prop_fountain.glb",
+	"res://assets/models/props/prop_bench.glb", "res://assets/models/props/prop_lamp_post.glb",
+	"res://assets/models/props/prop_notice_board.glb", "res://assets/models/props/prop_seed_stand.glb",
+]
+
+var _failures: Array[String] = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var cp: Node = root.get_node("ContentPacks")
+	var world: Node = root.get_node("World")
+	_expect(not ResourceLoader.exists(TOWN_MODELS[0]), "기본 묶음에는 마을 에셋이 없다")
+	_expect(not cp.is_ready(&"town"), "시작할 때 마을 묶음은 아직 준비되지 않았다")
+	_expect(ResourceLoader.exists("res://assets/models/trees/tree_oak.glb"), "공용 에셋(나무)은 기본 묶음에 있다")
+	_expect(ResourceLoader.exists("res://assets/models/props/prop_signpost.glb"), "표지판은 농장에도 쓰므로 기본 묶음에 있다")
+
+	world.auto_continue = true
+	var farm: Node = load("res://scenes/farm.tscn").instantiate()
+	root.add_child(farm)
+	current_scene = farm
+	for i in 5:
+		await process_frame
+	# 마을로 가면 묶음을 기다렸다가 넘어가야 한다.
+	var shot := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			shot = a.trim_prefix("--shot=")
+	if shot.is_empty():
+		await world.travel(&"town", &"from_farm")
+	else:
+		world.travel(&"town", &"from_farm")
+		await create_timer(1.5, true).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(shot)
+		print("saved ", shot)
+		while world.is_busy():
+			await process_frame
+	for i in 10:
+		await process_frame
+	_expect(cp.is_ready(&"town"), "마을 묶음을 얹었다")
+	_expect(world.location == &"town", "마을로 넘어갔다 (%s)" % world.location)
+	for path: String in TOWN_MODELS:
+		var ok := ResourceLoader.exists(path)
+		var scene: PackedScene = load(path) if ok else null
+		var inst: Node = scene.instantiate() if scene else null
+		_expect(inst != null, "불러옴: %s" % path.get_file())
+		if inst:
+			inst.free()
+	var town: Node = world.current_scene()
+	for npc in town.get_node("Npcs").get_children():
+		_expect(npc.find_child("Skeleton3D", true, false) != null, "%s 모델(뼈대 포함)을 불러왔다" % npc.name)
+	_expect(town.get_node("Npcs").get_child_count() == 4, "주민 4명")
+
+	print("묶음 검사 통과" if _failures.is_empty() else "묶음 검사 실패: %d건" % _failures.size())
+	quit(0 if _failures.is_empty() else 1)
+
+
+func _expect(ok: bool, what: String) -> void:
+	print(("  PASS  " if ok else "  FAIL  ") + what)
+	if not ok:
+		_failures.append(what)

@@ -42,7 +42,9 @@ var water_cells: Dictionary = {}  # Vector2i -> true (물을 뜰 수 있는 칸)
 var _rng := RandomNumberGenerator.new()
 var _soil_dry: MultiMeshInstance3D
 var _soil_wet: MultiMeshInstance3D
-var _crop_nodes: Dictionary = {}  # Vector2i -> Node3D
+## 작물 모습은 같은 모습(작물·단계·시듦)끼리 MultiMesh 하나로 묶어 그린다. 밭을 가득 채워도 드로우콜이 늘지 않는다.
+var _crop_keys: Dictionary = {}  # Vector2i -> 모습 키("turnip:4", "carrot:2:dead")
+var _batches: Dictionary = {}  # 모습 키 -> {"parts": [{"mmi", "local"}], "cells": {Vector2i: true}, "dirty": bool}
 var _debris_nodes: Dictionary = {}  # Vector2i -> Node3D
 var _placeholder_cache: Dictionary = {}
 var _soil_dirty := true
@@ -63,6 +65,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _soil_dirty:
 		_rebuild_soil()
+	for key: String in _batches:
+		if _batches[key]["dirty"]:
+			_rebuild_batch(key)
 
 
 # ---------------------------------------------------------------- 조회
@@ -234,9 +239,8 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> void:
-	for cell in _crop_nodes.keys():
-		_crop_nodes[cell].queue_free()
-	_crop_nodes.clear()
+	for cell in _crop_keys.keys():
+		_set_crop_key(cell, "")
 	for cell in debris.keys():
 		_remove_debris(cell)
 	cells.clear()
@@ -308,24 +312,89 @@ func _update_crop_visual(cell: Vector2i) -> void:
 	if crop_id != &"":
 		var crop := ItemDB.crop(crop_id)
 		want_key = "%s:%d%s" % [crop_id, crop.stage_for_age(c["age"]), ":dead" if dead else ""]
-	var node: Node3D = _crop_nodes.get(cell)
-	if node and node.get_meta("key", "") == want_key:
+	if _crop_keys.get(cell, "") == want_key:
 		return
-	if node:
-		node.queue_free()
-		_crop_nodes.erase(cell)
-	if want_key.is_empty():
+	_set_crop_key(cell, want_key)
+
+
+## 칸의 모습을 바꾼다: 예전 묶음에서 빼고 새 묶음에 넣는다(다음 프레임에 묶음을 다시 그린다).
+func _set_crop_key(cell: Vector2i, key: String) -> void:
+	var old: String = _crop_keys.get(cell, "")
+	if not old.is_empty() and _batches.has(old):
+		_batches[old]["cells"].erase(cell)
+		_batches[old]["dirty"] = true
+	if key.is_empty():
+		_crop_keys.erase(cell)
 		return
-	var crop := ItemDB.crop(crop_id)
-	var stage := crop.stage_for_age(c["age"])
-	node = _make_dead_visual(crop, stage) if dead else _make_crop_visual(crop, stage)
-	node.set_meta("key", want_key)
-	node.position = Player.cell_center(cell) + Vector3(0, 0.04, 0)
-	# 같은 작물이라도 칸마다 방향을 조금씩 달리해 줄 맞춘 느낌을 줄인다.
-	node.rotation.y = float(hash(cell) % 360) * PI / 180.0
-	add_child(node)
-	_crop_nodes[cell] = node
-	_apply_shadow(node)
+	_crop_keys[cell] = key
+	if not _batches.has(key):
+		_batches[key] = _make_batch(key)
+	_batches[key]["cells"][cell] = true
+	_batches[key]["dirty"] = true
+
+
+## 모습 키 하나의 묶음을 만든다. 기존 방식대로 한 포기 모습을 만들어 그 안의 메시마다 MultiMeshInstance3D 를 둔다.
+func _make_batch(key: String) -> Dictionary:
+	var parts_key := key.split(":")
+	var crop := ItemDB.crop(StringName(parts_key[0]))
+	var stage := int(parts_key[1])
+	var dead := parts_key.size() > 2
+	var template := _make_dead_visual(crop, stage) if dead else _make_crop_visual(crop, stage)
+	var parts: Array[Dictionary] = []
+	for mi: MeshInstance3D in WindMaterial._meshes(template):
+		if mi.mesh == null:
+			continue
+		# 덧씌운 재질(바람·시듦 색)을 메시 복사본의 면 재질로 옮긴다. MultiMesh 는 면별 덧씌우기가 없다.
+		var mesh: Mesh = mi.mesh.duplicate()
+		for i in mesh.get_surface_count():
+			var mat := mi.get_active_material(i)
+			if mat:
+				mesh.surface_set_material(i, mat)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Crops_%s" % key.replace(":", "_")
+		mmi.multimesh = mm
+		add_child(mmi)
+		_apply_shadow(mmi)
+		parts.append({"mmi": mmi, "local": _relative_transform(template, mi)})
+	template.free()
+	return {"parts": parts, "cells": {}, "dirty": true}
+
+
+func _rebuild_batch(key: String) -> void:
+	var b: Dictionary = _batches[key]
+	b["dirty"] = false
+	var list: Array = b["cells"].keys()
+	for part: Dictionary in b["parts"]:
+		var mm: MultiMesh = (part["mmi"] as MultiMeshInstance3D).multimesh
+		mm.instance_count = list.size()
+		for i in list.size():
+			var cell: Vector2i = list[i]
+			# 같은 작물이라도 칸마다 방향을 조금씩 달리해 줄 맞춘 느낌을 줄인다.
+			var yaw := float(hash(cell) % 360) * PI / 180.0
+			var t := Transform3D(Basis(Vector3.UP, yaw), Player.cell_center(cell) + Vector3(0, 0.04, 0))
+			mm.set_instance_transform(i, t * (part["local"] as Transform3D))
+
+
+## node 에서 root 까지 거슬러 올라가며 지역 변환을 곱한다(트리에 넣지 않은 노드도 된다).
+static func _relative_transform(root: Node3D, node: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != root:
+		if n is Node3D:
+			t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t
+
+
+## 지금 밭에 그려진 작물 포기 수(테스트용).
+func crop_instance_count() -> int:
+	var n := 0
+	for key: String in _batches:
+		n += (_batches[key]["cells"] as Dictionary).size()
+	return n
 
 
 func _make_crop_visual(crop: CropData, stage: int) -> Node3D:
@@ -459,13 +528,16 @@ func _add_debris(cell: Vector2i, kind: StringName) -> void:
 ## LOW 품질에서는 작물·잔해가 그림자를 그리지 않게 해서 드로우콜을 아낀다(위에서 보면 거의 티가 나지 않는다).
 func _apply_shadow(node: Node) -> void:
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if Quality.preset == Quality.Preset.LOW else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = mode
 	for gi: GeometryInstance3D in node.find_children("*", "GeometryInstance3D", true, false):
 		gi.cast_shadow = mode
 
 
 func _refresh_shadows() -> void:
-	for n in _crop_nodes.values():
-		_apply_shadow(n)
+	for key: String in _batches:
+		for part: Dictionary in _batches[key]["parts"]:
+			_apply_shadow(part["mmi"])
 	for n in _debris_nodes.values():
 		_apply_shadow(n)
 
