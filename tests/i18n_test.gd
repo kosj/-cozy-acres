@@ -39,6 +39,7 @@ func _ready() -> void:
 			_fail("형식 자리가 다르다 %s: %s → %s (%s / %s)" % [found[msgid], msgid.c_escape(), en.c_escape(), a, b])
 	_check_runtime_english()
 	TranslationServer.set_locale(before)
+	_check_po_conflicts()
 	_check_dialogue()
 	print("번역 검사: 글 %d개, 영어 빠짐 %d개" % [found.size(), missing.size()])
 	for m in missing:
@@ -48,6 +49,23 @@ func _ready() -> void:
 	if _failures.is_empty():
 		print("번역 검사 통과")
 	get_tree().quit(0 if _failures.is_empty() else 1)
+
+
+## 같은 원문이 여러 PO 파일에 있으면 번역도 같아야 한다(다르면 Godot이 아무거나 고른다).
+func _check_po_conflicts() -> void:
+	var seen := {}
+	var re := RegEx.create_from_string("msgid \"((?:[^\"\\\\]|\\\\.)*)\"\nmsgstr \"((?:[^\"\\\\]|\\\\.)*)\"")
+	for po in DirAccess.get_files_at("res://locale/en"):
+		if po.get_extension() != "po":
+			continue
+		for m in re.search_all(FileAccess.get_file_as_string("res://locale/en/" + po)):
+			var id := m.get_string(1)
+			if id.is_empty():
+				continue
+			_checks += 1
+			if seen.has(id) and seen[id][0] != m.get_string(2):
+				_fail("같은 원문의 번역이 다르다: %s → %s (%s) / %s (%s)" % [id, seen[id][0], seen[id][1], m.get_string(2), po])
+			seen[id] = [m.get_string(2), po]
 
 
 ## 화면 글 원문 -> 처음 나온 곳("파일:줄")

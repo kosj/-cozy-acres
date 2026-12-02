@@ -51,6 +51,10 @@ msgstr "Villagers"
 msgid "행동"
 msgstr "Act"
 
+# 출하 상자 앞 행동 버튼("출하"는 아침 정산 도장 SHIPPED 와 겹쳐서 따로 둔다)
+msgid "넣기"
+msgstr "Ship"
+
 msgid "씨앗 상점"
 msgstr "Seed shop"
 
