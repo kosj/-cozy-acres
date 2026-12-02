@@ -14,6 +14,7 @@ func _ready() -> void:
 
 	# --lang=ko|en (없으면 ko). 설정 파일에는 남기지 않는다.
 	Locale.set_language(args.get("lang", "ko"), false)
+	Quality.auto_adjust = false  # 화면 캡처는 늘 같은 품질로
 	if args.has("touch"):
 		Platform.is_touch = true
 	if args.has("quality"):

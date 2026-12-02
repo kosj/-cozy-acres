@@ -308,7 +308,7 @@ func _refresh_text() -> void:
 	_body.text = _wrap_words(_fill(tr(s["text"])), _body, BODY_WIDTH)
 	var total := STEPS.size() - 1
 	_progress.text = "  %d/%d" % [mini(step + 1, total), total] if current_id() != &"done" else "  " + tr("다 했어요")
-	_arrow.text = "▾" if collapsed else "▴"
+	_arrow.text = "▼" if collapsed else "▲"
 
 
 func _refresh_layout() -> void:

@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dj513nk6y1b2i"
-path.s3tc="res://.godot/imported/tool_hoe_tool_hoe_albedo.png-096a5dac1514f8eda307e9ea7cfc1d1c.s3tc.ctex"
-path.etc2="res://.godot/imported/tool_hoe_tool_hoe_albedo.png-096a5dac1514f8eda307e9ea7cfc1d1c.etc2.ctex"
+path="res://.godot/imported/tool_hoe_tool_hoe_albedo.png-096a5dac1514f8eda307e9ea7cfc1d1c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "02b99a551e62e2007e9701f66951b2db"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tools/tool_hoe_tool_hoe_albedo.png"
-dest_files=["res://.godot/imported/tool_hoe_tool_hoe_albedo.png-096a5dac1514f8eda307e9ea7cfc1d1c.s3tc.ctex", "res://.godot/imported/tool_hoe_tool_hoe_albedo.png-096a5dac1514f8eda307e9ea7cfc1d1c.etc2.ctex"]
+dest_files=["res://.godot/imported/tool_hoe_tool_hoe_albedo.png-096a5dac1514f8eda307e9ea7cfc1d1c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

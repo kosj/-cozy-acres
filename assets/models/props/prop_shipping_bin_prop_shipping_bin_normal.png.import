@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dt8rlfcyjbcbk"
-path.s3tc="res://.godot/imported/prop_shipping_bin_prop_shipping_bin_normal.png-dcf4c7c229d9f1ef108c13a7ab0f7378.s3tc.ctex"
-path.etc2="res://.godot/imported/prop_shipping_bin_prop_shipping_bin_normal.png-dcf4c7c229d9f1ef108c13a7ab0f7378.etc2.ctex"
+path="res://.godot/imported/prop_shipping_bin_prop_shipping_bin_normal.png-dcf4c7c229d9f1ef108c13a7ab0f7378.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "18edb1ae267083749c0a7c3e214f024a"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/prop_shipping_bin_prop_shipping_bin_normal.png"
-dest_files=["res://.godot/imported/prop_shipping_bin_prop_shipping_bin_normal.png-dcf4c7c229d9f1ef108c13a7ab0f7378.s3tc.ctex", "res://.godot/imported/prop_shipping_bin_prop_shipping_bin_normal.png-dcf4c7c229d9f1ef108c13a7ab0f7378.etc2.ctex"]
+dest_files=["res://.godot/imported/prop_shipping_bin_prop_shipping_bin_normal.png-dcf4c7c229d9f1ef108c13a7ab0f7378.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

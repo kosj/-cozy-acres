@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://civtyatlrjyal"
-path.s3tc="res://.godot/imported/tool_pickaxe_tool_pickaxe_normal.png-9c01952388fe1acad8f87d8d021f509c.s3tc.ctex"
-path.etc2="res://.godot/imported/tool_pickaxe_tool_pickaxe_normal.png-9c01952388fe1acad8f87d8d021f509c.etc2.ctex"
+path="res://.godot/imported/tool_pickaxe_tool_pickaxe_normal.png-9c01952388fe1acad8f87d8d021f509c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "df51573a65f957dd0ee6303774ae9e87"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tools/tool_pickaxe_tool_pickaxe_normal.png"
-dest_files=["res://.godot/imported/tool_pickaxe_tool_pickaxe_normal.png-9c01952388fe1acad8f87d8d021f509c.s3tc.ctex", "res://.godot/imported/tool_pickaxe_tool_pickaxe_normal.png-9c01952388fe1acad8f87d8d021f509c.etc2.ctex"]
+dest_files=["res://.godot/imported/tool_pickaxe_tool_pickaxe_normal.png-9c01952388fe1acad8f87d8d021f509c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

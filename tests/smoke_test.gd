@@ -45,7 +45,10 @@ func _ready() -> void:
 	_test_gift_rules()
 
 	Quality.apply(Quality.Preset.LOW)
-	_expect(is_equal_approx(get_viewport().scaling_3d_scale, 0.7), "LOW 프리셋에서 3D 해상도 0.7배")
+	_expect(get_viewport().scaling_3d_scale <= 0.7 + 0.001 and is_equal_approx(get_viewport().scaling_3d_scale, Quality.scale_for(get_viewport().size)), "LOW 프리셋에서 3D 해상도 0.7배 이하 (%.2f)" % get_viewport().scaling_3d_scale)
+	# 휴대폰(기기 픽셀 비율 3, 1170x2532)에서는 픽셀 예산에 맞춰 더 낮춘다.
+	var phone := Quality.scale_for(Vector2i(1170, 2532))
+	_expect(phone < 0.5 and phone >= Quality.MIN_SCALE, "휴대폰 화면에서 3D 해상도가 픽셀 예산에 맞춰진다 (%.2f배, %.2f백만 픽셀)" % [phone, 1170 * 2532 * phone * phone / 1e6])
 
 	_delete_save()
 	_finish()

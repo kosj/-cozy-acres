@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxaapycui4r2k"
-path.s3tc="res://.godot/imported/crop_turnip_crop_turnip_normal.png-5bfb61d535090894c5337835c20e4a86.s3tc.ctex"
-path.etc2="res://.godot/imported/crop_turnip_crop_turnip_normal.png-5bfb61d535090894c5337835c20e4a86.etc2.ctex"
+path="res://.godot/imported/crop_turnip_crop_turnip_normal.png-5bfb61d535090894c5337835c20e4a86.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "58110e04379da7c6272e96cd9b9370c0"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/crops/crop_turnip_crop_turnip_normal.png"
-dest_files=["res://.godot/imported/crop_turnip_crop_turnip_normal.png-5bfb61d535090894c5337835c20e4a86.s3tc.ctex", "res://.godot/imported/crop_turnip_crop_turnip_normal.png-5bfb61d535090894c5337835c20e4a86.etc2.ctex"]
+dest_files=["res://.godot/imported/crop_turnip_crop_turnip_normal.png-5bfb61d535090894c5337835c20e4a86.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

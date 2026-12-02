@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7ksjthg1fr4p"
-path.s3tc="res://.godot/imported/tool_pickaxe_tool_pickaxe_albedo.png-9e0db3cce8728b835f34113aec0545a0.s3tc.ctex"
-path.etc2="res://.godot/imported/tool_pickaxe_tool_pickaxe_albedo.png-9e0db3cce8728b835f34113aec0545a0.etc2.ctex"
+path="res://.godot/imported/tool_pickaxe_tool_pickaxe_albedo.png-9e0db3cce8728b835f34113aec0545a0.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "7ed484378b15f2d0e69a83efb42db673"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/tools/tool_pickaxe_tool_pickaxe_albedo.png"
-dest_files=["res://.godot/imported/tool_pickaxe_tool_pickaxe_albedo.png-9e0db3cce8728b835f34113aec0545a0.s3tc.ctex", "res://.godot/imported/tool_pickaxe_tool_pickaxe_albedo.png-9e0db3cce8728b835f34113aec0545a0.etc2.ctex"]
+dest_files=["res://.godot/imported/tool_pickaxe_tool_pickaxe_albedo.png-9e0db3cce8728b835f34113aec0545a0.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

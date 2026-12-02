@@ -76,6 +76,15 @@ func _check_glyphs() -> void:
 	for po in DirAccess.get_files_at("res://locale/en"):
 		if po.get_extension() == "po":
 			texts.append_array(_po_strings("res://locale/en/" + po))
+	# 코드에 직접 쓴 글자(▼, ×, … 등). 개발자만 보는 기록(print, push_*) 줄은 뺀다.
+	var literal := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
+	for path in _gd_files("res://src"):
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			var code := line.strip_edges()
+			if code.begins_with("#") or code.begins_with("print") or code.begins_with("push_") or code.contains("print(") or code.contains("printerr("):
+				continue
+			for m in literal.search_all(line):
+				texts.append(m.get_string(1))
 	var csv := FileAccess.open("res://data/dialogue.csv", FileAccess.READ)
 	while csv and not csv.eof_reached():
 		texts.append_array(csv.get_csv_line())
@@ -102,6 +111,16 @@ func _check_glyphs() -> void:
 	_expect(missing.is_empty(), "게임 글 %d개의 글자가 모두 글꼴에 있다%s" % [texts.size(), "" if missing.is_empty() else " — 없음: " + ", ".join(sample)])
 	if not hand_only.is_empty():
 		print("  참고: 손글씨 글꼴에 없어 본문 글꼴로 대신 그리는 한글 %d자" % hand_only.size())
+
+
+static func _gd_files(dir: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for f in DirAccess.get_files_at(dir):
+		if f.get_extension() == "gd":
+			out.append(dir + "/" + f)
+	for d in DirAccess.get_directories_at(dir):
+		out.append_array(_gd_files(dir + "/" + d))
+	return out
 
 
 static func _po_strings(path: String) -> PackedStringArray:

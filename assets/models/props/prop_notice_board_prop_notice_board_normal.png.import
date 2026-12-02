@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqjy8fr433a5j"
-path.s3tc="res://.godot/imported/prop_notice_board_prop_notice_board_normal.png-fc745f8c9e20b12ad9b373f8c60d4812.s3tc.ctex"
-path.etc2="res://.godot/imported/prop_notice_board_prop_notice_board_normal.png-fc745f8c9e20b12ad9b373f8c60d4812.etc2.ctex"
+path="res://.godot/imported/prop_notice_board_prop_notice_board_normal.png-fc745f8c9e20b12ad9b373f8c60d4812.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "4b1d2cbb65b54ba58753891cb01202eb"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/prop_notice_board_prop_notice_board_normal.png"
-dest_files=["res://.godot/imported/prop_notice_board_prop_notice_board_normal.png-fc745f8c9e20b12ad9b373f8c60d4812.s3tc.ctex", "res://.godot/imported/prop_notice_board_prop_notice_board_normal.png-fc745f8c9e20b12ad9b373f8c60d4812.etc2.ctex"]
+dest_files=["res://.godot/imported/prop_notice_board_prop_notice_board_normal.png-fc745f8c9e20b12ad9b373f8c60d4812.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

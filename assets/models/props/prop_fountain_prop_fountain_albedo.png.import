@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b75q5a4buvlwi"
-path.s3tc="res://.godot/imported/prop_fountain_prop_fountain_albedo.png-b146eec3f1ac84c6eb62c771f36fb57a.s3tc.ctex"
-path.etc2="res://.godot/imported/prop_fountain_prop_fountain_albedo.png-b146eec3f1ac84c6eb62c771f36fb57a.etc2.ctex"
+path="res://.godot/imported/prop_fountain_prop_fountain_albedo.png-b146eec3f1ac84c6eb62c771f36fb57a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "0349621b5c03754d99f57396dbbb4b31"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/prop_fountain_prop_fountain_albedo.png"
-dest_files=["res://.godot/imported/prop_fountain_prop_fountain_albedo.png-b146eec3f1ac84c6eb62c771f36fb57a.s3tc.ctex", "res://.godot/imported/prop_fountain_prop_fountain_albedo.png-b146eec3f1ac84c6eb62c771f36fb57a.etc2.ctex"]
+dest_files=["res://.godot/imported/prop_fountain_prop_fountain_albedo.png-b146eec3f1ac84c6eb62c771f36fb57a.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

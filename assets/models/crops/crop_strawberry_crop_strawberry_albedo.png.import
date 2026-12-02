@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwssrwss0gdha"
-path.s3tc="res://.godot/imported/crop_strawberry_crop_strawberry_albedo.png-a56d5111abc41c0a68dbdd8f58603211.s3tc.ctex"
-path.etc2="res://.godot/imported/crop_strawberry_crop_strawberry_albedo.png-a56d5111abc41c0a68dbdd8f58603211.etc2.ctex"
+path="res://.godot/imported/crop_strawberry_crop_strawberry_albedo.png-a56d5111abc41c0a68dbdd8f58603211.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "522367f016b83c9111aff92e2146b480"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/crops/crop_strawberry_crop_strawberry_albedo.png"
-dest_files=["res://.godot/imported/crop_strawberry_crop_strawberry_albedo.png-a56d5111abc41c0a68dbdd8f58603211.s3tc.ctex", "res://.godot/imported/crop_strawberry_crop_strawberry_albedo.png-a56d5111abc41c0a68dbdd8f58603211.etc2.ctex"]
+dest_files=["res://.godot/imported/crop_strawberry_crop_strawberry_albedo.png-a56d5111abc41c0a68dbdd8f58603211.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

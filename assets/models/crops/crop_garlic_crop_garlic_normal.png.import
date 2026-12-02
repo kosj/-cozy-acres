@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ct1v5i76ftgph"
-path.s3tc="res://.godot/imported/crop_garlic_crop_garlic_normal.png-1c2fa90207a6d8692c843f1c530a14d0.s3tc.ctex"
-path.etc2="res://.godot/imported/crop_garlic_crop_garlic_normal.png-1c2fa90207a6d8692c843f1c530a14d0.etc2.ctex"
+path="res://.godot/imported/crop_garlic_crop_garlic_normal.png-1c2fa90207a6d8692c843f1c530a14d0.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "2261b1e0ce795ee4d6d9d1a5027a4866"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/crops/crop_garlic_crop_garlic_normal.png"
-dest_files=["res://.godot/imported/crop_garlic_crop_garlic_normal.png-1c2fa90207a6d8692c843f1c530a14d0.s3tc.ctex", "res://.godot/imported/crop_garlic_crop_garlic_normal.png-1c2fa90207a6d8692c843f1c530a14d0.etc2.ctex"]
+dest_files=["res://.godot/imported/crop_garlic_crop_garlic_normal.png-1c2fa90207a6d8692c843f1c530a14d0.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

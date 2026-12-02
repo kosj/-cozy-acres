@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0saacdo223va"
-path.s3tc="res://.godot/imported/bld_cottage_a_bld_cottage_a_normal.png-28ab86a5c10d450dc5ba05c79167473c.s3tc.ctex"
-path.etc2="res://.godot/imported/bld_cottage_a_bld_cottage_a_normal.png-28ab86a5c10d450dc5ba05c79167473c.etc2.ctex"
+path="res://.godot/imported/bld_cottage_a_bld_cottage_a_normal.png-28ab86a5c10d450dc5ba05c79167473c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "2ac4e280cf03d58ae5f460f232d9e8a8"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/buildings/bld_cottage_a_bld_cottage_a_normal.png"
-dest_files=["res://.godot/imported/bld_cottage_a_bld_cottage_a_normal.png-28ab86a5c10d450dc5ba05c79167473c.s3tc.ctex", "res://.godot/imported/bld_cottage_a_bld_cottage_a_normal.png-28ab86a5c10d450dc5ba05c79167473c.etc2.ctex"]
+dest_files=["res://.godot/imported/bld_cottage_a_bld_cottage_a_normal.png-28ab86a5c10d450dc5ba05c79167473c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnd658qetgi6"
-path.s3tc="res://.godot/imported/prop_seed_stand_prop_seed_stand_normal.png-b126901bf1457042cb2cce2f3ef1f83d.s3tc.ctex"
-path.etc2="res://.godot/imported/prop_seed_stand_prop_seed_stand_normal.png-b126901bf1457042cb2cce2f3ef1f83d.etc2.ctex"
+path="res://.godot/imported/prop_seed_stand_prop_seed_stand_normal.png-b126901bf1457042cb2cce2f3ef1f83d.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "fefe1943c89c0bcb3f07d6ceac3aff2c"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/prop_seed_stand_prop_seed_stand_normal.png"
-dest_files=["res://.godot/imported/prop_seed_stand_prop_seed_stand_normal.png-b126901bf1457042cb2cce2f3ef1f83d.s3tc.ctex", "res://.godot/imported/prop_seed_stand_prop_seed_stand_normal.png-b126901bf1457042cb2cce2f3ef1f83d.etc2.ctex"]
+dest_files=["res://.godot/imported/prop_seed_stand_prop_seed_stand_normal.png-b126901bf1457042cb2cce2f3ef1f83d.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0kbcwblggpad"
-path.s3tc="res://.godot/imported/crop_young_crop_young_normal.png-7237a4b23ee397d90b61ae0d1c9bab8c.s3tc.ctex"
-path.etc2="res://.godot/imported/crop_young_crop_young_normal.png-7237a4b23ee397d90b61ae0d1c9bab8c.etc2.ctex"
+path="res://.godot/imported/crop_young_crop_young_normal.png-7237a4b23ee397d90b61ae0d1c9bab8c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "f3fd675704a2c195dcb915aead343cd1"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/crops/crop_young_crop_young_normal.png"
-dest_files=["res://.godot/imported/crop_young_crop_young_normal.png-7237a4b23ee397d90b61ae0d1c9bab8c.s3tc.ctex", "res://.godot/imported/crop_young_crop_young_normal.png-7237a4b23ee397d90b61ae0d1c9bab8c.etc2.ctex"]
+dest_files=["res://.godot/imported/crop_young_crop_young_normal.png-7237a4b23ee397d90b61ae0d1c9bab8c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

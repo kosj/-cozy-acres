@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dlgulyd2k0se7"
-path.s3tc="res://.godot/imported/tree_oak_tree_oak_normal.png-f1500e2ca50a67c480334f4ed91fcf7b.s3tc.ctex"
-path.etc2="res://.godot/imported/tree_oak_tree_oak_normal.png-f1500e2ca50a67c480334f4ed91fcf7b.etc2.ctex"
+path="res://.godot/imported/tree_oak_tree_oak_normal.png-f1500e2ca50a67c480334f4ed91fcf7b.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "0dcdde940df7cbcaffd21429135f725d"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/trees/tree_oak_tree_oak_normal.png"
-dest_files=["res://.godot/imported/tree_oak_tree_oak_normal.png-f1500e2ca50a67c480334f4ed91fcf7b.s3tc.ctex", "res://.godot/imported/tree_oak_tree_oak_normal.png-f1500e2ca50a67c480334f4ed91fcf7b.etc2.ctex"]
+dest_files=["res://.godot/imported/tree_oak_tree_oak_normal.png-f1500e2ca50a67c480334f4ed91fcf7b.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=1
 compress/channel_pack=0

@@ -3,11 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5eeu4pohjv1"
-path.s3tc="res://.godot/imported/prop_fence_wood_a_prop_fence_wood_a_albedo.png-49b75cc7bbae502878d82378e0ab843f.s3tc.ctex"
-path.etc2="res://.godot/imported/prop_fence_wood_a_prop_fence_wood_a_albedo.png-49b75cc7bbae502878d82378e0ab843f.etc2.ctex"
+path="res://.godot/imported/prop_fence_wood_a_prop_fence_wood_a_albedo.png-49b75cc7bbae502878d82378e0ab843f.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "7d660783f80888b7ef9385076fcedfe8"
@@ -16,15 +14,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/props/prop_fence_wood_a_prop_fence_wood_a_albedo.png"
-dest_files=["res://.godot/imported/prop_fence_wood_a_prop_fence_wood_a_albedo.png-49b75cc7bbae502878d82378e0ab843f.s3tc.ctex", "res://.godot/imported/prop_fence_wood_a_prop_fence_wood_a_albedo.png-49b75cc7bbae502878d82378e0ab843f.etc2.ctex"]
+dest_files=["res://.godot/imported/prop_fence_wood_a_prop_fence_wood_a_albedo.png-49b75cc7bbae502878d82378e0ab843f.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=4
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
-compress/rdo_quality_loss=0.0
+compress/rdo_quality_loss=2.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
