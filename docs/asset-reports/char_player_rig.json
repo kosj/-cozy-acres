@@ -1,0 +1,17 @@
+{
+  "out": "assets/models/characters/char_player.glb",
+  "bones": 23,
+  "animations": {
+    "walk_loop": [
+      1.6,
+      110.4
+    ],
+    "idle_loop": [
+      1.6,
+      245.6
+    ]
+  },
+  "tris": 9971,
+  "height_m": 1.65,
+  "weights": "VARCO 자동 리깅에서 자동 전이 (손질 필요)"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "prop_fence_wood_a",
+  "source": "varco_remesh",
+  "high": "prop_fence_wood_raw.glb",
+  "high_tris": 100000,
+  "low_tris": 1400,
+  "budget_tris": 1500,
+  "texture_px": 1024,
+  "normal_map": true,
+  "dimensions_m": [
+    1.0,
+    0.157,
+    0.757
+  ],
+  "islands_before_cleanup": 1,
+  "faces_removed_as_debris": 0,
+  "out": "assets/models/props/prop_fence_wood_a.glb"
+}

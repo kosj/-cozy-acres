@@ -1,0 +1,41 @@
+name: Setup Godot
+description: Godot 실행 파일과 내보내기 템플릿(웹·윈도우)을 설치하고 캐시한다.
+inputs:
+  version:
+    description: Godot 버전 (예 4.7)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Cache Godot
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/godot
+          ~/.local/share/godot/export_templates
+        key: godot-${{ inputs.version }}-web-win-v1
+    - name: Install Godot
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        V="${{ inputs.version }}"
+        BASE="https://github.com/godotengine/godot/releases/download/${V}-stable"
+        mkdir -p ~/godot ~/.local/share/godot/export_templates/${V}.stable
+        curl -sSL -o /tmp/godot.zip "${BASE}/Godot_v${V}-stable_linux.x86_64.zip"
+        unzip -q /tmp/godot.zip -d /tmp/godot
+        mv /tmp/godot/Godot_v${V}-stable_linux.x86_64 ~/godot/godot
+        curl -sSL -o /tmp/tpl.tpz "${BASE}/Godot_v${V}-stable_export_templates.tpz"
+        unzip -q /tmp/tpl.tpz 'templates/web_nothreads_*' 'templates/windows_release_x86_64*' 'templates/version.txt' -d /tmp/tpl
+        mv /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${V}.stable/
+        rm -f /tmp/tpl.tpz /tmp/godot.zip
+    - name: Add to PATH
+      shell: bash
+      run: echo "$HOME/godot" >> "$GITHUB_PATH"
+    - name: Import project
+      shell: bash
+      run: |
+        # 첫 가져오기에서는 아직 변환되지 않은 글꼴을 테마가 찾지 못해 오류가 찍히므로 두 번 돌린다.
+        godot --headless --path . --import >/dev/null 2>&1 || true
+        godot --headless --path . --import

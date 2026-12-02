@@ -1,0 +1,14 @@
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+
+# 빌드 결과
+build/
+
+# OS·에디터
+.DS_Store
+Thumbs.db
+*.blend1
+*.blend@
+__pycache__/

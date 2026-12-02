@@ -1,0 +1,18 @@
+{
+  "name": "char_player",
+  "source": "varco_remesh",
+  "high": "char_player_raw.glb",
+  "high_tris": 200000,
+  "low_tris": 9971,
+  "budget_tris": 12000,
+  "texture_px": 1024,
+  "normal_map": true,
+  "dimensions_m": [
+    1.632,
+    0.421,
+    1.65
+  ],
+  "islands_before_cleanup": 22,
+  "faces_removed_as_debris": 724,
+  "out": "assets/models/characters/char_player.glb"
+}

@@ -1,0 +1,137 @@
+extends Node
+## 음악·환경음·효과음 재생.
+## 버스 구성: Master ← Music, Ambience, SFX, UI (default_bus_layout.tres)
+## 음악과 환경음은 플레이어 두 개를 번갈아 써서 교차 전환한다.
+## 소리는 data/audio_manifest.csv 의 id로 부르며, 파일이 아직 없으면 조용히 넘어간다.
+##
+## 웹 브라우저는 사용자가 화면을 누르기 전에는 소리를 내지 않으므로,
+## 첫 화면(boot)에서 탭을 받은 뒤 unlock()을 부른다.
+
+const MANIFEST_PATH := "res://data/audio_manifest.csv"
+const SFX_VOICES := 12
+const DEFAULT_FADE := 2.0
+
+var unlocked: bool = false
+
+var _paths: Dictionary = {}  # id -> res:// 경로
+var _cache: Dictionary = {}  # id -> AudioStream
+var _music: Array[AudioStreamPlayer] = []
+var _amb: Array[AudioStreamPlayer] = []
+var _music_idx := 0
+var _amb_idx := 0
+var _music_id := ""
+var _amb_id := ""
+var _sfx: Array[AudioStreamPlayer] = []
+var _ui: AudioStreamPlayer
+var _sfx_next := 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_load_manifest()
+	for i in 2:
+		_music.append(_make_player(&"Music"))
+		_amb.append(_make_player(&"Ambience"))
+	for i in SFX_VOICES:
+		_sfx.append(_make_player(&"SFX"))
+	_ui = _make_player(&"UI")
+
+
+func unlock() -> void:
+	unlocked = true
+
+
+func play_music(id: String, fade: float = DEFAULT_FADE) -> void:
+	if id == _music_id:
+		return
+	_music_id = id
+	_music_idx = _crossfade(_music, _music_idx, id, fade)
+
+
+func play_ambience(id: String, fade: float = DEFAULT_FADE) -> void:
+	if id == _amb_id:
+		return
+	_amb_id = id
+	_amb_idx = _crossfade(_amb, _amb_idx, id, fade)
+
+
+## 효과음. pitch_jitter로 같은 소리를 반복할 때 단조로움을 줄인다.
+func play_sfx(id: String, volume_db: float = 0.0, pitch_jitter: float = 0.06) -> void:
+	var stream := _stream(id)
+	if stream == null or not unlocked:
+		return
+	var p := _sfx[_sfx_next]
+	_sfx_next = (_sfx_next + 1) % SFX_VOICES
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+	p.play()
+
+
+func play_ui(id: String) -> void:
+	var stream := _stream(id)
+	if stream == null or not unlocked:
+		return
+	_ui.stream = stream
+	_ui.play()
+
+
+func set_bus_volume(bus: StringName, linear: float) -> void:
+	var idx := AudioServer.get_bus_index(bus)
+	if idx >= 0:
+		AudioServer.set_bus_volume_db(idx, linear_to_db(clampf(linear, 0.0001, 1.0)))
+
+
+func _crossfade(players: Array[AudioStreamPlayer], current: int, id: String, fade: float) -> int:
+	var old := players[current]
+	var next_idx := (current + 1) % players.size()
+	var new := players[next_idx]
+	if old.playing:
+		var t_out := create_tween()
+		t_out.tween_property(old, "volume_db", -60.0, fade)
+		t_out.tween_callback(old.stop)
+	var stream := _stream(id)
+	if stream == null or not unlocked:
+		return next_idx
+	new.stream = stream
+	new.volume_db = -60.0
+	new.play()
+	create_tween().tween_property(new, "volume_db", 0.0, fade)
+	return next_idx
+
+
+func _stream(id: String) -> AudioStream:
+	if id.is_empty():
+		return null
+	if _cache.has(id):
+		return _cache[id]
+	var path: String = _paths.get(id, "")
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	var s := load(path) as AudioStream
+	_cache[id] = s
+	return s
+
+
+func _make_player(bus: StringName) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = bus
+	add_child(p)
+	return p
+
+
+func _load_manifest() -> void:
+	var f := FileAccess.open(MANIFEST_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var header := f.get_csv_line()
+	var id_col := header.find("id")
+	var file_col := header.find("file")
+	if id_col < 0 or file_col < 0:
+		push_warning("audio_manifest.csv 에 id 또는 file 열이 없습니다")
+		return
+	while not f.eof_reached():
+		var row := f.get_csv_line()
+		if row.size() <= maxi(id_col, file_col) or row[id_col].is_empty():
+			continue
+		_paths[row[id_col]] = "res://assets/audio/" + row[file_col]

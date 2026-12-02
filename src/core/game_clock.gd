@@ -1,0 +1,103 @@
+extends Node
+## 게임 안의 시간과 날짜.
+## 하루는 06:00에 시작해 26:00(다음 날 새벽 2시)에 강제로 끝난다.
+## 기본값은 현실 1초 = 게임 1분이라 하루가 약 20분이다.
+## 10분마다 EventBus.time_changed를 보낸다.
+
+enum Season { SPRING, SUMMER, FALL, WINTER }
+
+const DAY_START_MINUTES := 6 * 60
+const DAY_END_MINUTES := 26 * 60
+const DAYS_PER_SEASON := 28
+const SEASON_NAMES := ["봄", "여름", "가을", "겨울"]
+
+## 현실 1초에 흐르는 게임 분. 디버그 때 높이면 빨리 감기가 된다.
+@export var game_minutes_per_second: float = 1.0
+
+var day: int = 1
+var season: Season = Season.SPRING
+var year: int = 1
+var minutes: int = DAY_START_MINUTES
+var running: bool = false
+
+var _accum: float = 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+
+
+func _process(delta: float) -> void:
+	if not running:
+		return
+	_accum += delta * game_minutes_per_second
+	while _accum >= 1.0:
+		_accum -= 1.0
+		minutes += 1
+		if minutes % 10 == 0:
+			EventBus.time_changed.emit(minutes)
+		if minutes >= DAY_END_MINUTES:
+			end_day()
+			return
+
+
+func _notification(what: int) -> void:
+	# 브라우저 탭이 가려지거나 창이 포커스를 잃으면 시간을 멈춘다.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		if running and is_inside_tree():
+			get_tree().paused = true
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
+		if is_inside_tree():
+			get_tree().paused = false
+
+
+func start_day() -> void:
+	minutes = DAY_START_MINUTES
+	_accum = 0.0
+	running = true
+	EventBus.day_started.emit(day)
+	EventBus.time_changed.emit(minutes)
+
+
+## 잠자리에 들거나 26:00이 되면 호출된다.
+## 날짜를 먼저 넘긴 뒤 day_ended(끝난 날)를 보낸다. 그래야 이 시그널에서 저장하면 다음 날 아침으로 저장된다.
+func end_day() -> void:
+	running = false
+	var finished_day := day
+	var season_changed := false
+	day += 1
+	if day > DAYS_PER_SEASON:
+		day = 1
+		season = ((season + 1) % 4) as Season
+		season_changed = true
+		if season == Season.SPRING:
+			year += 1
+	EventBus.day_ended.emit(finished_day)
+	if season_changed:
+		EventBus.season_changed.emit(season)
+
+
+## 06:00 = 0.0, 26:00 = 1.0. 하늘색과 조명 보간에 쓴다.
+func get_day_fraction() -> float:
+	return clampf(float(minutes - DAY_START_MINUTES) / float(DAY_END_MINUTES - DAY_START_MINUTES), 0.0, 1.0)
+
+
+func format_time() -> String:
+	var hour := floori(minutes / 60.0) % 24
+	return "%02d:%02d" % [hour, minutes % 60]
+
+
+func format_date() -> String:
+	return "%d년차 %s %d일" % [year, SEASON_NAMES[season], day]
+
+
+func to_dict() -> Dictionary:
+	return {"day": day, "season": season, "year": year}
+
+
+func from_dict(d: Dictionary) -> void:
+	day = int(d.get("day", 1))
+	season = int(d.get("season", 0)) as Season
+	year = int(d.get("year", 1))
+	minutes = DAY_START_MINUTES
+	running = false

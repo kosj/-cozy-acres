@@ -1,0 +1,21 @@
+# 줄바꿈 통일
+* text=auto eol=lf
+*.gd text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.cfg text eol=lf
+
+# 원본 아트(대용량)는 Git LFS로 관리
+art_source/**/*.blend filter=lfs diff=lfs merge=lfs -text
+art_source/**/*.glb filter=lfs diff=lfs merge=lfs -text
+art_source/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+art_source/**/*.png filter=lfs diff=lfs merge=lfs -text
+art_source/**/*.psd filter=lfs diff=lfs merge=lfs -text
+art_source/**/*.wav filter=lfs diff=lfs merge=lfs -text
+
+# 게임용 에셋은 바이너리로 취급
+*.glb binary
+*.png binary
+*.ogg binary
+*.wav binary
+*.otf binary
