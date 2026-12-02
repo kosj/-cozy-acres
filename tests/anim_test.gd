@@ -6,6 +6,7 @@ extends Node3D
 ## - 내려치는 순간 날 끝이 땅(높이 0~6cm)에 닿고, 몸 앞 0.35~1.2m 에 떨어진다
 ## - 발은 대기 자세 자리에서 4cm 넘게 미끄러지지 않는다(다리 IK)
 ## - 도구 날이 머리를 뚫지 않는다(머리 뼈에서 18cm 넘게 떨어져 있다)
+## - 자루가 얼굴 앞이나 머리를 지나가지 않는다(머리 가운데에서 자루 선분까지 17cm 넘게)
 ## 눈으로 보는 검수표는 tests/anim_sheet.gd.
 
 const CASES := [
@@ -47,6 +48,7 @@ func _ready() -> void:
 		var worst_left := 0.0
 		var worst_foot := 0.0
 		var closest_head := INF
+		var closest_handle := INF
 		for i in STEPS + 1:
 			var t := timing.y * i / STEPS
 			player.debug_action(anim_name, tool, t)
@@ -61,10 +63,16 @@ func _ready() -> void:
 				worst_foot = maxf(worst_foot, _bone(sk, vis, f).distance_to(feet[f]))
 			if tool >= 0 and tool != ItemData.Tool.WATERING_CAN:
 				closest_head = minf(closest_head, rig.contact_point().distance_to(_bone(sk, vis, "Head") + Vector3(0, 0.08, 0)))
+				# 머리(뼈 위 14cm가 얼굴 가운데쯤)에서 쥔 손~날 끝 선분까지
+				var head := _bone(sk, vis, "Head") + Vector3(0, 0.14, 0.02)
+				var grip := vis.to_local(targets[0].global_position)
+				var seg := Geometry3D.get_closest_point_to_segment(head, grip, rig.contact_point())
+				closest_handle = minf(closest_handle, seg.distance_to(head))
 		_expect(worst_right <= 0.07, "%s 오른손이 자루에 붙어 있다 (가장 멀 때 %.3fm)" % [label, worst_right])
 		if anim_name == &"swing":
 			_expect(worst_left <= 0.09, "%s 왼손도 자루를 쥔다 (가장 멀 때 %.3fm)" % [label, worst_left])
 			_expect(closest_head >= 0.18, "%s 날이 머리를 뚫지 않는다 (가장 가까울 때 %.2fm)" % [label, closest_head])
+			_expect(closest_handle >= 0.17, "%s 자루가 얼굴·머리를 지나가지 않는다 (가장 가까울 때 %.2fm)" % [label, closest_handle])
 			player.debug_action(anim_name, tool, timing.x)
 			await sk.skeleton_updated
 			var tip := rig.contact_point()

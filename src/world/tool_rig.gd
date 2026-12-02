@@ -4,8 +4,8 @@ extends Node3D
 ## 두 손이 IK로 자루를 따라 잡고, 몸통은 무릎·허리를 굽히며 따라온다(BodyPoseModifier + 다리 IK).
 ##
 ## 도구 공간(ToolPivot): 원점 = 오른손이 쥐는 곳, +Y = 자루에서 날 쪽, +Z = 날·끝이 내려치는 방향.
-## pitch 0이면 자루가 위, 90이면 앞으로 수평, 180이면 아래. 내려치는 순간(impact)의 손 위치와 각도는
-## 날이 앞 칸 가운데 땅에 닿도록 play() 할 때 계산한다.
+## pitch 0이면 자루가 위, 90이면 앞으로 수평, 180이면 아래. roll 은 자루 끝을 캐릭터 오른쪽으로 눕히는 각도.
+## 내려치는 순간(impact)의 손 위치와 각도는 날이 앞 칸 가운데 땅에 닿도록 play() 할 때 계산한다.
 ## 캐릭터 공간: Visual 기준 +Z 앞, +Y 위, +X 캐릭터 왼쪽. 오른손은 -X 쪽.
 
 ## 대기 동작에서 오른손(손목) 자리. 시작·끝 자세를 여기에 맞춰 대기 동작과 이음매 없이 섞는다.
@@ -25,15 +25,15 @@ const BLEND_OUT := 0.1
 const TOOLS := {
 	ItemData.Tool.HOE: {
 		"model": preload("res://assets/models/tools/tool_hoe.glb"), "mount": -90.0, "scale": 0.75,
-		"left": -0.17, "contact": Vector3(0, 1.0, 0.24), "crouch": 0.1, "lean": 24.0,
+		"left": -0.17, "contact": Vector3(0, 1.0, 0.24), "crouch": 0.08, "lean": 20.0,
 	},
 	ItemData.Tool.AXE: {
-		"model": preload("res://assets/models/tools/tool_axe.glb"), "mount": 0.0, "scale": 0.95,
-		"left": -0.1, "contact": Vector3(0, 0.66, 0.27), "crouch": 0.16, "lean": 34.0,
+		"model": preload("res://assets/models/tools/tool_axe.glb"), "mount": 0.0, "scale": 1.08,
+		"left": -0.1, "contact": Vector3(0, 0.66, 0.27), "crouch": 0.1, "lean": 24.0,
 	},
 	ItemData.Tool.PICKAXE: {
-		"model": preload("res://assets/models/tools/tool_pickaxe.glb"), "mount": 90.0, "scale": 0.9,
-		"left": -0.11, "contact": Vector3(0, 0.71, 0.3), "crouch": 0.16, "lean": 32.0,
+		"model": preload("res://assets/models/tools/tool_pickaxe.glb"), "mount": 90.0, "scale": 1.0,
+		"left": -0.11, "contact": Vector3(0, 0.71, 0.3), "crouch": 0.1, "lean": 24.0,
 	},
 	ItemData.Tool.WATERING_CAN: {
 		"model": preload("res://assets/models/tools/tool_watering_can.glb"), "mount": 0.0, "scale": 1.0,
@@ -44,15 +44,18 @@ const TOOLS := {
 ## 동작별 키: t(초), p(오른손 자리), pitch(도), crouch, lean, twist, left(왼손을 자루에 얹는 정도),
 ## ease(이 키까지 가는 모양: in = 점점 빠르게, out = 점점 느리게, inout). "impact": true 인 키는 play() 가 채운다.
 const SWING := [
-	# 손에 늘어뜨려 든 채(날이 아래)에서 시작해, 몸 앞으로 들어 올려 머리 뒤까지 감았다가 내려친다.
-	{"t": 0.0, "p": CARRY, "pitch": 155.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
-	{"t": 0.12, "p": Vector3(-0.1, 1.0, 0.32), "pitch": 75.0, "crouch": 0.01, "lean": 2.0, "twist": 0.0, "left": 1.0, "ease": "inout"},
-	{"t": 0.26, "p": Vector3(-0.07, 1.42, 0.03), "pitch": -38.0, "crouch": 0.03, "lean": -9.0, "twist": 10.0, "left": 1.0, "ease": "out"},
-	{"t": 0.31, "p": Vector3(-0.07, 1.44, 0.0), "pitch": -46.0, "crouch": 0.04, "lean": -10.0, "twist": 8.0, "left": 1.0, "ease": "inout"},
-	{"t": 0.4, "impact": true, "twist": 0.0, "left": 1.0, "ease": "in"},
-	{"t": 0.47, "recoil": true, "twist": 0.0, "left": 1.0, "ease": "out"},
-	{"t": 0.6, "p": Vector3(-0.1, 1.0, 0.32), "pitch": 75.0, "crouch": 0.02, "lean": 3.0, "twist": 0.0, "left": 1.0, "ease": "inout"},
-	{"t": 0.74, "p": CARRY, "pitch": 155.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
+	# 몸 앞으로 들어 올린 뒤 오른쪽 어깨 위로 감아(자루가 얼굴 앞을 지나지 않게 머리 오른쪽·뒤로),
+	# 몸을 오른쪽으로 비틀었다가 풀면서 앞 칸으로 내려친다. 짧은 팔·큰 머리 비율이라 손은 머리 위가 아니라
+	# 오른쪽 귀 옆까지만 올라가고, 도구 머리가 어깨 뒤 위로 넘어가 크게 감은 것처럼 보이게 한다.
+	{"t": 0.0, "p": CARRY, "pitch": 155.0, "roll": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
+	{"t": 0.09, "p": Vector3(-0.13, 0.98, 0.3), "pitch": 72.0, "roll": 4.0, "crouch": 0.02, "lean": 4.0, "twist": -4.0, "left": 1.0, "ease": "inout"},
+	{"t": 0.17, "p": Vector3(-0.25, 1.2, 0.1), "pitch": 8.0, "roll": 20.0, "crouch": 0.03, "lean": 0.0, "twist": -12.0, "left": 1.0, "ease": "inout"},
+	{"t": 0.25, "p": Vector3(-0.24, 1.42, -0.06), "pitch": -24.0, "roll": 9.0, "crouch": 0.04, "lean": -3.0, "twist": -18.0, "left": 1.0, "ease": "out"},
+	{"t": 0.31, "p": Vector3(-0.24, 1.44, -0.08), "pitch": -31.0, "roll": 10.0, "crouch": 0.05, "lean": -4.0, "twist": -20.0, "left": 1.0, "ease": "inout"},
+	{"t": 0.4, "impact": true, "roll": 0.0, "twist": 3.0, "left": 1.0, "ease": "in"},
+	{"t": 0.47, "recoil": true, "roll": 0.0, "twist": 2.0, "left": 1.0, "ease": "out"},
+	{"t": 0.6, "p": Vector3(-0.12, 0.98, 0.32), "pitch": 78.0, "roll": 0.0, "crouch": 0.02, "lean": 4.0, "twist": 0.0, "left": 1.0, "ease": "inout"},
+	{"t": 0.74, "p": CARRY, "pitch": 155.0, "roll": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 ]
 const WATER := [
 	# 옆에 든 물뿌리개를 앞으로 내밀고, 주둥이를 숙여 붓다가(살짝 흔들림) 거둔다.
@@ -343,8 +346,9 @@ func _sample(t: float) -> void:
 	u = _ease(u, b.get("ease", "inout"))
 	var p: Vector3 = (a["p"] as Vector3).lerp(b["p"], u)
 	var pitch := lerpf(a["pitch"], b["pitch"], u)
+	var roll := lerpf(a.get("roll", 0.0), b.get("roll", 0.0), u)
 	_pivot.position = p
-	_pivot.basis = Basis(Vector3.RIGHT, deg_to_rad(pitch))
+	_pivot.basis = Basis(Vector3.BACK, deg_to_rad(roll)) * Basis(Vector3.RIGHT, deg_to_rad(pitch))
 	_body.crouch = lerpf(a["crouch"], b["crouch"], u)
 	_body.lean = lerpf(a["lean"], b["lean"], u)
 	_body.twist = lerpf(a["twist"], b["twist"], u)

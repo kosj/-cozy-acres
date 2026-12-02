@@ -86,16 +86,20 @@ func _ready() -> void:
 			var kv := pair.split(":")
 			env.set(kv[0], str_to_var(kv[1]))
 
-	# --pose=동작:초 → 플레이어를 그 동작의 그 순간에 멈춰 세운다(동작 확인용). 예: --pose=swing:0.25
+	# --pose=동작:초[:도구[:방향]] → 플레이어를 그 동작의 그 순간에 멈춰 세운다(동작 확인용).
+	# 예: --pose=swing:0.25, --pose=swing:0.31:pickaxe:east (방향: south 기본, north, east, west)
 	if args.has("pose"):
 		var parts: PackedStringArray = args["pose"].split(":")
 		var player: Player = farm.get_node("Player")
 		var tool := {"swing": ItemData.Tool.HOE, "water": ItemData.Tool.WATERING_CAN}.get(parts[0], -1) as int
+		if parts.size() > 2:
+			tool = ItemData.Tool.keys().find(parts[2].to_upper())
 		player.set_process(false)
 		player.set_physics_process(false)
-		# 앞모습을 보려면 카메라 쪽(남쪽, +Z)을 보게 한다.
-		player.facing = Vector3.BACK
-		player.get_node("Visual").rotation.y = 0.0
+		# 기본은 앞모습(카메라 쪽, 남쪽 +Z)
+		var dirs := {"south": Vector3.BACK, "north": Vector3.FORWARD, "east": Vector3.RIGHT, "west": Vector3.LEFT}
+		var dir: Vector3 = dirs.get(parts[3] if parts.size() > 3 else "south", Vector3.BACK)
+		player.face_direction(dir)
 		player.debug_action(StringName(parts[0]), tool, float(parts[1]))
 	if args.has("shop"):
 		EventBus.open_shop.emit()
