@@ -14,6 +14,7 @@ var _toast: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
 var _menu: Button
+var _pause: Button
 
 
 func _ready() -> void:
@@ -28,6 +29,13 @@ func _ready() -> void:
 	_menu.position = Vector2(MARGIN, MARGIN)
 	_menu.pressed.connect(_open_social)
 	add_child(_menu)
+	# 메뉴(설정·조작 안내·처음 화면으로). 키보드는 Esc.
+	_pause = Look.icon_button("", InkIcon.Kind.MENU)
+	_pause.tooltip_text = tr("메뉴")
+	_pause.focus_mode = Control.FOCUS_NONE
+	_pause.custom_minimum_size = Vector2(54, 54)
+	_pause.pressed.connect(_open_menu)
+	add_child(_pause)
 
 	_hotbar = Hotbar.new()
 	add_child(_hotbar)
@@ -92,6 +100,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	# 마우스 휠로 칸을 넘기지 않는다(카메라 확대에 쓴다).
 
 
+func _open_menu() -> void:
+	AudioDirector.play_ui("ui_click")
+	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+	if dialogs and GameClock.running:
+		dialogs.call("open_menu")
+
+
 func _open_social() -> void:
 	AudioDirector.play_ui("ui_click")
 	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
@@ -103,6 +118,8 @@ func _open_social() -> void:
 ## 세로 화면 + 터치일 때는 핫바가 조이스틱·버튼과 겹치므로 그 위로 올린다.
 func _layout() -> void:
 	var view := size
+	_menu.reset_size()
+	_pause.position = Vector2(_menu.position.x + _menu.size.x + 10.0, MARGIN)
 	_calendar.reset_size()
 	_calendar.position = Vector2(view.x - _calendar.size.x - MARGIN, MARGIN)
 	_hotbar.reset_size()

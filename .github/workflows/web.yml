@@ -60,6 +60,10 @@ jobs:
       - name: Animation test
         run: godot --headless --path . res://tests/anim_test.tscn
 
+      # 새 게임 → 저장 → 첫 화면 → 이어 하기 → 새로 시작, 언어 바꾸고 장소 다시 그리기
+      - name: Flow test
+        run: godot --headless --path . res://tests/flow_test.tscn
+
       - name: Tutorial test
         run: godot --headless --path . res://tests/tutorial_test.tscn
 

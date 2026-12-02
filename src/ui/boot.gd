@@ -7,6 +7,7 @@ var _starting := false
 var _title: Label
 var _season: Label
 var _hint: Label
+var _actions: VBoxContainer
 var _lang_buttons := {}
 var _credits_button: Button
 var _version: Label
@@ -23,7 +24,6 @@ func _ready() -> void:
 	sb.wobble = 0.0
 	sb.corner = 0.0
 	paper.add_theme_stylebox_override("panel", sb)
-	paper.gui_input.connect(_on_paper_input)
 	add_child(paper)
 
 	var center := VBoxContainer.new()
@@ -78,7 +78,11 @@ func _ready() -> void:
 		langs.add_child(b)
 		_lang_buttons[code] = b
 
-	_hint = Look.hand("", 26, Look.INK_SOFT)
+	_actions = VBoxContainer.new()
+	_actions.add_theme_constant_override("separation", 10)
+	_actions.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	center.add_child(_actions)
+	_hint = Look.hand("", Look.SIZE_M, Look.INK_SOFT)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center.add_child(_hint)
 
@@ -107,7 +111,8 @@ func _refresh_texts() -> void:
 	(_lang_buttons[Locale.language()] as Button).set_pressed_no_signal(true)
 	_season.text = tr("봄")
 	if not _starting:
-		_hint.text = tr("화면을 눌러 시작") if Platform.is_touch else tr("클릭하거나 아무 키나 눌러 시작")
+		_hint.text = ""
+		_build_actions()
 	_credits_button.text = tr("만든 것과 라이선스")
 	_credits_button.reset_size()
 	_place_corners()
@@ -131,40 +136,64 @@ func _open_credits() -> void:
 	add_child(credits)
 
 
-## 빈 종이를 누르면 시작한다. 버튼(언어, 라이선스)은 자기 클릭을 먼저 가져간다.
-func _on_paper_input(event: InputEvent) -> void:
-	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
-		accept_event()
-		_start()
+## 시작 단추: 저장이 있으면 "이어 하기(날짜)"와 "새 게임", 없으면 "시작하기".
+func _build_actions(confirming_new := false) -> void:
+	for c in _actions.get_children():
+		c.queue_free()
+	var primary: Button
+	if confirming_new:
+		var q := Look.body(tr("저장된 게임을 지우고 새로 시작할까요?"), Look.SIZE_L)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_actions.add_child(q)
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 14)
+		_actions.add_child(row)
+		primary = _action_button(tr("새로 시작"), func() -> void: _start(true), &"PrimaryButton")
+		row.add_child(primary)
+		row.add_child(_action_button(tr("취소"), func() -> void: _build_actions(), &""))
+	elif SaveGame.has_save():
+		primary = _action_button(tr("이어 하기"), func() -> void: _start(false), &"PrimaryButton")
+		_actions.add_child(primary)
+		var clock := SaveGame.peek_clock()
+		if not clock.is_empty():
+			var date := Look.hand(tr("{year}년차 {season} {day}일").format({
+				"year": int(clock.get("year", 1)), "season": GameClock.season_name(int(clock.get("season", 0))), "day": int(clock.get("day", 1)),
+			}), Look.SIZE_M, Look.INK_SOFT)
+			date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_actions.add_child(date)
+		_actions.add_child(_action_button(tr("새 게임"), func() -> void: _build_actions(true), &""))
+	else:
+		primary = _action_button(tr("시작하기"), func() -> void: _start(true), &"PrimaryButton")
+		_actions.add_child(primary)
+	primary.grab_focus.call_deferred()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _has_credits():
-		return
-	var key: bool = event is InputEventKey and event.pressed and not event.echo
-	var pad: bool = event is InputEventJoypadButton and event.pressed
-	if not (key or pad):
-		return
-	# 방향키·Tab 은 버튼 사이를 옮겨 다니는 데 쓴다.
-	if key and event.physical_keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_SHIFT]:
-		return
-	get_viewport().set_input_as_handled()
-	_start()
+func _action_button(text: String, action: Callable, variation: StringName) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(240, 56)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if variation != &"":
+		b.theme_type_variation = variation
+	b.pressed.connect(func() -> void:
+		AudioDirector.play_ui("ui_click")
+		action.call())
+	return b
 
 
-func _has_credits() -> bool:
-	for c in get_children():
-		if c is Credits:
-			return true
-	return false
 
-
-func _start() -> void:
+func _start(fresh: bool) -> void:
 	if _starting:
 		return
 	_starting = true
 	AudioDirector.unlock()
+	for c in _actions.get_children():
+		c.queue_free()
 	_hint.text = tr("불러오는 중…")
 	# 다음 프레임에 전환해야 "불러오는 중" 글자가 먼저 그려진다.
 	await get_tree().process_frame
-	World.begin_game()
+	if fresh:
+		World.new_game()
+	else:
+		World.begin_game()

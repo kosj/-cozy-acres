@@ -5,12 +5,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
 # boot.gd
-msgid "화면을 눌러 시작"
-msgstr "Tap to start"
-
-msgid "클릭하거나 아무 키나 눌러 시작"
-msgstr "Click or press any key to start"
-
 msgid "만든 것과 라이선스"
 msgstr "Credits & licenses"
 
@@ -178,3 +172,107 @@ msgstr "You're on your own!"
 
 msgid "농사도, 마을 사람과의 우정도 마음 가는 대로 해요. 호감도는 왼쪽 위 '주민'에서 볼 수 있어요."
 msgstr "Farm and make friends however you like. Check friendships under 'Villagers' at the top left."
+
+# 메뉴·첫 화면 (dialogs.gd open_menu, open_controls, boot.gd)
+msgid "저장된 게임을 지우고 새로 시작할까요?"
+msgstr "Delete your saved game and start over?"
+
+msgid "새로 시작"
+msgstr "Start over"
+
+msgid "이어 하기"
+msgstr "Continue"
+
+msgid "새 게임"
+msgstr "New game"
+
+msgid "시작하기"
+msgstr "Start"
+
+msgid "메뉴"
+msgstr "Menu"
+
+msgid "계속하기"
+msgstr "Resume"
+
+msgid "화질"
+msgstr "Graphics"
+
+msgid "자동"
+msgstr "Auto"
+
+msgid "낮음"
+msgstr "Low"
+
+msgid "보통"
+msgstr "Medium"
+
+msgid "높음"
+msgstr "High"
+
+msgid "언어"
+msgstr "Language"
+
+msgid "소리"
+msgstr "Volume"
+
+msgid "조작 안내"
+msgstr "Controls"
+
+msgid "저장 파일 백업"
+msgstr "Back up save"
+
+msgid "처음 화면으로"
+msgstr "Title screen"
+
+msgid "저장 파일을 내려받았습니다"
+msgstr "Save file downloaded"
+
+msgid "아직 저장한 적이 없어요. 잠자리에 들면 저장돼요"
+msgstr "Nothing saved yet. The game saves when you go to bed"
+
+msgid "처음 화면으로 갈까요?\n오늘 한 일은 저장되지 않아요(잠자리에 들면 저장돼요)."
+msgstr "Go back to the title screen?\nToday's progress isn't saved (the game saves when you go to bed)."
+
+msgid "걷기"
+msgstr "Walk"
+
+msgid "화면 왼쪽을 누른 채 끌기"
+msgstr "Drag on the left side of the screen"
+
+msgid "도구 쓰기"
+msgstr "Use tool"
+
+msgid "사용 버튼"
+msgstr "Use button"
+
+msgid "말 걸기, 수확, 출하"
+msgstr "Talk, harvest, ship"
+
+msgid "행동 버튼(지금 할 수 있는 일이 적혀 있어요)"
+msgstr "Action button (it shows what you can do)"
+
+msgid "도구 바꾸기"
+msgstr "Switch tool"
+
+msgid "도구 버튼, 또는 아래 칸 누르기"
+msgstr "Tool button, or tap a slot below"
+
+msgid "왼쪽 위 메뉴 버튼"
+msgstr "Menu button at the top left"
+
+msgid "왼쪽 클릭, C"
+msgstr "Left-click, C"
+
+msgid "오른쪽 클릭, E, Space"
+msgstr "Right-click, E, Space"
+
+msgid "숫자 1–8, Tab, 아래 칸 누르기"
+msgstr "Keys 1–8, Tab, or click a slot"
+
+msgid "가까이 보기, 멀리 보기"
+msgstr "Zoom in and out"
+
+msgid "마우스 휠"
+msgstr "Mouse wheel"
+

@@ -4,7 +4,7 @@ extends Control
 ## 먹선으로 그린 작은 그림. 그림 파일이 없어 어떤 배율에서도 선명하다.
 ## 선 굵기는 칸 크기에 맞춰 바뀐다(24px에서 2px).
 
-enum Kind { COIN, SUN, RAIN, CLOUD, NOTEBOOK, TALK, GIFT, CHECK, DROP, MOON, KEY, TAP }
+enum Kind { COIN, SUN, RAIN, CLOUD, NOTEBOOK, TALK, GIFT, CHECK, DROP, MOON, KEY, TAP, MENU }
 
 @export var kind := Kind.COIN:
 	set(v):
@@ -124,6 +124,11 @@ func _draw() -> void:
 				var fs := int(s * 0.62)
 				var ts := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 				draw_string(font, Vector2(r.get_center().x - ts.x * 0.5, r.get_center().y + font.get_ascent(fs) * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+		Kind.MENU:
+			# 손으로 그은 세 줄
+			for i in 3:
+				var y := o.y + s * (0.28 + i * 0.22)
+				draw_line(Vector2(o.x + s * 0.18, y + (i - 1) * 0.6), Vector2(o.x + s * 0.82, y - (i - 1) * 0.4), ink, w * 1.2, true)
 		Kind.TAP:
 			# 터치 행동 버튼 모양
 			draw_circle(c + Vector2(0, s * 0.06), s * 0.4, ink)

@@ -120,6 +120,17 @@ func season_name(s: int = -1) -> String:
 	return tr(SEASON_NAMES[season if s < 0 else s])
 
 
+## 새 게임: 1년차 봄 1일 아침, 멈춘 채로.
+func reset() -> void:
+	day = 1
+	season = Season.SPRING
+	year = 1
+	minutes = DAY_START_MINUTES
+	running = false
+	passed_out = false
+	_accum = 0.0
+
+
 func to_dict() -> Dictionary:
 	return {"day": day, "season": season, "year": year}
 

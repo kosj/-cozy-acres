@@ -5,6 +5,7 @@ extends Node
 ## - 게임 중에는 몇 초마다 프레임 속도를 재서, 목표에 계속 못 미치면 먼저 3D 해상도를, 그다음 프리셋을 낮춘다.
 
 enum Preset { LOW, MEDIUM, HIGH }
+const NAMES := {"low": Preset.LOW, "medium": Preset.MEDIUM, "high": Preset.HIGH}
 
 const PRESETS := {
 	Preset.LOW: {
@@ -72,6 +73,11 @@ func _ready() -> void:
 		apply(Preset.LOW)
 	else:
 		apply(Preset.HIGH)
+	# 메뉴에서 직접 고른 화질이 있으면 그것을 쓰고 자동 조절은 끈다.
+	var saved := str(Settings.read("quality", "auto"))
+	if NAMES.has(saved):
+		auto_adjust = false
+		apply(NAMES[saved])
 	get_viewport().size_changed.connect(_on_size_changed)
 
 
@@ -89,6 +95,21 @@ func apply(p: Preset) -> void:
 	vp.msaa_3d = s["msaa"]
 	RenderingServer.directional_shadow_atlas_set_size(s["shadow_atlas"], true)
 	EventBus.quality_changed.emit(p)
+
+
+## 메뉴에서 고른 화질. "auto" 이면 기기에 맞춰 정하고 느리면 스스로 낮춘다.
+func choose(name: String) -> void:
+	Settings.write("quality", name)
+	if NAMES.has(name):
+		auto_adjust = false
+		budget_factor = 1.0
+		apply(NAMES[name])
+	else:
+		auto_adjust = true
+
+
+func chosen() -> String:
+	return str(Settings.read("quality", "auto"))
 
 
 ## 화면 크기에 맞는 3D 배율: 프리셋 배율과 "픽셀 예산 ÷ 화면 픽셀"의 제곱근 가운데 작은 것.

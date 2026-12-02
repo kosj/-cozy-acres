@@ -27,6 +27,23 @@ func _ready() -> void:
 	if args.has("rain"):
 		World.weather = World.RAIN
 	var location: String = args.get("location", "farm")
+	# --location=boot → 첫 화면(--save 를 주면 저장이 있는 것처럼, --newgame 이면 새 게임 확인)
+	if location == "boot":
+		if args.has("save"):
+			SaveGame.save()
+		var boot: Control = load("res://scenes/boot.tscn").instantiate()
+		add_child(boot)
+		if args.has("newgame"):
+			await get_tree().process_frame
+			boot.call("_build_actions", true)
+		if args.has("credits"):
+			await get_tree().process_frame
+			boot.call("_open_credits")
+		await get_tree().create_timer(0.8).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(args.get("out", "user://screenshot.png"))
+		get_tree().quit()
+		return
 	var farm: Node = load("res://scenes/%s.tscn" % location).instantiate()
 	add_child(farm)
 	await get_tree().process_frame
@@ -106,6 +123,10 @@ func _ready() -> void:
 			"choose":
 				var npc := Relationships.npc(&"mira")
 				dialogs.call("choose", npc, tr("어서 와요! 뭐가 필요해요?"), PackedStringArray([tr("물건 사기"), tr("이야기하기"), tr("선물하기")]))
+			"menu":
+				dialogs.call("open_menu")
+			"controls":
+				dialogs.call("open_controls")
 			"toast":
 				EventBus.toast.emit(tr("돈이 모자랍니다"))
 				EventBus.prompt_changed.emit(tr("출하 상자"))

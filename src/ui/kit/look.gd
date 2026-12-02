@@ -117,5 +117,12 @@ static func icon_button(text: String, kind: InkIcon.Kind, icon_px: float = 26.0)
 	icon.name = "Icon"
 	b.add_child(icon)
 	# 버튼 높이가 정해진 뒤 세로 가운데에 둔다.
-	b.resized.connect(func() -> void: icon.position = Vector2(14.0, (b.size.y - icon_px) * 0.5 - 1.0))
+	b.resized.connect(func() -> void:
+		var x := (b.size.x - icon_px) * 0.5 if b.text.is_empty() else 14.0
+		icon.position = Vector2(x, (b.size.y - icon_px) * 0.5 - 1.0))
+	if text.is_empty():
+		for s in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var sb: StyleBox = b.get_theme_stylebox(s)
+			sb.content_margin_left = 10.0
+			sb.content_margin_right = 10.0
 	return b

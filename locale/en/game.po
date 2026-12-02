@@ -221,5 +221,3 @@ msgstr "Painter"
 msgid "이장"
 msgstr "Village Chief"
 
-msgid "들꽃 마을"
-msgstr "Wildflower Village"

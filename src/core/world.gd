@@ -70,6 +70,57 @@ func _ready() -> void:
 # ---------------------------------------------------------------- 게임 시작
 
 ## 첫 화면에서 부른다. 저장이 있으면 불러오고 농장 아침에서 시작한다.
+## 저장을 지우고 처음부터 시작한다.
+func new_game() -> void:
+	SaveGame.delete_slot()
+	reset_state()
+	begin_game()
+
+
+## 게임 상태를 처음으로 되돌린다(새 게임, 첫 화면으로 돌아갈 때). 저장 파일은 건드리지 않는다.
+func reset_state() -> void:
+	SaveGame.clear_pending()
+	GameClock.reset()
+	Inventory.reset()
+	PlayerState.reset()
+	Relationships.reset()
+	weather = SUNNY
+	tomorrow = SUNNY
+	location = &""
+	_needs_day_start = true
+
+
+## 첫 화면으로 돌아간다. 오늘 한 일은 저장되지 않는다(잠자리에 들 때 저장).
+func to_title() -> void:
+	if _busy:
+		return
+	get_tree().paused = false
+	reset_state()
+	_current = null
+	get_tree().change_scene_to_file("res://scenes/boot.tscn")
+
+
+## 지금 장소를 다시 만든다(게임 중 언어를 바꿨을 때). 플레이어 자리·방향은 그대로 둔다.
+func reload_location() -> void:
+	if _busy or not is_instance_valid(_current):
+		return
+	_busy = true
+	var player := _current.get_node_or_null("Player") as Player
+	var pos := player.global_position if player else Vector3.ZERO
+	var dir := player.facing if player else Vector3.BACK
+	_swap(location, &"")
+	await get_tree().process_frame
+	var p := _current.get_node_or_null("Player") as Player if is_instance_valid(_current) else null
+	if p:
+		p.global_position = pos
+		p.face_direction(dir)
+		var cam := _current.get_node_or_null("CameraRig") as Node3D
+		if cam:
+			cam.global_position = pos
+	get_tree().paused = false
+	_busy = false
+
+
 func begin_game() -> void:
 	if SaveGame.has_save():
 		SaveGame.load_slot()

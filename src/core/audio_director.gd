@@ -27,6 +27,7 @@ var _sfx_next := 0
 
 
 func _ready() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(float(Settings.read("volume", 0.8)), 0.0001, 1.0)))
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_manifest()
 	for i in 2:
@@ -74,6 +75,17 @@ func play_ui(id: String) -> void:
 		return
 	_ui.stream = stream
 	_ui.play()
+
+
+## 전체 소리 크기(0~1). 메뉴에서 바꾸고 설정에 남긴다.
+func set_master_volume(linear: float) -> void:
+	Settings.write("volume", linear)
+	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(linear, 0.0001, 1.0)))
+	AudioServer.set_bus_mute(0, linear <= 0.001)
+
+
+func master_volume() -> float:
+	return float(Settings.read("volume", 0.8))
 
 
 func set_bus_volume(bus: StringName, linear: float) -> void:

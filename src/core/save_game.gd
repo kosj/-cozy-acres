@@ -20,6 +20,23 @@ func has_save(slot: int = 0) -> bool:
 	return FileAccess.file_exists(SLOT_PATH % slot)
 
 
+## 저장 파일의 날짜만 읽는다(첫 화면 "이어 하기" 표시용). 없거나 망가졌으면 빈 사전.
+func peek_clock(slot: int = 0) -> Dictionary:
+	if not has_save(slot):
+		return {}
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SLOT_PATH % slot))
+	if typeof(data) != TYPE_DICTIONARY:
+		return {}
+	return data.get("systems", {}).get("clock", {})
+
+
+## 저장 파일을 지운다(새 게임).
+func delete_slot(slot: int = 0) -> void:
+	if has_save(slot):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SLOT_PATH % slot))
+	_pending.clear()
+
+
 func save(slot: int = 0) -> bool:
 	var json := JSON.stringify(_collect(), "\t")
 	var f := FileAccess.open(SLOT_PATH % slot, FileAccess.WRITE)

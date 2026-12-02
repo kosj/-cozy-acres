@@ -9,6 +9,7 @@ extends Control
 
 signal _closed(result: bool)
 signal _chosen(index: int)
+signal _menu_closed(picked: Variant)
 
 const DIM_CENTER := Color(0.149, 0.208, 0.169, 0.45)
 const DIM_TALK := Color(0.149, 0.208, 0.169, 0.18)
@@ -638,10 +639,10 @@ func _on_dim_input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _open:
-		# 창이 없을 때 메뉴 키(Esc)는 주민 수첩을 연다.
+		# 창이 없을 때 메뉴 키(Esc)는 메뉴를 연다.
 		if event.is_action_pressed(&"menu") and not World.is_busy() and GameClock.running:
 			get_viewport().set_input_as_handled()
-			open_social()
+			open_menu()
 		return
 	if _talk_label and (event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"use_tool")):
 		_advance()
@@ -649,7 +650,174 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"menu"):
 		_closed.emit(false)
+		_menu_closed.emit(null)
 		get_viewport().set_input_as_handled()
+
+
+# ---------------------------------------------------------------- 메뉴
+
+## 쉬는 동안 여는 메뉴: 계속하기, 화질, 언어, 소리, 조작 안내, 저장 백업, 라이선스, 첫 화면으로.
+func open_menu() -> void:
+	if _open:
+		return
+	var panel := _begin()
+	var vbox := _vbox(panel, 460.0, 12)
+	vbox.add_child(Look.hand(tr("메뉴"), Look.SIZE_XL))
+	var resume := _button(tr("계속하기"), func() -> void: _menu_closed.emit(null), &"PrimaryButton")
+	vbox.add_child(resume)
+
+	# 화질
+	var q_row := _setting_row(vbox, tr("화질"))
+	var current_q := Quality.chosen()
+	for spec in [["auto", tr("자동")], ["low", tr("낮음")], ["medium", tr("보통")], ["high", tr("높음")]]:
+		var key: String = spec[0]
+		q_row.add_child(_toggle(spec[1], current_q == key, func() -> void: Quality.choose(key), q_row))
+	# 언어: 바꾸면 메뉴를 닫고 지금 장소를 다시 그린다.
+	var l_row := _setting_row(vbox, tr("언어"))
+	for code: String in Locale.LANGUAGES:
+		l_row.add_child(_toggle(Locale.LANGUAGES[code], Locale.language() == code, func() -> void:
+			if Locale.language() == code:
+				return
+			Locale.set_language(code)
+			_menu_closed.emit(null)
+			World.reload_location(), l_row))
+	# 소리
+	var v_row := _setting_row(vbox, tr("소리"))
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = AudioDirector.master_volume()
+	slider.custom_minimum_size = Vector2(220, 28)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.value_changed.connect(func(v: float) -> void: AudioDirector.set_master_volume(v))
+	v_row.add_child(slider)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	vbox.add_child(row)
+	for spec in [[tr("조작 안내"), "controls"], [tr("주민 수첩"), "social"]]:
+		var b := _button(spec[0], _menu_then.bind(spec[1]))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 10)
+	vbox.add_child(row2)
+	for spec in [[tr("저장 파일 백업"), "backup"], [tr("만든 것과 라이선스"), "credits"]]:
+		var b := _button(spec[0], _menu_then.bind(spec[1]))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row2.add_child(b)
+	var title := _button(tr("처음 화면으로"), _menu_then.bind("title"), &"LinkButtonFlat")
+	title.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(title)
+	resume.grab_focus()
+	AudioDirector.play_ui("ui_open")
+	var picked: Variant = await _menu_closed
+	AudioDirector.play_ui("ui_close")
+	_end(panel)
+	match picked:
+		"controls":
+			open_controls()
+		"social":
+			open_social()
+		"backup":
+			SaveGame.export_to_download()
+			EventBus.toast.emit(tr("저장 파일을 내려받았습니다") if SaveGame.has_save() else tr("아직 저장한 적이 없어요. 잠자리에 들면 저장돼요"))
+		"credits":
+			_open_credits()
+		"title":
+			var ok: bool = await confirm(tr("처음 화면으로 갈까요?\n오늘 한 일은 저장되지 않아요(잠자리에 들면 저장돼요)."), tr("처음 화면으로"), tr("계속하기"))
+			if ok:
+				World.to_title()
+
+
+func _menu_then(what: String) -> void:
+	_menu_closed.emit(what)
+
+
+## 이름 + 고르기 칸이 한 줄에 놓인 설정 줄
+func _setting_row(parent: Container, label: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	parent.add_child(row)
+	var name := Look.hand(label, Look.SIZE_L, Look.INK_SOFT)
+	name.custom_minimum_size.x = 92
+	row.add_child(name)
+	return row
+
+
+## 형광펜으로 고른 것을 표시하는 고르기 단추. 같은 줄에서 하나만 켜진다.
+func _toggle(text: String, on: bool, action: Callable, row: HBoxContainer) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.theme_type_variation = &"ChoiceButton"
+	b.toggle_mode = true
+	b.button_pressed = on
+	b.add_theme_font_override("font", Look.hand_font(Look.SIZE_L))
+	b.add_theme_font_size_override("font_size", Look.SIZE_L)
+	b.add_theme_stylebox_override("focus", get_theme_stylebox("focus", "Button"))
+	if row.has_meta(&"group"):
+		b.button_group = row.get_meta(&"group")
+	else:
+		var g := ButtonGroup.new()
+		row.set_meta(&"group", g)
+		b.button_group = g
+	b.pressed.connect(func() -> void:
+		AudioDirector.play_ui("ui_click")
+		action.call())
+	return b
+
+
+## 조작 안내: 무엇을 | 어떻게
+func open_controls() -> void:
+	if _open:
+		return
+	var panel := _begin()
+	var vbox := _vbox(panel, 520.0, 14)
+	vbox.add_child(Look.hand(tr("조작 안내"), Look.SIZE_XL))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 28)
+	grid.add_theme_constant_override("v_separation", 8)
+	vbox.add_child(grid)
+	var rows: Array
+	if Platform.is_touch:
+		rows = [
+			[tr("걷기"), tr("화면 왼쪽을 누른 채 끌기")],
+			[tr("도구 쓰기"), tr("사용 버튼")],
+			[tr("말 걸기, 수확, 출하"), tr("행동 버튼(지금 할 수 있는 일이 적혀 있어요)")],
+			[tr("도구 바꾸기"), tr("도구 버튼, 또는 아래 칸 누르기")],
+			[tr("메뉴"), tr("왼쪽 위 메뉴 버튼")],
+		]
+	else:
+		rows = [
+			[tr("걷기"), "W A S D / ↑ ↓ ← →"],
+			[tr("도구 쓰기"), tr("왼쪽 클릭, C")],
+			[tr("말 걸기, 수확, 출하"), tr("오른쪽 클릭, E, Space")],
+			[tr("도구 바꾸기"), tr("숫자 1–8, Tab, 아래 칸 누르기")],
+			[tr("가까이 보기, 멀리 보기"), tr("마우스 휠")],
+			[tr("메뉴"), "Esc"],
+		]
+	for r in rows:
+		grid.add_child(Look.hand(r[0], Look.SIZE_L, Look.INK_SOFT))
+		grid.add_child(Look.body(r[1], Look.SIZE_M))
+	var close := _button(tr("닫기"), func() -> void: _closed.emit(false))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(close)
+	close.grab_focus()
+	await _closed
+	_end(panel)
+
+
+func _open_credits() -> void:
+	_open = true
+	get_tree().paused = true
+	var credits := Credits.new()
+	add_child(credits)
+	await credits.closed
+	_open = false
+	get_tree().paused = false
 
 
 # ---------------------------------------------------------------- 공용
