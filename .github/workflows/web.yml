@@ -139,6 +139,8 @@ jobs:
       # 내보낸 빌드를 헤드리스 크롬으로 띄워 농장에 들어가고 마을 묶음을 받는지, 스크립트 오류가 없는지 본다.
       # 줄인 웹 엔진에 필요한 기능이 빠졌으면 여기서 걸린다.
       - name: Browser smoke test
+        # 브라우저 설치가 가끔 멈춘다(한 번 20분 넘게 멈춤). 멈추면 빨리 실패하게 한다.
+        timeout-minutes: 12
         run: |
           python3 -m pip install --break-system-packages playwright==1.63.0 >/dev/null
           python3 -m playwright install --with-deps chromium >/dev/null
