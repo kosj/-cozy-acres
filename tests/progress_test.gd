@@ -27,6 +27,7 @@ func _ready() -> void:
 	_test_bag_rules()
 	_test_journal()
 	_test_festivals()
+	_test_hints()
 
 	_farm = load("res://scenes/farm.tscn").instantiate()
 	add_child(_farm)
@@ -276,6 +277,26 @@ func _cancel_event() -> InputEvent:
 	e.action = &"ui_cancel"
 	e.pressed = true
 	return e
+
+
+func _test_hints() -> void:
+	Hints.reset()
+	var was := GameClock.running
+	GameClock.running = true
+	_expect(Hints.show(&"chest") and not Hints.show(&"chest"), "도움말은 한 번만 뜬다")
+	EventBus.season_changed.emit(GameClock.Season.SUMMER)
+	_expect(Hints.shown.has(&"summer"), "여름이 오면 여름 도움말")
+	Inventory.reset()
+	for id in [&"turnip", &"carrot", &"potato", &"wood"]:
+		Inventory.add_item(id, 1)
+	_expect(Hints.shown.has(&"bag_overflow"), "핫바가 넘치면 가방 도움말")
+	var saved := Hints.to_dict()
+	Hints.reset()
+	Hints.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	_expect(Hints.shown.has(&"summer") and Hints.shown.has(&"chest"), "본 도움말 저장")
+	Hints.reset()
+	Inventory.reset()
+	GameClock.running = was
 
 
 func _test_festivals() -> void:

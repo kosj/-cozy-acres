@@ -159,6 +159,34 @@ msgstr ""
 msgid "{year}년차 {season} {day}일"
 msgstr ""
 
+#: src/core/hints.gd:6
+msgid "핫바가 가득 찼어요. 왼쪽 위 '가방'에서 칸을 바꿀 수 있어요"
+msgstr ""
+
+#: src/core/hints.gd:7
+msgid "반짝이는 들것은 주울 수 있어요. 먹거나 팔거나 선물해요"
+msgstr ""
+
+#: src/core/hints.gd:8
+msgid "집 앞 보관 상자에 물건을 맡겨 둘 수 있어요"
+msgstr ""
+
+#: src/core/hints.gd:9
+msgid "여름이에요! 봄 작물은 시들었어요. 잡화점에 여름 씨앗이 들어왔어요"
+msgstr ""
+
+#: src/core/hints.gd:10
+msgid "가을이에요! 잡화점에 가을 씨앗이 들어왔어요"
+msgstr ""
+
+#: src/core/hints.gd:11
+msgid "겨울에는 작물이 자라지 않아요. 채집하고, 도구를 손보고, 주민과 지내 보세요"
+msgstr ""
+
+#: src/core/hints.gd:12
+msgid "나무와 돌이 모였네요. 바우에게 가면 스프링클러를 만들어 줘요"
+msgstr ""
+
 #: src/core/journal.gd:11
 msgid "처음으로 출하하기"
 msgstr ""
@@ -339,35 +367,35 @@ msgstr ""
 msgid "일"
 msgstr ""
 
-#: src/core/world.gd:177
+#: src/core/world.gd:178
 msgid "벌써 자정이에요. 새벽 2시가 되기 전에 잠자리에 드세요"
 msgstr ""
 
-#: src/core/world.gd:179
+#: src/core/world.gd:180
 msgid "새벽 1시예요. 졸음이 쏟아져요"
 msgstr ""
 
-#: src/core/world.gd:181
+#: src/core/world.gd:182
 msgid "눈이 감겨요… 30분 안에 자지 않으면 쓰러져요"
 msgstr ""
 
-#: src/core/world.gd:214
+#: src/core/world.gd:215
 msgid "비"
 msgstr ""
 
-#: src/core/world.gd:216
+#: src/core/world.gd:217
 msgid "눈"
 msgstr ""
 
-#: src/core/world.gd:217
+#: src/core/world.gd:218
 msgid "맑음"
 msgstr ""
 
-#: src/core/world.gd:233
+#: src/core/world.gd:234
 msgid "마을을 불러오지 못했습니다. 잠시 뒤 다시 가 보세요"
 msgstr ""
 
-#: src/core/world.gd:251
+#: src/core/world.gd:252
 msgid "마을을 불러오는 중… %d%%"
 msgstr ""
 
@@ -1219,7 +1247,7 @@ msgstr ""
 msgid "%s %d개를 출하 상자에 넣었습니다"
 msgstr ""
 
-#: src/world/storage_chest.gd:85
+#: src/world/storage_chest.gd:94
 msgid "상자가 가득 찼어요"
 msgstr ""
 

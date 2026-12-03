@@ -189,9 +189,18 @@ func _place_toast() -> void:
 	_toast.reset_size()
 	# 세로 화면 위쪽은 일력과 할 일 꼬리표가 차지하므로 행동 안내 위에 띄운다(엄지 가까이).
 	var top := MARGIN + 4.0
+	var x := (size.x - _toast.size.x) * 0.5
 	if Platform.is_portrait():
 		top = _hotbar.position.y - 44.0 - 56.0 - _toast.size.y - 16.0
-	_toast.position = Vector2((size.x - _toast.size.x) * 0.5, top)
+	else:
+		# 왼쪽 위 버튼 줄과 오른쪽 위 일력 사이에 들어가면 그 사이 가운데, 아니면 버튼 줄 아래로 내린다.
+		var left := _pause.position.x + _pause.size.x + 12.0
+		var right := _calendar.position.x - 12.0
+		if _toast.size.x <= right - left:
+			x = clampf(x, left, right - _toast.size.x)
+		else:
+			top = MARGIN + _menu.size.y + 12.0
+	_toast.position = Vector2(x, top)
 
 
 func _on_prompt_changed(text: String) -> void:

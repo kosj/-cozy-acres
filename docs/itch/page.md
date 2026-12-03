@@ -14,34 +14,42 @@ GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다.
 ## 화면
 
 `tools/itch_shots.sh`로 1920×1080 화면을 한국어·영어로 다시 찍는다(`docs/itch/*.png`, 저장소에는 넣지 않는다).
-월드 꾸미기를 더 한 뒤에 찍는 것이 좋다.
+첫 화면, 해 질 녘 농장, 축제, 밤 별빛 축제, 대화, 일지, 가방, 정산 순으로 8장씩 찍는다.
 
 ## 소개 글 (초안)
 
 ### 한국어
 
-**Cozy Acres**에서 들꽃 마을 옆 작은 농장의 첫 봄을 보내요.
+**Cozy Acres**에서 들꽃 마을 옆 작은 농장의 한 해를 보내요.
 
 - 괭이로 밭을 갈고, 씨를 뿌리고, 물을 주고, 거둬서 출하 상자에 넣으면 밤사이 팔려요.
-- 봄 작물 6가지: 순무, 마늘, 감자, 당근, 콜리플라워, 딸기
-- 농장 남쪽 길을 따라가면 마을이 있어요. 주민 네 명과 이야기하고 선물하며 친해져요.
-- 비 오는 날은 물을 주지 않아도 돼요. 계절이 바뀌면 봄 작물은 시들어요.
-- 한국어 / English, 키보드·마우스와 터치 모두 지원
+- 봄·여름·가을·겨울: 작물 12가지와 계절마다 바뀌는 풍경, 겨울에는 눈이 내려요.
+- 풀밭에서 반짝이는 들것을 주워요: 달래, 산딸기, 알밤, 표고버섯, 겨울딸기…
+- 마을 주민 네 명과 이야기하고 선물하며 친해지면, 저마다의 이야기와 선물을 들려줘요.
+- 계절마다 하루, 광장에서 축제가 열려요: 꽃 축제, 수박 잔치, 수확 품평회, 밤하늘 별빛 축제.
+- 게시판 부탁을 들어주고, 목수 바우에게 도구를 손보고 스프링클러를 만들어 달라고 해요.
+- 농장 일지에 목표와 도감, 이번 계절 일정이 적혀 있어요.
+- 해 질 녘 금빛 노을과 창문마다 켜지는 불빛, 여름밤 반딧불.
+- 한국어 / English, 키보드·마우스, 게임패드, 터치 모두 지원
 
-조작: WASD 걷기, 왼쪽 클릭(C) 도구, 오른쪽 클릭(E) 말 걸기·수확, 1–8 도구 고르기, Esc 메뉴
+조작: WASD 걷기, 왼쪽 클릭(C) 도구, 오른쪽 클릭(E) 말 걸기·수확, I 가방, J 일지, N 주민, Esc 메뉴
 
 ### English
 
-Spend your first spring on a small farm next to Wildflower Village in **Cozy Acres**.
+Spend a year on a small farm next to Wildflower Village in **Cozy Acres**.
 
 - Till, sow, water and harvest, then drop your crops in the shipping bin to sell them overnight.
-- Six spring crops: turnip, garlic, potato, carrot, cauliflower and strawberry.
-- Follow the path south to the village. Chat with four villagers and give gifts to become friends.
-- Rain waters your crops for you. Spring crops wither when the season changes.
-- Korean and English, keyboard and mouse or touch.
+- Spring, summer, fall and winter: 12 crops, changing scenery and snowy winters.
+- Pick up sparkling wild finds in the grass: wild chives, raspberries, chestnuts, shiitake, winter strawberries…
+- Chat with four villagers and give them gifts. Grow close and they'll share their stories, and a few perks.
+- A festival in the plaza every season: the Flower Festival, the Watermelon Feast, the Harvest Fair and the Starlight Festival at night.
+- Help with requests on the notice board, and have Bau the carpenter upgrade your tools and build sprinklers.
+- Your farm journal tracks goals, collections and what's coming up this season.
+- Golden sunsets, glowing windows at night and fireflies on summer evenings.
+- Korean and English, keyboard and mouse, gamepad or touch.
 
-Controls: WASD to walk, left-click (C) to use a tool, right-click (E) to talk or harvest, 1–8 to pick a tool, Esc for the menu.
+Controls: WASD to walk, left-click (C) to use a tool, right-click (E) to talk or harvest, I for your bag, J for the journal, N for villagers, Esc for the menu.
 
 ### 태그 후보
 
-farming, cozy, relaxing, 3D, life-simulation, cute, singleplayer, Korean
+farming, cozy, relaxing, 3D, life-simulation, cute, singleplayer, Korean, festivals, foraging

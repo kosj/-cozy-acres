@@ -41,6 +41,7 @@ Requests="*res://src/core/requests.gd"
 Journal="*res://src/core/journal.gd"
 Festivals="*res://src/core/festivals.gd"
 Forage="*res://src/core/forage.gd"
+Hints="*res://src/core/hints.gd"
 World="*res://src/core/world.gd"
 SeasonLook="*res://src/fx/season_look.gd"
 

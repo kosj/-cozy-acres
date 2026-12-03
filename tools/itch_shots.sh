@@ -12,9 +12,12 @@ shot() {
   echo "$OUT/$name.png"
 }
 for lang in ko en; do
-  shot "${lang}_1_farm" --lang=$lang --time=8:30 --demo --at=1.5,0.5 --zoom=17
-  shot "${lang}_2_town" --lang=$lang --time=13:10 --location=town --at=4,5 --zoom=19
-  shot "${lang}_3_receipt" --lang=$lang --ui=summary
-  shot "${lang}_4_shop" --lang=$lang --shop
-  shot "${lang}_5_notebook" --lang=$lang --ui=social
+  shot "${lang}_1_title" --lang=$lang --location=boot
+  shot "${lang}_2_farm" --lang=$lang --time=18:20 --demo --sprinklers --at=1.5,0.5 --zoom=17
+  shot "${lang}_3_festival" --lang=$lang --location=town --day=24 --season=0 --time=12:00 --interact=sol --at=0,3
+  shot "${lang}_4_night" --lang=$lang --location=town --day=25 --season=3 --time=21:00 --at=0,0 --zoom=20
+  shot "${lang}_5_talk" --lang=$lang --location=town --time=11:00 --talk=mira
+  shot "${lang}_6_journal" --lang=$lang --ui=journal
+  shot "${lang}_7_bag" --lang=$lang --ui=ship
+  shot "${lang}_8_receipt" --lang=$lang --ui=summary
 done

@@ -1,0 +1,68 @@
+extends Node
+## 한 번만 뜨는 도움말: 처음 겪는 일이 생길 때 그 자리에서 짧게 알려 준다(튜토리얼이 끝난 뒤의 새 기능).
+## 이미 본 도움말은 저장한다.
+
+const TEXTS := {
+	&"bag_overflow": "핫바가 가득 찼어요. 왼쪽 위 '가방'에서 칸을 바꿀 수 있어요",
+	&"forage_near": "반짝이는 들것은 주울 수 있어요. 먹거나 팔거나 선물해요",
+	&"chest": "집 앞 보관 상자에 물건을 맡겨 둘 수 있어요",
+	&"summer": "여름이에요! 봄 작물은 시들었어요. 잡화점에 여름 씨앗이 들어왔어요",
+	&"fall": "가을이에요! 잡화점에 가을 씨앗이 들어왔어요",
+	&"winter": "겨울에는 작물이 자라지 않아요. 채집하고, 도구를 손보고, 주민과 지내 보세요",
+	&"sprinkler": "나무와 돌이 모였네요. 바우에게 가면 스프링클러를 만들어 줘요",
+}
+
+var save_key := "hints"
+var shown: Dictionary = {}
+
+
+func _ready() -> void:
+	add_to_group(SaveGame.SAVEABLE_GROUP)
+	EventBus.season_changed.connect(_on_season)
+	Inventory.changed.connect(_on_inventory)
+
+
+func reset() -> void:
+	shown.clear()
+
+
+## 아직 안 본 도움말이면 띄운다. 띄웠으면 true.
+func show(id: StringName) -> bool:
+	if shown.has(id) or not TEXTS.has(id) or not GameClock.running:
+		return false
+	shown[id] = true
+	EventBus.toast.emit(tr(TEXTS[id]))
+	AudioDirector.play_ui("ui_notify")
+	return true
+
+
+func _on_season(season: int) -> void:
+	match season:
+		GameClock.Season.SUMMER:
+			show(&"summer")
+		GameClock.Season.FALL:
+			show(&"fall")
+		GameClock.Season.WINTER:
+			show(&"winter")
+
+
+func _on_inventory() -> void:
+	if not GameClock.running:
+		return
+	if not shown.has(&"bag_overflow"):
+		for i in range(Inventory.HOTBAR_SIZE, Inventory.SIZE):
+			if Inventory.item_at(i) != null:
+				show(&"bag_overflow")
+				break
+	if not shown.has(&"sprinkler") and Inventory.count_of(&"wood") >= 5 and Inventory.count_of(&"stone") >= 5 and Relationships.has_met(&"bau"):
+		show(&"sprinkler")
+
+
+func to_dict() -> Dictionary:
+	return {"shown": shown.keys().map(func(k: StringName) -> String: return String(k))}
+
+
+func from_dict(d: Dictionary) -> void:
+	shown.clear()
+	for k: String in d.get("shown", []):
+		shown[StringName(k)] = true

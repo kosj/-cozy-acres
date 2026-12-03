@@ -35,6 +35,15 @@ func _build_visual() -> void:
 	add_child(mi)
 
 
+func _process(_delta: float) -> void:
+	if Hints.shown.has(&"chest") or Engine.get_process_frames() % 30 != 0:
+		return
+	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	# 아침에 깨는 문 앞(약 2.8m)에서는 뜨지 않도록 바짝 다가왔을 때만
+	if player and player.global_position.distance_to(global_position) < 1.7:
+		Hints.show(&"chest")
+
+
 func interact(_player: Node3D) -> void:
 	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
 	if dialogs:

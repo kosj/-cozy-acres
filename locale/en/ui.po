@@ -610,3 +610,24 @@ msgstr "Not found yet"
 
 msgid "줍기"
 msgstr "Pick up"
+
+msgid "핫바가 가득 찼어요. 왼쪽 위 '가방'에서 칸을 바꿀 수 있어요"
+msgstr "Your hotbar is full. Open the Bag at the top left to rearrange slots"
+
+msgid "반짝이는 들것은 주울 수 있어요. 먹거나 팔거나 선물해요"
+msgstr "You can pick up sparkling wild finds. Eat them, sell them or give them as gifts"
+
+msgid "집 앞 보관 상자에 물건을 맡겨 둘 수 있어요"
+msgstr "You can store things in the chest in front of your house"
+
+msgid "여름이에요! 봄 작물은 시들었어요. 잡화점에 여름 씨앗이 들어왔어요"
+msgstr "It's summer! Spring crops have withered. Summer seeds are in at the store"
+
+msgid "가을이에요! 잡화점에 가을 씨앗이 들어왔어요"
+msgstr "It's fall! Fall seeds are in at the store"
+
+msgid "겨울에는 작물이 자라지 않아요. 채집하고, 도구를 손보고, 주민과 지내 보세요"
+msgstr "Nothing grows in winter. Forage, upgrade your tools and spend time with the villagers"
+
+msgid "나무와 돌이 모였네요. 바우에게 가면 스프링클러를 만들어 줘요"
+msgstr "You've gathered wood and stone. Bau can make you a sprinkler"

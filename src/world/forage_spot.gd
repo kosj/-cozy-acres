@@ -98,6 +98,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_sprite.position.y = SIZE * 0.5 + 0.04 + sin(_t * 2.2) * 0.035
+	# 처음 가까이 오면 한 번 알려 준다
+	if not Hints.shown.has(&"forage_near") and int(_t * 4.0) % 4 == 0:
+		var player := get_tree().get_first_node_in_group(&"player") as Node3D
+		if player and player.global_position.distance_to(global_position) < 4.0:
+			Hints.show(&"forage_near")
 
 
 func interact(_player: Node3D) -> void:
