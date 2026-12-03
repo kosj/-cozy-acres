@@ -1346,6 +1346,10 @@ func open_menu() -> void:
 	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 	f_row.add_child(_toggle(tr("창"), not full, func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED), f_row))
 	f_row.add_child(_toggle(tr("전체 화면"), full, func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN), f_row))
+	# 길 안내: 할 일이 있는 곳까지 땅 위 화살표(PathGuide)
+	var g_row := _setting_row(vbox, tr("길 안내"))
+	g_row.add_child(_toggle(tr("켬"), PathGuide.is_enabled(), func() -> void: PathGuide.set_enabled(true), g_row))
+	g_row.add_child(_toggle(tr("끔"), not PathGuide.is_enabled(), func() -> void: PathGuide.set_enabled(false), g_row))
 	# 소리: 효과음(도구·발소리·UI), 배경음(환경음·음악)
 	for spec in [["sfx", tr("효과음")], ["bg", tr("배경음")]]:
 		var group: String = spec[0]

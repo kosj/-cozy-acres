@@ -7,6 +7,7 @@ extends Node3D
 ## - 발은 대기 자세 자리에서 4cm 넘게 미끄러지지 않는다(다리 IK)
 ## - 도구 날이 머리를 뚫지 않는다(머리 뼈에서 18cm 넘게 떨어져 있다)
 ## - 자루가 얼굴 앞이나 머리를 지나가지 않는다(머리 가운데에서 자루 선분까지 17cm 넘게)
+## - 도구를 들고 서 있거나 걷고 뛰는 동안: 오른손이 자루에 붙어 있고, 어깨에 멘 도구는 머리를 뚫거나 땅에 끌리지 않는다
 ## 눈으로 보는 검수표는 tests/anim_sheet.gd.
 
 const CASES := [
@@ -81,6 +82,7 @@ func _ready() -> void:
 		_expect(worst_foot <= 0.04, "%s 발이 미끄러지지 않는다 (가장 많이 %.3fm)" % [label, worst_foot])
 
 	rig.stop()
+	await _check_carry(player, rig, sk, vis, anim)
 	# 걷기·뛰기 재생 속도가 모델의 실제 발 속도와 맞는지(어긋나면 발이 미끄러진다).
 	_check_foot_speed("플레이어 걷기", "res://assets/models/characters/char_player.glb", "walk", player.walk_anim_speed)
 	_check_foot_speed("플레이어 뛰기", "res://assets/models/characters/char_player.glb", "run", player.run_anim_speed)
@@ -95,6 +97,39 @@ func _ready() -> void:
 		print("  FAIL  ", f)
 	print("동작 검사 통과" if _failures.is_empty() else "동작 검사 실패")
 	get_tree().quit(0 if _failures.is_empty() else 1)
+
+
+## 들고 다니기: 대기·걷기·뛰기 동작을 여러 순간에 멈춰 손과 도구 자리를 본다.
+func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, anim: AnimationPlayer) -> void:
+	for tool: int in [ItemData.Tool.HOE, ItemData.Tool.AXE, ItemData.Tool.PICKAXE, ItemData.Tool.WATERING_CAN]:
+		player.debug_carry(tool)
+		var label := "들고 다니기/%s" % ItemData.Tool.keys()[tool].to_lower()
+		var worst_right := 0.0
+		var lowest := INF
+		var closest := INF
+		for anim_name in ["idle", "walk", "run"]:
+			var a := anim.get_animation(anim_name)
+			for i in 16:
+				anim.play(anim_name, 0.0)
+				anim.seek(a.length * i / 16.0, true)
+				anim.speed_scale = 0.0  # pause() 로 멈추면 다음 seek 가 뼈에 입혀지지 않는다
+				await sk.skeleton_updated
+				var grip := vis.to_local(rig.grip_targets()[0].global_position)
+				worst_right = maxf(worst_right, _bone(sk, vis, "RightHand").distance_to(grip))
+				var tip := rig.tool_tip(tool)
+				lowest = minf(lowest, minf(tip.y, grip.y))
+				if tool != ItemData.Tool.WATERING_CAN:
+					var head := _bone(sk, vis, "Head") + Vector3(0, 0.14, 0.02)
+					closest = minf(closest, Geometry3D.get_closest_point_to_segment(head, grip, tip).distance_to(head))
+		_expect(rig.is_shown(tool), "%s 도구가 손에 보인다" % label)
+		_expect(worst_right <= 0.07, "%s 오른손이 자루에 붙어 있다 (가장 멀 때 %.3fm)" % [label, worst_right])
+		_expect(lowest >= 0.15, "%s 도구가 땅에 끌리지 않는다 (가장 낮을 때 %.2fm)" % [label, lowest])
+		if tool != ItemData.Tool.WATERING_CAN:
+			_expect(closest >= 0.17, "%s 자루가 머리를 뚫지 않는다 (가장 가까울 때 %.2fm)" % [label, closest])
+	anim.speed_scale = 1.0
+	player.debug_carry(-1)
+	await get_tree().process_frame
+	_expect(not rig.is_shown(ItemData.Tool.HOE), "빈손이면 도구가 보이지 않는다")
 
 
 ## 동작을 1배속으로 틀며 땅에 닿은 발(가장 낮은 5cm 안)이 뒤로 가는 속도의 중앙값을 잰다.

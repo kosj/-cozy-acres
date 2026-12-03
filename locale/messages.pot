@@ -131,7 +131,7 @@ msgstr ""
 msgid "수확 품평회 %s! +%sG"
 msgstr ""
 
-#: src/core/forage.gd:97 src/ui/dialogs.gd:188 src/world/player.gd:462 src/world/player.gd:520
+#: src/core/forage.gd:97 src/ui/dialogs.gd:188 src/world/player.gd:481 src/world/player.gd:539
 msgid "가방이 가득 찼습니다"
 msgstr ""
 
@@ -467,7 +467,7 @@ msgstr ""
 msgid "이제 게시판 부탁 보상이 25% 늘어요"
 msgstr ""
 
-#: src/ui/boot.gd:146 src/ui/credits.gd:37 src/ui/dialogs.gd:1377
+#: src/ui/boot.gd:146 src/ui/credits.gd:37 src/ui/dialogs.gd:1381
 msgid "만든 것과 라이선스"
 msgstr ""
 
@@ -659,7 +659,7 @@ msgstr ""
 msgid "출하"
 msgstr ""
 
-#: src/ui/dialogs.gd:412 src/ui/dialogs.gd:1370 src/ui/dialogs.gd:1462 src/ui/dialogs.gd:1483
+#: src/ui/dialogs.gd:412 src/ui/dialogs.gd:1374 src/ui/dialogs.gd:1466 src/ui/dialogs.gd:1487
 msgid "주민 수첩"
 msgstr ""
 
@@ -683,7 +683,7 @@ msgstr ""
 msgid "출하 상자"
 msgstr ""
 
-#: src/ui/dialogs.gd:724 src/ui/dialogs.gd:852 src/ui/dialogs.gd:1461 src/ui/dialogs.gd:1482
+#: src/ui/dialogs.gd:724 src/ui/dialogs.gd:852 src/ui/dialogs.gd:1465 src/ui/dialogs.gd:1486
 msgid "가방"
 msgstr ""
 
@@ -695,7 +695,7 @@ msgstr ""
 msgid "칸을 고른 뒤 다른 칸을 누르면 자리를 바꿔요. 맨 윗줄은 손에 드는 칸이에요."
 msgstr ""
 
-#: src/ui/dialogs.gd:784 src/world/player.gd:354
+#: src/ui/dialogs.gd:784 src/world/player.gd:373
 msgid "먹기"
 msgstr ""
 
@@ -727,7 +727,7 @@ msgstr ""
 msgid "같은 물건 넣기"
 msgstr ""
 
-#: src/ui/dialogs.gd:991 src/ui/dialogs.gd:1463 src/ui/dialogs.gd:1484
+#: src/ui/dialogs.gd:991 src/ui/dialogs.gd:1467 src/ui/dialogs.gd:1488
 msgid "농장 일지"
 msgstr ""
 
@@ -819,11 +819,11 @@ msgstr ""
 msgid "%s을(를) 손봤어요! %s"
 msgstr ""
 
-#: src/ui/dialogs.gd:1325 src/ui/dialogs.gd:1464 src/ui/dialogs.gd:1474 src/ui/dialogs.gd:1486
+#: src/ui/dialogs.gd:1325 src/ui/dialogs.gd:1468 src/ui/dialogs.gd:1478 src/ui/dialogs.gd:1490
 msgid "메뉴"
 msgstr ""
 
-#: src/ui/dialogs.gd:1326 src/ui/dialogs.gd:1400
+#: src/ui/dialogs.gd:1326 src/ui/dialogs.gd:1404
 msgid "계속하기"
 msgstr ""
 
@@ -864,110 +864,122 @@ msgid "전체 화면"
 msgstr ""
 
 #: src/ui/dialogs.gd:1350
+msgid "길 안내"
+msgstr ""
+
+#: src/ui/dialogs.gd:1351
+msgid "켬"
+msgstr ""
+
+#: src/ui/dialogs.gd:1352
+msgid "끔"
+msgstr ""
+
+#: src/ui/dialogs.gd:1354
 msgid "효과음"
 msgstr ""
 
-#: src/ui/dialogs.gd:1350
+#: src/ui/dialogs.gd:1354
 msgid "배경음"
 msgstr ""
 
-#: src/ui/dialogs.gd:1370 src/ui/dialogs.gd:1448
+#: src/ui/dialogs.gd:1374 src/ui/dialogs.gd:1452
 msgid "조작 안내"
 msgstr ""
 
-#: src/ui/dialogs.gd:1377
+#: src/ui/dialogs.gd:1381
 msgid "저장 파일 백업"
 msgstr ""
 
-#: src/ui/dialogs.gd:1381 src/ui/dialogs.gd:1400
+#: src/ui/dialogs.gd:1385 src/ui/dialogs.gd:1404
 msgid "처음 화면으로"
 msgstr ""
 
-#: src/ui/dialogs.gd:1396
+#: src/ui/dialogs.gd:1400
 msgid "저장 파일을 내려받았습니다"
 msgstr ""
 
-#: src/ui/dialogs.gd:1396
+#: src/ui/dialogs.gd:1400
 msgid "아직 저장한 적이 없어요. 잠자리에 들면 저장돼요"
 msgstr ""
 
-#: src/ui/dialogs.gd:1400
+#: src/ui/dialogs.gd:1404
 msgid "처음 화면으로 갈까요?\n오늘 한 일은 저장되지 않아요(잠자리에 들면 저장돼요)."
 msgstr ""
 
-#: src/ui/dialogs.gd:1457 src/ui/dialogs.gd:1469 src/ui/dialogs.gd:1478
+#: src/ui/dialogs.gd:1461 src/ui/dialogs.gd:1473 src/ui/dialogs.gd:1482
 msgid "걷기"
 msgstr ""
 
-#: src/ui/dialogs.gd:1457
+#: src/ui/dialogs.gd:1461
 msgid "왼쪽 스틱"
 msgstr ""
 
-#: src/ui/dialogs.gd:1458 src/ui/dialogs.gd:1470 src/ui/dialogs.gd:1479
+#: src/ui/dialogs.gd:1462 src/ui/dialogs.gd:1474 src/ui/dialogs.gd:1483
 msgid "도구 쓰기"
 msgstr ""
 
-#: src/ui/dialogs.gd:1459 src/ui/dialogs.gd:1471 src/ui/dialogs.gd:1480
+#: src/ui/dialogs.gd:1463 src/ui/dialogs.gd:1475 src/ui/dialogs.gd:1484
 msgid "말 걸기, 수확, 출하"
 msgstr ""
 
-#: src/ui/dialogs.gd:1460 src/ui/dialogs.gd:1472 src/ui/dialogs.gd:1481
+#: src/ui/dialogs.gd:1464 src/ui/dialogs.gd:1476 src/ui/dialogs.gd:1485
 msgid "도구 바꾸기"
 msgstr ""
 
-#: src/ui/dialogs.gd:1463
+#: src/ui/dialogs.gd:1467
 msgid "십자 키 ↑"
 msgstr ""
 
-#: src/ui/dialogs.gd:1465
+#: src/ui/dialogs.gd:1469
 msgid "창 닫기"
 msgstr ""
 
-#: src/ui/dialogs.gd:1469
+#: src/ui/dialogs.gd:1473
 msgid "화면 왼쪽을 누른 채 끌기"
 msgstr ""
 
-#: src/ui/dialogs.gd:1470
+#: src/ui/dialogs.gd:1474
 msgid "사용 버튼"
 msgstr ""
 
-#: src/ui/dialogs.gd:1471
+#: src/ui/dialogs.gd:1475
 msgid "행동 버튼(지금 할 수 있는 일이 적혀 있어요)"
 msgstr ""
 
-#: src/ui/dialogs.gd:1472
+#: src/ui/dialogs.gd:1476
 msgid "도구 버튼, 또는 아래 칸 누르기"
 msgstr ""
 
-#: src/ui/dialogs.gd:1473
+#: src/ui/dialogs.gd:1477
 msgid "가방, 주민 수첩, 농장 일지"
 msgstr ""
 
-#: src/ui/dialogs.gd:1473
+#: src/ui/dialogs.gd:1477
 msgid "왼쪽 위 버튼"
 msgstr ""
 
-#: src/ui/dialogs.gd:1474
+#: src/ui/dialogs.gd:1478
 msgid "왼쪽 위 메뉴 버튼"
 msgstr ""
 
-#: src/ui/dialogs.gd:1479
+#: src/ui/dialogs.gd:1483
 msgid "왼쪽 클릭, C"
 msgstr ""
 
-#: src/ui/dialogs.gd:1480
+#: src/ui/dialogs.gd:1484
 msgid "오른쪽 클릭, E, Space"
 msgstr ""
 
-#: src/ui/dialogs.gd:1481
+#: src/ui/dialogs.gd:1485
 msgid "숫자 1–8, Tab·Q, 아래 칸 누르기"
 msgstr ""
 
-#: src/ui/dialogs.gd:1485
+#: src/ui/dialogs.gd:1489
 msgid "가까이 보기, 멀리 보기"
 msgstr ""
 
-#: src/ui/dialogs.gd:1485
+#: src/ui/dialogs.gd:1489
 msgid "마우스 휠"
 msgstr ""
 
@@ -995,7 +1007,7 @@ msgstr ""
 msgid "상점"
 msgstr ""
 
-#: src/ui/touch_controls.gd:47 src/world/player.gd:565
+#: src/ui/touch_controls.gd:47 src/world/player.gd:584
 msgid "잡초 뽑기"
 msgstr ""
 
@@ -1003,7 +1015,7 @@ msgstr ""
 msgid "뽑기"
 msgstr ""
 
-#: src/ui/touch_controls.gd:47 src/world/player.gd:567
+#: src/ui/touch_controls.gd:47 src/world/player.gd:586
 msgid "시든 작물 치우기"
 msgstr ""
 
@@ -1199,39 +1211,39 @@ msgstr ""
 msgid "게시판 (부탁 %d)"
 msgstr ""
 
-#: src/world/player.gd:331
+#: src/world/player.gd:350
 msgid "%s은(는) 출하 상자에 넣어 팔 수 있습니다"
 msgstr ""
 
-#: src/world/player.gd:337
+#: src/world/player.gd:356
 msgid "빈 땅에만 놓을 수 있어요"
 msgstr ""
 
-#: src/world/player.gd:353
+#: src/world/player.gd:372
 msgid "%s을(를) 먹을까요? 기력 +%d"
 msgstr ""
 
-#: src/world/player.gd:354
+#: src/world/player.gd:373
 msgid "그만두기"
 msgstr ""
 
-#: src/world/player.gd:372 src/world/player.gd:415
+#: src/world/player.gd:391 src/world/player.gd:434
 msgid "너무 지쳤습니다. 오늘은 쉬세요"
 msgstr ""
 
-#: src/world/player.gd:405
+#: src/world/player.gd:424
 msgid "물뿌리개를 가득 채웠습니다"
 msgstr ""
 
-#: src/world/player.gd:411
+#: src/world/player.gd:430
 msgid "물뿌리개가 비었습니다. 연못에서 채우세요"
 msgstr ""
 
-#: src/world/player.gd:456
+#: src/world/player.gd:475
 msgid "괭이로 간 땅에만 심을 수 있습니다"
 msgstr ""
 
-#: src/world/player.gd:563
+#: src/world/player.gd:582
 msgid "수확"
 msgstr ""
 

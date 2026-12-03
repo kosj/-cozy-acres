@@ -587,6 +587,15 @@ msgstr "Windowed"
 msgid "전체 화면"
 msgstr "Fullscreen"
 
+msgid "길 안내"
+msgstr "Path guide"
+
+msgid "켬"
+msgstr "On"
+
+msgid "끔"
+msgstr "Off"
+
 msgid "빈 땅에만 놓을 수 있어요"
 msgstr "You can only place it on empty ground"
 

@@ -29,6 +29,8 @@ func _ready() -> void:
 	Forage.changed.connect(_spawn_forage)
 	_apply_ground()
 	_make_bounds()
+	# 지금 할 일이 있는 곳까지 땅 위 화살표로 길을 보여 준다.
+	add_child(PathGuide.new())
 	World.weather_changed.connect(func(_w: StringName) -> void: _play_audio())
 	EventBus.time_changed.connect(func(_m: int) -> void: _play_audio())
 	_play_audio()

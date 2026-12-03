@@ -29,6 +29,7 @@ GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다.
 - 계절마다 하루, 광장에서 축제가 열려요: 꽃 축제, 수박 잔치, 수확 품평회, 밤하늘 별빛 축제.
 - 게시판 부탁을 들어주고, 목수 바우에게 도구를 손보고 스프링클러를 만들어 달라고 해요.
 - 농장 일지에 목표와 도감, 이번 계절 일정이 적혀 있어요.
+- 처음에는 할 일 카드와 땅 위 화살표가 갈 곳까지 길을 알려 줘요.
 - 해 질 녘 금빛 노을과 창문마다 켜지는 불빛, 여름밤 반딧불.
 - 한국어 / English, 키보드·마우스, 게임패드, 터치 모두 지원
 
@@ -45,6 +46,7 @@ Spend a year on a small farm next to Wildflower Village in **Cozy Acres**.
 - A festival in the plaza every season: the Flower Festival, the Watermelon Feast, the Harvest Fair and the Starlight Festival at night.
 - Help with requests on the notice board, and have Bau the carpenter upgrade your tools and build sprinklers.
 - Your farm journal tracks goals, collections and what's coming up this season.
+- A to-do card and arrows on the ground show you where to go while you learn the ropes.
 - Golden sunsets, glowing windows at night and fireflies on summer evenings.
 - Korean and English, keyboard and mouse, gamepad or touch.
 

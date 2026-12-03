@@ -38,7 +38,10 @@ func _ready() -> void:
 	await _test_bag_window()
 	await _test_chest_and_sprinklers()
 	await _test_forage()
+	await _test_carry()
+	await _test_guide_farm()
 	await _test_event_in_town()
+	await _test_guide_town()
 	_finish()
 
 
@@ -270,6 +273,117 @@ func _test_event_in_town() -> void:
 	dialogs.call("_unhandled_input", _cancel_event())
 	await _frames(3)
 	_expect(not dialogs.is_open(), "고르기 창을 닫는다")
+
+
+## 핫바에서 고른 도구를 손에 들고 다닌다.
+func _test_carry() -> void:
+	var rig: ToolRig = _player.get_node("Visual/ToolRig")
+	var slot := func(id: StringName) -> int:
+		for i in Inventory.HOTBAR_SIZE:
+			var it := Inventory.item_at(i)
+			if it and it.id == id:
+				return i
+		return -1
+	Inventory.select(slot.call(&"hoe"))
+	await _seconds(0.7)
+	_expect(rig.carried_tool() == ItemData.Tool.HOE and rig.is_shown(ItemData.Tool.HOE), "괭이를 고르면 손에 들고 다닌다")
+	Inventory.select(slot.call(&"watering_can"))
+	await _seconds(0.8)
+	_expect(rig.carried_tool() == ItemData.Tool.WATERING_CAN and rig.is_shown(ItemData.Tool.WATERING_CAN) and not rig.is_shown(ItemData.Tool.HOE), "물뿌리개로 바꾸면 괭이는 사라지고 물뿌리개를 든다")
+	var seeds := -1
+	for i in Inventory.HOTBAR_SIZE:
+		var it := Inventory.item_at(i)
+		if it == null or it.kind != ItemData.Kind.TOOL:
+			seeds = i
+			break
+	Inventory.select(seeds)
+	await _seconds(0.8)
+	_expect(rig.carried_tool() == -1 and not rig.is_shown(ItemData.Tool.WATERING_CAN), "도구가 아닌 칸을 고르면 빈손이다")
+	# 괭이를 들고 휘두른 뒤에도 그대로 들고 있다
+	Inventory.select(slot.call(&"hoe"))
+	await _seconds(0.7)
+	_teleport(Vector2i(1, 9), Vector3.BACK)
+	await _use()
+	await _seconds(0.2)
+	_expect(rig.carried_tool() == ItemData.Tool.HOE and rig.is_shown(ItemData.Tool.HOE) and not rig.is_playing(), "휘두르고 나서도 괭이를 들고 있다")
+
+
+func _step_index(id: StringName) -> int:
+	for i in Tutorial.STEPS.size():
+		if Tutorial.STEPS[i]["id"] == id:
+			return i
+	return 0
+
+
+func _set_step(id: StringName) -> void:
+	var tut := get_tree().get_first_node_in_group(&"tutorial")
+	tut.set("enabled", true)
+	tut.set("finished", false)
+	tut.set("step", _step_index(id))
+	tut.call("_refresh")
+
+
+## 바닥 길 안내: 튜토리얼 단계에 맞는 곳, 다른 장소면 출입구, 도착하면 사라짐, 끌 수 있음.
+func _test_guide_farm() -> void:
+	PathGuide._enabled_loaded = true
+	PathGuide._enabled = true
+	var guide: PathGuide = _farm.get_node("PathGuide")
+	_set_step(&"till")
+	_teleport(Vector2i(-7, -3), Vector3.BACK)
+	await _seconds(0.9)
+	var st := guide.debug_state()
+	_expect(st["ready"], "농장 길 찾기 칸을 다 찍었다")
+	_expect(st["goal"].get("why") == &"till", "튜토리얼 '밭 갈기'면 밭으로 안내한다 (%s)" % st["goal"].get("why"))
+	var target: Vector3 = st["target"]
+	_expect(_grid.in_area(Vector2i(floori(target.x), floori(target.z))), "안내 끝이 밭 안 칸이다 (%s)" % target)
+	_expect(st["chevrons"] > 0 and st["length"] > 2.0, "땅 위에 화살표가 보인다 (%d개, 길 %.1fm)" % [st["chevrons"], st["length"]])
+	var blocked := 0
+	for i in range(1, guide._path.size() - 1):
+		if not guide._walkable(guide._id_of(guide._path[i])):
+			blocked += 1
+	_expect(blocked == 0, "안내 길이 막힌 칸을 지나지 않는다 (%d)" % blocked)
+	# 도착하면 사라진다
+	_player.global_position = target + Vector3(0.5, 0, 0)
+	await _seconds(0.9)
+	_expect(guide.debug_state()["chevrons"] == 0, "목적지에 닿으면 화살표가 사라진다")
+	# 다른 장소가 목적지면 출입구까지
+	_set_step(&"go_town")
+	_teleport(Vector2i(-7, -3), Vector3.BACK)
+	await _seconds(0.9)
+	st = guide.debug_state()
+	var exit: Node3D = _farm.get_node("ToTown")
+	_expect((st["target"] as Vector3).distance_to(exit.global_position) < 0.1, "마을 가기 단계면 마을로 나가는 길목까지 안내한다")
+	_expect(st["chevrons"] > 0 and st["length"] > 20.0, "길목까지 길이 이어진다 (%.1fm)" % st["length"])
+	# 끄기
+	PathGuide._enabled = false
+	await _seconds(0.6)
+	_expect(guide.debug_state()["chevrons"] == 0, "메뉴에서 끄면 화살표가 보이지 않는다")
+	PathGuide._enabled = true
+	# 튜토리얼이 끝났고 건넬 부탁도 없으면 안내하지 않는다
+	var tut := get_tree().get_first_node_in_group(&"tutorial")
+	tut.set("finished", true)
+	tut.call("_refresh")
+	Requests.reset()
+	await _seconds(0.6)
+	_expect(guide.current_goal().is_empty() or guide.current_goal().get("why") == &"festival", "할 일이 없으면 안내하지 않는다")
+
+
+func _test_guide_town() -> void:
+	var town := World.current_scene()
+	var guide: PathGuide = town.get_node("PathGuide")
+	Requests.active.append({"npc": &"mira", "item": &"turnip", "count": 1, "reward": 100, "points": 150, "due": GameClock.total_days() + 5, "line": 0})
+	Inventory.add_item(&"turnip", 1)
+	_player.global_position = Vector3(0, 0, -18)
+	await _seconds(1.2)
+	var st := guide.debug_state()
+	var board: Node3D = town.get_node("Props/NoticeBoard")
+	_expect(st["goal"].get("why") == &"request", "건넬 물건이 있으면 게시판으로 안내한다 (%s)" % st["goal"].get("why"))
+	_expect((st["target"] as Vector3).distance_to(board.global_position) < 0.1 and st["chevrons"] > 0, "게시판까지 화살표가 이어진다")
+	Requests.reset()
+
+
+func _seconds(t: float) -> void:
+	await get_tree().create_timer(t).timeout
 
 
 func _cancel_event() -> InputEvent:

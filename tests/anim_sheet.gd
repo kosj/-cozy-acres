@@ -9,6 +9,9 @@ var CELL := 260
 var _zoom := 1.0
 const CASES := [
 	["idle", -1], ["walk", -1], ["run", -1],
+	# 도구를 들고 다니는 모습(어깨에 멘 괭이·도끼, 옆에 든 물뿌리개)
+	["idle", ItemData.Tool.HOE], ["walk", ItemData.Tool.HOE], ["run", ItemData.Tool.HOE],
+	["run", ItemData.Tool.AXE], ["run", ItemData.Tool.WATERING_CAN],
 	["swing", ItemData.Tool.HOE], ["swing", ItemData.Tool.AXE], ["swing", ItemData.Tool.PICKAXE],
 	["water", ItemData.Tool.WATERING_CAN], ["pull", -1], ["sow", -1],
 ]
@@ -82,7 +85,7 @@ func _ready() -> void:
 		var key := name if tool < 0 else "%s_%s" % [name, ItemData.Tool.keys()[tool].to_lower()]
 		if args.has("only") and not key.contains(args["only"]):
 			continue
-		var length := _player.debug_action_length(name, tool)
+		var length := _player.debug_action_length(name, tool) if name not in ["idle", "walk", "run"] else anim.get_animation(name).length
 		if length <= 0.0:
 			index.append("%s: 동작 없음" % key)
 			continue
@@ -124,6 +127,7 @@ func _set_camera(view: int) -> void:
 
 func _pose(anim: AnimationPlayer, name: String, tool: int, t: float) -> void:
 	if name in ["idle", "walk", "run"]:
+		_player.debug_carry(tool)
 		anim.play(name)
 		anim.seek(t, true)
 		anim.pause()

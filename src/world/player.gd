@@ -79,7 +79,26 @@ func _ready() -> void:
 		_rig.name = "ToolRig"
 		_visual.add_child(_rig)
 		_rig.setup(skel)
+		# 핫바에서 고른 도구를 손에 들고 다닌다(어깨에 메거나 옆에 들고).
+		EventBus.hotbar_selected.connect(_sync_carry.unbind(1))
+		Inventory.changed.connect(_sync_carry)
+		_sync_carry(true)
 	_update_facing_cell(true)
+
+
+## 핫바에서 고른 칸이 도구면 그 도구를, 아니면 빈손으로 다닌다.
+func _sync_carry(instant: bool = false) -> void:
+	if _rig == null:
+		return
+	var item := Inventory.selected_item()
+	_rig.carry(item.tool if item and item.kind == ItemData.Kind.TOOL else -1, instant)
+
+
+## 검수용: 그 도구를 든 채(바로) 서 있거나 걷는 모습을 본다(tests/anim_sheet.gd).
+func debug_carry(tool: int) -> void:
+	if _rig:
+		_rig.stop()
+		_rig.carry(tool, true)
 
 
 func is_busy() -> bool:

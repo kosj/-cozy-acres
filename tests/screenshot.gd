@@ -3,6 +3,7 @@ extends Node
 ##   xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
 ##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
+##       [--step=튜토리얼 단계 id] [--deliver]
 ##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship|journal|chest|crafts]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
 
@@ -68,6 +69,18 @@ func _ready() -> void:
 			hud.visible = false
 			for c in hud.find_children("*", "CanvasItem", false, false):
 				(c as CanvasItem).visible = false
+	# --step=go_town 등 → 튜토리얼을 그 단계로(길 안내 확인용). --deliver → 건넬 수 있는 게시판 부탁 하나
+	if args.has("step"):
+		for t in get_tree().get_nodes_in_group(&"tutorial"):
+			for i in Tutorial.STEPS.size():
+				if Tutorial.STEPS[i]["id"] == StringName(args["step"]):
+					t.set("step", i)
+			t.call("_refresh")
+	if args.has("deliver"):
+		for d in [1, 8]:
+			GameClock.day = d
+			Requests.on_new_day()
+		Inventory.add_item(Requests.active[0]["item"], int(Requests.active[0]["count"]))
 	if args.has("clean"):
 		for t in get_tree().get_nodes_in_group(&"tutorial"):
 			t.set("finished", true)

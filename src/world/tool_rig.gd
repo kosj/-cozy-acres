@@ -19,24 +19,36 @@ const SPINE_LEN := 0.34
 const BLEND_IN := 0.07
 const BLEND_OUT := 0.1
 
+## 들고 다니는 자세(캐릭터 공간, 오른손 자리와 자루 각도). 휘두르는 도구는 오른쪽 어깨에 메고, 물뿌리개는 옆에 든다.
+## 걷거나 뛸 때는 가슴 뼈(Spine2)를 따라 함께 흔들리고, 오른팔은 IK로 자루를 쥔 채 남는다(왼팔만 흔든다).
+## 도구 동작은 이 자세에서 시작해 이 자세로 돌아온다(키의 "carry": true).
+## spin: 자루를 축으로 도구를 돌리는 각도. 어깨에 멜 때는 날이 등 뒤에서 아래를 보게 180도 돌린다.
+const SHOULDER := {"p": Vector3(-0.22, 1.05, 0.3), "pitch": -60.0, "roll": 10.0, "spin": 180.0}
+const SIDE := {"p": CARRY, "pitch": 0.0, "roll": 0.0, "spin": 0.0}
+## 가슴이 기울고 돌 때 도구가 따라 도는 정도(1 = 그대로). 뛸 때 자루 끝이 크게 휘둘리지 않게 줄인다.
+const CHEST_FOLLOW := 0.55
+## 도구를 바꿔 들 때 팔이 옮겨 가는 시간, 도구가 손에서 나타나고 사라지는 시간(초)
+const CARRY_BLEND := 0.2
+const POP := 0.12
+
 ## 도구마다: 모델, 자루를 축으로 돌려 날을 +Z로 맞추는 각도, 왼손 자리(자루를 따라, 모델 단위),
 ## 날이 땅에 닿는 점(돌린 뒤 모델 단위), 내려칠 때 몸 굽힘.
 ## scale: 손에 든 크기. 짧은 도구(도끼·곡괭이)는 조금 키워야 짧은 팔로도 땅에 닿는다.
 const TOOLS := {
 	ItemData.Tool.HOE: {
-		"model": preload("res://assets/models/tools/tool_hoe.glb"), "mount": -90.0, "scale": 0.75,
+		"model": preload("res://assets/models/tools/tool_hoe.glb"), "mount": -90.0, "scale": 0.75, "carry": SHOULDER,
 		"left": -0.17, "contact": Vector3(0, 1.0, 0.24), "crouch": 0.08, "lean": 20.0,
 	},
 	ItemData.Tool.AXE: {
-		"model": preload("res://assets/models/tools/tool_axe.glb"), "mount": 0.0, "scale": 1.08,
+		"model": preload("res://assets/models/tools/tool_axe.glb"), "mount": 0.0, "scale": 1.08, "carry": SHOULDER,
 		"left": -0.1, "contact": Vector3(0, 0.66, 0.27), "crouch": 0.1, "lean": 24.0,
 	},
 	ItemData.Tool.PICKAXE: {
-		"model": preload("res://assets/models/tools/tool_pickaxe.glb"), "mount": 90.0, "scale": 1.0,
+		"model": preload("res://assets/models/tools/tool_pickaxe.glb"), "mount": 90.0, "scale": 1.0, "carry": SHOULDER,
 		"left": -0.11, "contact": Vector3(0, 0.71, 0.3), "crouch": 0.1, "lean": 24.0,
 	},
 	ItemData.Tool.WATERING_CAN: {
-		"model": preload("res://assets/models/tools/tool_watering_can.glb"), "mount": 0.0, "scale": 1.0,
+		"model": preload("res://assets/models/tools/tool_watering_can.glb"), "mount": 0.0, "scale": 1.0, "carry": SIDE,
 		"left": 0.0, "contact": Vector3.ZERO, "crouch": 0.03, "lean": 6.0,
 	},
 }
@@ -44,43 +56,44 @@ const TOOLS := {
 ## 동작별 키: t(초), p(오른손 자리), pitch(도), crouch, lean, twist, left(왼손을 자루에 얹는 정도),
 ## ease(이 키까지 가는 모양: in = 점점 빠르게, out = 점점 느리게, inout). "impact": true 인 키는 play() 가 채운다.
 const SWING := [
-	# 몸 앞으로 들어 올린 뒤 오른쪽 어깨 위로 감아(자루가 얼굴 앞을 지나지 않게 머리 오른쪽·뒤로),
-	# 몸을 오른쪽으로 비틀었다가 풀면서 앞 칸으로 내려친다. 짧은 팔·큰 머리 비율이라 손은 머리 위가 아니라
-	# 오른쪽 귀 옆까지만 올라가고, 도구 머리가 어깨 뒤 위로 넘어가 크게 감은 것처럼 보이게 한다.
-	{"t": 0.0, "p": CARRY, "pitch": 155.0, "roll": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
-	{"t": 0.09, "p": Vector3(-0.13, 0.98, 0.3), "pitch": 72.0, "roll": 4.0, "crouch": 0.02, "lean": 4.0, "twist": -4.0, "left": 1.0, "ease": "inout"},
-	{"t": 0.17, "p": Vector3(-0.25, 1.2, 0.1), "pitch": 8.0, "roll": 20.0, "crouch": 0.03, "lean": 0.0, "twist": -12.0, "left": 1.0, "ease": "inout"},
+	# 어깨에 멘 자세에서 왼손으로 자루를 잡으며 들어 올려 오른쪽 어깨 뒤로 감고(자루가 얼굴 앞을 지나지 않게
+	# 머리 오른쪽·뒤로), 몸을 오른쪽으로 비틀었다가 풀면서 앞 칸으로 내려친다. 짧은 팔·큰 머리 비율이라 손은
+	# 머리 위가 아니라 오른쪽 귀 옆까지만 올라가고, 도구 머리가 어깨 뒤 위로 넘어가 크게 감은 것처럼 보이게 한다.
+	# 내려친 뒤에는 앞으로 든 도구를 오른쪽 바깥으로 돌려 다시 어깨에 멘다.
+	{"t": 0.0, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
+	{"t": 0.13, "p": Vector3(-0.24, 1.2, 0.14), "pitch": -30.0, "roll": 18.0, "spin": 70.0, "crouch": 0.02, "lean": 1.0, "twist": -8.0, "left": 1.0, "ease": "inout"},
 	{"t": 0.25, "p": Vector3(-0.24, 1.42, -0.06), "pitch": -24.0, "roll": 9.0, "crouch": 0.04, "lean": -3.0, "twist": -18.0, "left": 1.0, "ease": "out"},
 	{"t": 0.31, "p": Vector3(-0.24, 1.44, -0.08), "pitch": -31.0, "roll": 10.0, "crouch": 0.05, "lean": -4.0, "twist": -20.0, "left": 1.0, "ease": "inout"},
 	{"t": 0.4, "impact": true, "roll": 0.0, "twist": 3.0, "left": 1.0, "ease": "in"},
 	{"t": 0.47, "recoil": true, "roll": 0.0, "twist": 2.0, "left": 1.0, "ease": "out"},
-	{"t": 0.6, "p": Vector3(-0.12, 0.98, 0.32), "pitch": 78.0, "roll": 0.0, "crouch": 0.02, "lean": 4.0, "twist": 0.0, "left": 1.0, "ease": "inout"},
-	{"t": 0.74, "p": CARRY, "pitch": 155.0, "roll": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
+	{"t": 0.58, "p": Vector3(-0.12, 0.98, 0.32), "pitch": 78.0, "roll": 0.0, "crouch": 0.02, "lean": 4.0, "twist": 0.0, "left": 1.0, "ease": "inout"},
+	{"t": 0.66, "p": Vector3(-0.2, 1.06, 0.3), "pitch": 22.0, "roll": 22.0, "spin": 100.0, "crouch": 0.01, "lean": 2.0, "twist": 0.0, "left": 0.3, "ease": "inout"},
+	{"t": 0.74, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 ]
 const WATER := [
 	# 옆에 든 물뿌리개를 앞으로 내밀고, 주둥이를 숙여 붓다가(살짝 흔들림) 거둔다.
-	{"t": 0.0, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
+	{"t": 0.0, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
 	{"t": 0.2, "p": Vector3(-0.16, 0.98, 0.4), "pitch": -6.0, "crouch": 0.02, "lean": 8.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 	{"t": 0.36, "p": Vector3(-0.14, 1.0, 0.45), "pitch": 46.0, "crouch": 0.03, "lean": 11.0, "twist": 0.0, "left": 0.0, "ease": "out"},
 	{"t": 0.56, "p": Vector3(-0.14, 0.99, 0.46), "pitch": 54.0, "crouch": 0.03, "lean": 11.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 	{"t": 0.74, "p": Vector3(-0.14, 1.0, 0.45), "pitch": 49.0, "crouch": 0.03, "lean": 11.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 	{"t": 0.92, "p": Vector3(-0.16, 0.98, 0.4), "pitch": -4.0, "crouch": 0.02, "lean": 7.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
-	{"t": 1.1, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
+	{"t": 1.1, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 ]
 ## 손으로 뽑기(수확·잡초): 쪼그려 앉아 손을 뻗어 쥐고, 홱 뽑아 올린다. 짧은 팔이라 손은 작물 잎 높이까지 내려간다.
 const PULL := [
-	{"t": 0.0, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
+	{"t": 0.0, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
 	{"t": 0.16, "p": Vector3(-0.07, 0.5, 0.41), "pitch": 0.0, "crouch": 0.3, "lean": 44.0, "twist": -6.0, "left": 0.0, "ease": "out"},
 	{"t": 0.25, "p": Vector3(-0.07, 0.49, 0.42), "pitch": 0.0, "crouch": 0.31, "lean": 45.0, "twist": -6.0, "left": 0.0, "ease": "inout"},
 	{"t": 0.37, "p": Vector3(-0.14, 0.98, 0.24), "pitch": 0.0, "crouch": 0.05, "lean": 4.0, "twist": 0.0, "left": 0.0, "ease": "out"},
-	{"t": 0.6, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
+	{"t": 0.6, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 ]
 ## 씨 뿌리기: 손을 가슴께로 올렸다가 앞 땅으로 던지듯 내린다.
 const SOW := [
-	{"t": 0.0, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
+	{"t": 0.0, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
 	{"t": 0.12, "p": Vector3(-0.13, 1.0, 0.22), "pitch": 0.0, "crouch": 0.03, "lean": 5.0, "twist": 6.0, "left": 0.0, "ease": "out"},
 	{"t": 0.26, "p": Vector3(-0.07, 0.72, 0.38), "pitch": 0.0, "crouch": 0.12, "lean": 20.0, "twist": -4.0, "left": 0.0, "ease": "in"},
-	{"t": 0.46, "p": CARRY, "pitch": 0.0, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
+	{"t": 0.46, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 ]
 ## 동작 이름 → [키, 효과가 일어나는 순간(초)]
 const ACTIONS := {&"swing": [SWING, 0.4], &"water": [WATER, 0.38], &"pull": [PULL, 0.26], &"sow": [SOW, 0.26]}
@@ -96,6 +109,7 @@ var _right_pole: Node3D
 var _left_pole: Node3D
 var _body: BodyPoseModifier
 var _legs: TwoBoneIK3D
+var _carry_mod: _CarryModifier
 var _right_arm: TwoBoneIK3D
 var _left_arm: TwoBoneIK3D
 
@@ -107,9 +121,26 @@ var _playing := false
 var _weight := 0.0
 ## 검수용으로 한 자세에 멈춰 있다(pose_at).
 var _frozen := false
+## 동작을 들고 다니던 자세에서 시작하면 그 순간 도구 자리(첫 구간은 여기서 다음 키로 간다).
+var _start_xf := Transform3D.IDENTITY
+var _has_start := false
+
+## 들고 다니기: 고른 도구(-1 = 빈손), 오른팔 IK 세기, 바꿔 드는 중이면 이전 자세에서 새 자세로 가는 정도(0~1)
+var _carry_tool := -1
+var _carry_w := 0.0
+var _pose_from := Transform3D.IDENTITY
+var _pose_to := Transform3D.IDENTITY
+var _carry_t := 1.0
+## 도구마다 보이는 정도(0 = 숨김, 1 = 다 보임). 손에서 쏙 나타나고 사라진다.
+var _pop := {}
+## 가슴 뼈와, 대기 자세에서 그 뼈의 자리(캐릭터 공간). 들고 다니는 도구가 몸과 함께 흔들리게 한다.
+var _chest := -1
+var _chest_ref := Transform3D.IDENTITY
+var _skel_to_rig := Transform3D.IDENTITY
 
 
-## 스켈레톤에 모디파이어를 붙인다. 순서가 중요하다: 몸통 → 다리 IK → 팔 IK.
+## 스켈레톤에 모디파이어를 붙인다. 순서가 중요하다: 몸통 → 다리 IK → 들고 다니기 → 팔 IK.
+## 부르기 전에 스켈레톤이 대기 자세여야 한다(가슴 뼈 기준 자리를 여기서 잰다).
 func setup(skeleton: Skeleton3D) -> void:
 	_skeleton = skeleton
 	_pivot = Node3D.new()
@@ -123,12 +154,17 @@ func setup(skeleton: Skeleton3D) -> void:
 		m.visible = false
 		_pivot.add_child(m)
 		_models[tool] = m
+		_pop[tool] = 0.0
 	_right_target = _marker("RightGrip", _pivot)
 	_left_target = _marker("LeftGrip", _pivot)
 	_right_pole = _marker("RightElbowPole", self)
 	_left_pole = _marker("LeftElbowPole", self)
 
 	var to_skel := skeleton.global_transform.affine_inverse() * global_transform
+	_skel_to_rig = to_skel.affine_inverse()
+	_chest = skeleton.find_bone("Spine2")
+	if _chest >= 0:
+		_chest_ref = _skel_to_rig * skeleton.get_bone_global_pose(_chest)
 	_body = BodyPoseModifier.new()
 	_body.name = "ToolBodyPose"
 	_body.visual_to_skeleton = to_skel
@@ -146,6 +182,11 @@ func setup(skeleton: Skeleton3D) -> void:
 		var knee := _marker(side + "KneePole", self)
 		knee.position = Vector3(sx * 0.16, 0.45, 0.8)
 		_chain(_legs, i, side + "UpLeg", side + "Leg", side + "Foot", foot, knee)
+
+	_carry_mod = _CarryModifier.new()
+	_carry_mod.name = "ToolCarry"
+	_carry_mod.rig = self
+	skeleton.add_child(_carry_mod)
 
 	_right_arm = TwoBoneIK3D.new()
 	_right_arm.name = "ToolRightArmIK"
@@ -177,17 +218,69 @@ func timing(anim: StringName) -> Vector2:
 
 ## 동작을 시작한다. reach = 몸에서 내려칠 자리까지 거리(m).
 func play(anim: StringName, tool: int, reach: float = 0.9) -> void:
+	# 도구를 들고 다니던 중이면 지금 도구 자리에서 출발한다(걷다 멈춘 직후라 몸이 아직 기울어 있어도 튀지 않게).
+	_has_start = not _frozen and _carry_w > 0.0 and not _playing
+	_start_xf = _pivot.transform
 	_keys = build_keys(anim, tool, reach)
 	_frozen = false
 	_tool = tool
 	_time = 0.0
 	_length = _keys[_keys.size() - 1]["t"]
 	_playing = true
-	for t: int in _models:
-		_models[t].visible = t == tool
+	# 쓰는 도구는 바로 손에 보인다. 손으로 하는 동작이면 들고 있던 도구는 _process 에서 쏙 사라진다.
 	if TOOLS.has(tool):
+		for t: int in _models:
+			_pop[t] = 1.0 if t == tool else 0.0
 		_left_target.position = Vector3(0, TOOLS[tool]["left"] * TOOLS[tool]["scale"], 0)
+	_apply_pop()
 	_sample(0.0)
+
+
+## 손에 들고 다닐 도구를 정한다(-1 = 빈손). 핫바에서 고른 칸이 바뀔 때 Player 가 부른다.
+## instant 가 아니면 들고 있던 도구가 사라지고 → 팔이 새 자세로 옮겨 가고 → 새 도구가 나타난다.
+func carry(tool: int, instant: bool = false) -> void:
+	if not TOOLS.has(tool):
+		tool = -1
+	if tool == _carry_tool and not instant:
+		return
+	if tool >= 0:
+		var target := carry_xf(tool)
+		if _carry_w > 0.0 and not instant:
+			_pose_from = _carry_pose_now()
+			_carry_t = 0.0
+		else:
+			_pose_from = target
+			_carry_t = 1.0
+		_pose_to = target
+	_carry_tool = tool
+	if instant:
+		_carry_t = 1.0
+		_pose_from = _pose_to
+		_carry_w = 1.0 if tool >= 0 else 0.0
+		for t: int in _pop:
+			_pop[t] = 1.0 if t == tool and not _playing else 0.0
+		_apply_pop()
+		_apply_weight(_weight)
+
+
+func carried_tool() -> int:
+	return _carry_tool
+
+
+## 그 도구를 들고 다니는 자세(캐릭터 공간, 가슴이 대기 자세일 때).
+static func carry_xf(tool: int) -> Transform3D:
+	var pose: Dictionary = TOOLS[tool]["carry"] if TOOLS.has(tool) else SIDE
+	return pose_xf(pose["p"], pose["pitch"], pose["roll"], pose["spin"])
+
+
+## 손 자리 p, 자루 각도 pitch·roll·spin(도) → 도구 공간(ToolPivot) 자세
+static func pose_xf(p: Vector3, pitch: float, roll: float, spin: float = 0.0) -> Transform3D:
+	return Transform3D(Basis(Vector3.BACK, deg_to_rad(roll)) * Basis(Vector3.RIGHT, deg_to_rad(pitch)) * Basis(Vector3.UP, deg_to_rad(spin)), p)
+
+
+## 지금 도구가 보이는지(검사용)
+func is_shown(tool: int) -> bool:
+	return _pop.get(tool, 0.0) > 0.0
 
 
 ## 지금 들고 있는 도구 모델(검사용). 없으면 null.
@@ -200,6 +293,14 @@ func contact_point() -> Vector3:
 	if not TOOLS.has(_tool):
 		return Vector3.ZERO
 	var spec: Dictionary = TOOLS[_tool]
+	return _pivot.transform * (spec["contact"] * float(spec["scale"]))
+
+
+## 도구 자루 끝(쥔 손에서 날 쪽, 캐릭터 공간, 검사용)
+func tool_tip(tool: int) -> Vector3:
+	if not TOOLS.has(tool):
+		return _pivot.position
+	var spec: Dictionary = TOOLS[tool]
 	return _pivot.transform * (spec["contact"] * float(spec["scale"]))
 
 
@@ -240,6 +341,7 @@ func is_playing() -> bool:
 ## 검수용: 그 시각의 자세로 멈춘다(섞기 없이 완전히).
 func pose_at(anim: StringName, tool: int, t: float, reach: float = 0.9) -> void:
 	play(anim, tool, reach)
+	_has_start = false
 	_playing = false
 	_frozen = true
 	_time = t
@@ -247,36 +349,114 @@ func pose_at(anim: StringName, tool: int, t: float, reach: float = 0.9) -> void:
 	_apply_weight(1.0)
 
 
+## 동작을 멈춘다. 들고 다니던 도구는 그대로 손에 남는다.
 func stop() -> void:
 	_playing = false
 	_frozen = false
+	_has_start = false
 	_apply_weight(0.0)
-	for t: int in _models:
-		_models[t].visible = false
+	for t: int in _pop:
+		_pop[t] = 1.0 if t == _carry_tool else 0.0
+	_apply_pop()
 
 
 func _process(delta: float) -> void:
-	if _frozen or (not _playing and _weight <= 0.0):
+	if _frozen:
 		return
+	if _playing:
+		_time += delta
+		if _time >= _length:
+			_time = _length
+			_playing = false
+			_has_start = false
+		_sample(_time)
+		# 처음과 끝은 대기 동작과 섞는다. 끝 자세는 들고 다니는 자세라 이음매가 보이지 않는다.
+		_apply_weight(minf(clampf(_time / BLEND_IN, 0.0, 1.0), clampf((_length - _time) / BLEND_OUT, 0.0, 1.0)))
+	elif _weight > 0.0:
+		_apply_weight(0.0)
+	_update_carry(delta)
+
+
+## 들고 다니기: 안 들 도구는 먼저 사라지고, 그다음 팔이 옮겨 가고, 마지막에 들 도구가 나타난다.
+func _update_carry(delta: float) -> void:
+	var want := _carry_tool
+	if _playing:
+		want = _tool if TOOLS.has(_tool) else -1
+	var hidden := true
+	for t: int in _pop:
+		if t != want and _pop[t] > 0.0:
+			_pop[t] = move_toward(_pop[t], 0.0, delta / POP)
+			hidden = hidden and _pop[t] <= 0.0
+	if hidden and not _playing:
+		_carry_t = move_toward(_carry_t, 1.0, delta / CARRY_BLEND)
+		_carry_w = move_toward(_carry_w, 1.0 if _carry_tool >= 0 else 0.0, delta / CARRY_BLEND)
+		if want >= 0 and _carry_t >= 0.7 and _carry_w >= 0.7:
+			_pop[want] = move_toward(_pop[want], 1.0, delta / POP)
+	_apply_pop()
 	if not _playing:
-		stop()
+		_apply_weight(_weight)
+
+
+## 지금 들고 다니는 자세(가슴 흔들림을 더하기 전)
+func _carry_pose_now() -> Transform3D:
+	var u := _ease(_carry_t, "inout")
+	return _pose_from.interpolate_with(_pose_to, u)
+
+
+## 스켈레톤이 동작을 입힌 뒤, 팔 IK 가 돌기 전에 불린다: 들고 다니는 도구를 가슴 뼈에 맞춰 옮긴다.
+func _drive_carry() -> void:
+	if _frozen or _playing or _weight > 0.0:
 		return
-	_time += delta
-	if _time >= _length:
-		_time = _length
-		_playing = false
-	_sample(_time)
-	# 처음과 끝은 대기 동작과 섞는다. 끝 자세는 대기 자세의 오른손 자리라 이음매가 보이지 않는다.
-	_apply_weight(minf(clampf(_time / BLEND_IN, 0.0, 1.0), clampf((_length - _time) / BLEND_OUT, 0.0, 1.0)))
+	if _carry_w <= 0.0 and not _any_shown():
+		return
+	var xf := _carry_pose_now()
+	if _chest >= 0:
+		var chest := _skel_to_rig * _skeleton.get_bone_global_pose(_chest)
+		var delta := chest * _chest_ref.affine_inverse()
+		xf = Transform3D(Basis().slerp(delta.basis.orthonormalized(), CHEST_FOLLOW) * xf.basis, delta * xf.origin)
+	_pivot.transform = xf
+	_place_poles(xf.origin)
+
+
+func _any_shown() -> bool:
+	for t: int in _pop:
+		if _pop[t] > 0.0:
+			return true
+	return false
+
+
+func _apply_pop() -> void:
+	for t: int in _models:
+		var v: float = _pop[t]
+		var m: Node3D = _models[t]
+		m.visible = v > 0.0
+		if m.visible:
+			# 살짝 크게 튀었다가 제 크기로(손에서 쏙)
+			var k := 1.0 if v >= 1.0 else _pop_curve(v)
+			m.scale = Vector3.ONE * float(TOOLS[t]["scale"]) * maxf(k, 0.01)
+
+
+static func _pop_curve(v: float) -> float:
+	var c := 1.70158
+	var x := v - 1.0
+	return 1.0 + (c + 1.0) * x * x * x + c * x * x
 
 
 ## 키를 만든다: impact 키는 날이 reach 거리 땅에 닿도록, recoil 키는 그보다 살짝 튀어 오르게 채운다.
+## carry 키는 그 도구를 들고 다니는 자세(손으로 하는 동작이면 들고 있던 도구의 자세, 빈손이면 대기 자세)로 채운다.
 func build_keys(anim: StringName, tool: int, reach: float) -> Array:
 	var keys: Array = []
 	var spec: Dictionary = TOOLS.get(tool, {})
+	var rest_tool := tool if TOOLS.has(tool) else _carry_tool
+	var rest: Dictionary = TOOLS[rest_tool]["carry"] if TOOLS.has(rest_tool) else SIDE
 	var impact := {}
 	for k: Dictionary in ACTIONS[anim][0]:
 		var key := k.duplicate()
+		if key.get("carry", false):
+			key["p"] = rest["p"]
+			key["pitch"] = rest["pitch"]
+			key["roll"] = rest["roll"]
+			key["spin"] = rest["spin"]
 		if key.get("impact", false):
 			impact = solve_impact(spec, clampf(reach, 0.55, 1.1))
 			key.merge(impact)
@@ -335,8 +515,10 @@ static func _solve_pitch(c: Vector3, hand_y: float) -> float:
 func _sample(t: float) -> void:
 	var a: Dictionary = _keys[0]
 	var b: Dictionary = _keys[0]
+	var seg := 0
 	for i in range(1, _keys.size()):
 		b = _keys[i]
+		seg = i
 		if t <= b["t"]:
 			a = _keys[i - 1]
 			break
@@ -347,8 +529,17 @@ func _sample(t: float) -> void:
 	var p: Vector3 = (a["p"] as Vector3).lerp(b["p"], u)
 	var pitch := lerpf(a["pitch"], b["pitch"], u)
 	var roll := lerpf(a.get("roll", 0.0), b.get("roll", 0.0), u)
-	_pivot.position = p
-	_pivot.basis = Basis(Vector3.BACK, deg_to_rad(roll)) * Basis(Vector3.RIGHT, deg_to_rad(pitch))
+	var spin := lerpf(a.get("spin", 0.0), b.get("spin", 0.0), u)
+	if seg == 1 and _has_start and absf(b.get("spin", 0.0) - _keys[0].get("spin", 0.0)) < 1.0:
+		# 첫 구간: 들고 다니던 도구 자리(가슴 흔들림 포함)에서 다음 키로
+		var xf := _start_xf.interpolate_with(pose_xf(b["p"], b["pitch"], b.get("roll", 0.0), b.get("spin", 0.0)), u)
+		_pivot.transform = xf
+		p = xf.origin
+	else:
+		if seg == 1 and _has_start:
+			# 자루를 돌리며 들어 올리는 구간은 회전이 커서 섞지 않고 위치만 들고 다니던 자리에서 출발한다.
+			p = _start_xf.origin.lerp(b["p"], u)
+		_pivot.transform = pose_xf(p, pitch, roll, spin)
 	_body.crouch = lerpf(a["crouch"], b["crouch"], u)
 	_body.lean = lerpf(a["lean"], b["lean"], u)
 	_body.twist = lerpf(a["twist"], b["twist"], u)
@@ -365,13 +556,18 @@ func _place_poles(hand: Vector3) -> void:
 	_left_pole.position = (lh + Vector3(0.14, 1.15, 0.02)) * 0.5 + Vector3(0.45, -0.25, -0.15)
 
 
+## w = 동작 세기. 몸통·다리·왼팔은 동작 중에만, 오른팔은 도구를 들고 다니는 동안에도 IK를 쓴다.
 func _apply_weight(w: float) -> void:
 	_weight = w
-	var on := w > 0.0
-	for m: SkeletonModifier3D in [_body, _legs, _right_arm, _left_arm]:
-		m.active = on
+	for m: SkeletonModifier3D in [_body, _legs]:
+		m.active = w > 0.0
 		m.influence = w
-	_left_arm.influence = w * float(_left_arm.get_meta(&"left", 0.0))
+	var right := maxf(w, _carry_w)
+	_right_arm.active = right > 0.0
+	_right_arm.influence = right
+	var left := w * float(_left_arm.get_meta(&"left", 0.0))
+	_left_arm.active = left > 0.0
+	_left_arm.influence = left
 
 
 static func _ease(u: float, kind: String) -> float:
@@ -398,3 +594,14 @@ func _chain(ik: TwoBoneIK3D, i: int, root: String, middle: String, end: String, 
 	ik.set_end_bone_name(i, end)
 	ik.set_target_node(i, ik.get_path_to(target))
 	ik.set_pole_node(i, ik.get_path_to(pole))
+
+
+## 몸 동작이 입혀진 뒤, 팔 IK 보다 먼저 돌아 들고 다니는 도구를 옮긴다.
+class _CarryModifier:
+	extends SkeletonModifier3D
+
+	var rig: ToolRig
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		if rig:
+			rig._drive_carry()
