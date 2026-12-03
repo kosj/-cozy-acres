@@ -9,7 +9,7 @@
 
 나누기 전에는 `index.pck` 하나가 38.7MB였다. 묶음을 나눠 첫 화면까지 받는 양을 절반으로 줄였고(19.0MB),
 모델 텍스처를 Basis Universal로 바꿔 한 번 더 줄였다(텍스처가 데스크톱·모바일 두 벌에서 한 벌로, `tools/fix_texture_imports.py`).
-엔진 `index.wasm` 39.5MB는 별도이고 브라우저가 캐시한다.
+엔진 `index.wasm`은 별도이고 브라우저가 캐시한다. 공식 템플릿은 39.5MB인데, 이 게임이 쓰는 모듈만 넣어 직접 만든 엔진(`tools/web_engine/build.sh`, CI `web_engine.yml`)은 25.3MB다(36% 감소). 직접 만든 엔진이 캐시에 없으면 웹 빌드는 공식 템플릿으로 내보낸다(로그의 `engine: slim/official`).
 
 ## 흐름
 
