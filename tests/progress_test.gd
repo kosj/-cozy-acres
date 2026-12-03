@@ -23,6 +23,7 @@ func _ready() -> void:
 	_test_winter_requests()
 	_test_upgrade_rules()
 	_test_seasonal_dialogue()
+	_test_heart_events()
 
 	_farm = load("res://scenes/farm.tscn").instantiate()
 	add_child(_farm)
@@ -30,6 +31,7 @@ func _ready() -> void:
 	_player = _farm.get_node("Player")
 	_grid = _farm.get_node("FarmGrid")
 	await _test_upgraded_tools()
+	await _test_event_in_town()
 	_finish()
 
 
@@ -156,6 +158,111 @@ func _test_seasonal_dialogue() -> void:
 			_expect(false, "겨울에 봄 인사가 나온다: %s" % g)
 			break
 	_set_date(0, 1)
+
+
+func _test_heart_events() -> void:
+	Relationships.reset()
+	PlayerState.reset()
+	Inventory.reset()
+	var per_heart: int = Balance.data.points_per_heart
+	for npc: StringName in Relationships.EVENTS:
+		for h: int in Relationships.EVENTS[npc]:
+			var n := Dialogue.lines(npc, "ev_h%d" % h, "ko").size()
+			_expect(n >= 2 and Dialogue.lines(npc, "ev_h%d" % h, "en").size() == n, "%s %d하트 이야기 대사 (%d줄)" % [npc, h, n])
+	_expect(Relationships.pending_event(&"mira") == 0, "처음엔 하트 이벤트가 없다")
+	# 미라 3하트: 단골 할인
+	Relationships.add_points(&"mira", per_heart * 3)
+	_expect(Relationships.pending_event(&"mira") == 3, "3하트가 되면 이벤트가 기다린다")
+	var seeds := ItemDB.item(&"turnip_seeds")
+	var full := ItemDB.shop_price(seeds)
+	Relationships.finish_event(&"mira", 3)
+	_expect(Relationships.has_perk(&"shop_discount") and ItemDB.shop_price(seeds) < full, "미라 3하트: 씨앗이 싸진다 (%d → %d)" % [full, ItemDB.shop_price(seeds)])
+	_expect(Relationships.pending_event(&"mira") == 0, "본 이벤트는 다시 나오지 않는다")
+	# 미라 6하트: 돈
+	Relationships.add_points(&"mira", per_heart * 3)
+	var money0 := PlayerState.money
+	var text := Relationships.finish_event(&"mira", 6)
+	_expect(PlayerState.money == money0 + 500 and text.contains("500"), "미라 6하트: 500G (%s)" % text)
+	# 바우 3하트: 재료, 6하트: 손보기 재료를 바우가 댄다
+	Relationships.finish_event(&"bau", 3)
+	_expect(Inventory.count_of(&"wood") == 15 and Inventory.count_of(&"stone") == 15, "바우 3하트: 나무·돌 15개씩")
+	_expect(PlayerState.materials_needed(&"hoe") == 10, "손보기 재료가 필요하다")
+	Relationships.finish_event(&"bau", 6)
+	_expect(PlayerState.materials_needed(&"hoe") == 0, "바우 6하트: 손보기 재료가 필요 없다")
+	PlayerState.money = 600
+	var wood := Inventory.count_of(&"wood")
+	_expect(PlayerState.upgrade_tool(&"hoe") and Inventory.count_of(&"wood") == wood, "돈만 내고 괭이를 손본다")
+	# 솔 6하트: 게시판 보상 25%
+	var r := {"npc": &"mira", "item": &"turnip", "count": 3, "reward": 200, "points": 150, "due": 99, "line": 0}
+	_expect(Requests.reward_of(r) == 200, "보상 그대로")
+	Relationships.finish_event(&"sol", 6)
+	_expect(Requests.reward_of(r) == 250, "솔 6하트: 게시판 보상 25%% 더 (%d)" % Requests.reward_of(r))
+	# 저장·불러오기
+	var saved := Relationships.to_dict()
+	Relationships.reset()
+	_expect(not Relationships.has_perk(&"board_bonus"), "새 게임이면 혜택이 없다")
+	Relationships.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	_expect(Relationships.has_perk(&"board_bonus") and Relationships.has_perk(&"shop_discount") and Relationships.events_seen.has("mira:6"), "본 이벤트·혜택이 저장된다")
+	Relationships.reset()
+	PlayerState.reset()
+	Inventory.reset()
+
+
+## 마을에서 3하트가 된 솔에게 말을 걸면 평소 인사 대신 이야기가 나오고 선물을 받는다.
+func _test_event_in_town() -> void:
+	GameClock.minutes = 10 * 60
+	await World.travel(&"town", &"from_farm")
+	await _frames(3)
+	var town := World.current_scene()
+	_player = town.get_node("Player")
+	var sol: Npc = town.get_node("Npcs/sol")
+	var bau: Npc = town.get_node("Npcs/bau")
+	var dialogs: Node = get_tree().get_first_node_in_group(&"dialogs")
+	Relationships.met[&"sol"] = true
+	Relationships.add_points(&"sol", Balance.data.points_per_heart * 3)
+	Relationships.talked_today.clear()
+	var money0 := PlayerState.money
+	Inventory.select(0)  # 괭이: 선물할 수 없는 물건
+	sol.interact(_player)
+	var lines := 0
+	for i in 200:
+		await _frames(1)
+		if dialogs.is_open() and dialogs.get("_talk_label") != null:
+			dialogs.call("_advance")
+			lines += 1
+		elif not dialogs.is_open() and Relationships.events_seen.has("sol:3"):
+			break
+	_expect(Relationships.events_seen.has("sol:3"), "솔 3하트 이야기를 봤다")
+	_expect(PlayerState.money == money0 + 300, "솔에게 지원금 300G (%d)" % (PlayerState.money - money0))
+	_expect(not dialogs.is_open() and not get_tree().paused, "이야기가 끝나면 창이 닫힌다")
+	# 바우: 이야기가 기다리면 고르기 창 없이 바로 이야기
+	Relationships.met[&"bau"] = true
+	Relationships.add_points(&"bau", Balance.data.points_per_heart * 3)
+	bau.interact(_player)
+	await _frames(3)
+	_expect(dialogs.is_open() and dialogs.get("_talk_label") != null, "바우 이야기가 고르기 창 없이 바로 나온다")
+	for i in 200:
+		await _frames(1)
+		if dialogs.is_open() and dialogs.get("_talk_label") != null:
+			dialogs.call("_advance")
+		elif not dialogs.is_open() and Relationships.events_seen.has("bau:3"):
+			break
+	_expect(Inventory.count_of(&"wood") >= 15, "바우에게 나무를 받았다")
+	# 다음 말 걸기는 도구 손보기 고르기 창
+	Relationships.talked_today.clear()
+	bau.interact(_player)
+	await _frames(3)
+	_expect(dialogs.is_open() and dialogs.get("_talk_label") == null, "이야기 뒤로는 바우에게 고르기 창이 뜬다")
+	dialogs.call("_unhandled_input", _cancel_event())
+	await _frames(3)
+	_expect(not dialogs.is_open(), "고르기 창을 닫는다")
+
+
+func _cancel_event() -> InputEvent:
+	var e := InputEventAction.new()
+	e.action = &"ui_cancel"
+	e.pressed = true
+	return e
 
 
 func _test_upgraded_tools() -> void:

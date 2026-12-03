@@ -41,6 +41,13 @@ func shop_items(season: int = -1, day: int = 99) -> Array[ItemData]:
 	return out
 
 
+## 가게에서 실제로 받는 값. 미라와 3하트가 되면 단골 할인(Relationships 혜택 shop_discount).
+func shop_price(it: ItemData) -> int:
+	if Relationships.has_perk(&"shop_discount"):
+		return maxi(1, roundi(it.buy_price * (1.0 - Relationships.SHOP_DISCOUNT)))
+	return it.buy_price
+
+
 func _load_dir(path: String) -> Array[Resource]:
 	var out: Array[Resource] = []
 	# ResourceLoader.list_directory 는 내보낸 빌드의 .remap 도 원래 이름으로 돌려준다.

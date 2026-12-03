@@ -4,9 +4,26 @@ extends Node
 ##   - 선물은 하루 1번, 한 주(7일)에 2번까지. 반응(아주 좋아함/좋아함/보통/싫어함)에 따라 점수가 다르다.
 ##   - 한 주에 선물을 꽉 채우면 다음 주 첫날 조금 더 오른다.
 ##   - 만난 사람과 하루 동안 말을 안 하면 조금씩 준다(10하트가 되면 더는 줄지 않는다).
+##   - 3하트·6하트가 되고 처음 말을 걸면 그 사람 이야기(dialogue.csv 의 ev_h3·ev_h6)와 선물이 있다(EVENTS).
 ## 저장 대상.
 
 signal changed(npc_id: StringName, points: int)
+
+## 하트 이벤트 선물. money: 돈, items: {아이템: 개수}, perk: 계속 남는 혜택(PERK_TEXT).
+const EVENTS := {
+	&"mira": {3: {"perk": &"shop_discount"}, 6: {"money": 500}},
+	&"bau": {3: {"items": {&"wood": 15, &"stone": 15}}, 6: {"perk": &"free_materials"}},
+	&"hanul": {3: {"money": 300}, 6: {"money": 500}},
+	&"sol": {3: {"money": 300}, 6: {"perk": &"board_bonus"}},
+}
+const PERK_TEXT := {
+	&"shop_discount": "단골이 됐어요! 이제 미라의 가게 씨앗이 10% 싸요",
+	&"free_materials": "이제 도구 손볼 재료는 바우가 대 줘요",
+	&"board_bonus": "이제 게시판 부탁 보상이 25% 늘어요",
+}
+## 혜택 크기
+const SHOP_DISCOUNT := 0.1
+const BOARD_BONUS := 1.25
 
 var save_key := "relationships"
 var points: Dictionary = {}  # StringName -> int
@@ -15,6 +32,9 @@ var talked_today: Dictionary = {}
 var gifted_today: Dictionary = {}
 var _week_gifts: Dictionary = {}  # StringName -> 이번 주에 준 선물 수
 var _week := -1
+## 본 하트 이벤트 "npc:하트" -> true, 받은 혜택 perk -> true
+var events_seen: Dictionary = {}
+var perks: Dictionary = {}
 
 ## data/npcs 의 NpcData, id 순.
 var npcs: Dictionary = {}
@@ -90,6 +110,41 @@ func add_points(id: StringName, amount: int) -> void:
 	_add(id, amount)
 
 
+# ---------------------------------------------------------------- 하트 이벤트
+
+## 아직 안 본 하트 이벤트 중 지금 하트로 볼 수 있는 가장 낮은 것. 없으면 0.
+func pending_event(id: StringName) -> int:
+	var evs: Dictionary = EVENTS.get(id, {})
+	for h: int in [3, 6]:
+		if evs.has(h) and hearts(id) >= h and not events_seen.has("%s:%d" % [id, h]):
+			return h
+	return 0
+
+
+## 이벤트를 본 것으로 하고 선물을 준다. 알림 문구를 돌려준다.
+func finish_event(id: StringName, h: int) -> String:
+	events_seen["%s:%d" % [id, h]] = true
+	var ev: Dictionary = EVENTS.get(id, {}).get(h, {})
+	var who := tr(npc(id).display_name) if npc(id) else String(id)
+	var got := PackedStringArray()
+	if ev.has("money"):
+		PlayerState.add_money(int(ev["money"]))
+		got.append("%sG" % Look.number(int(ev["money"])))
+	var items: Dictionary = ev.get("items", {})
+	for item_id: StringName in items:
+		Inventory.add_item(item_id, int(items[item_id]))
+		var it := ItemDB.item(item_id)
+		got.append(tr("%s %d개") % [tr(it.display_name) if it else String(item_id), int(items[item_id])])
+	if ev.has("perk"):
+		perks[ev["perk"]] = true
+		return tr(PERK_TEXT.get(ev["perk"], ""))
+	return tr("%s에게 받은 선물: %s") % [who, ", ".join(got)]
+
+
+func has_perk(perk: StringName) -> bool:
+	return perks.has(perk)
+
+
 ## 하루가 끝날 때: 오늘 말을 안 건 사람은 호감도가 조금 준다.
 func _end_of_day() -> void:
 	var b := Balance.data
@@ -125,6 +180,8 @@ func reset() -> void:
 	gifted_today.clear()
 	_week_gifts.clear()
 	_week = -1
+	events_seen.clear()
+	perks.clear()
 
 
 func to_dict() -> Dictionary:
@@ -136,12 +193,19 @@ func to_dict() -> Dictionary:
 				"talked": talked_today.has(id), "gifted": gifted_today.has(id),
 				"week_gifts": gifts_this_week(id),
 			}
-	return {"npcs": out, "week": _week}
+	var perk_list := []
+	for p: StringName in perks:
+		perk_list.append(String(p))
+	return {"npcs": out, "week": _week, "events": events_seen.keys(), "perks": perk_list}
 
 
 func from_dict(d: Dictionary) -> void:
 	reset()
 	_week = int(d.get("week", -1))
+	for e: String in d.get("events", []):
+		events_seen[e] = true
+	for p: String in d.get("perks", []):
+		perks[StringName(p)] = true
 	var src: Dictionary = d.get("npcs", {})
 	for key: String in src:
 		var id := StringName(key)

@@ -309,3 +309,18 @@ msgstr "Notice board"
 
 msgid "게시판 (부탁 %d)"
 msgstr "Notice board (%d requests)"
+
+msgid "단골이 됐어요! 이제 미라의 가게 씨앗이 10% 싸요"
+msgstr "You're a regular now! Seeds at Mira's shop are 10% off"
+
+msgid "이제 도구 손볼 재료는 바우가 대 줘요"
+msgstr "From now on, Bau supplies the materials for tool upgrades"
+
+msgid "이제 게시판 부탁 보상이 25% 늘어요"
+msgstr "Board request rewards are now 25% higher"
+
+msgid "%s %d개"
+msgstr "%s ×%d"
+
+msgid "%s에게 받은 선물: %s"
+msgstr "Gift from %s: %s"

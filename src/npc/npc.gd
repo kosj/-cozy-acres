@@ -208,9 +208,11 @@ func interact(player: Node3D) -> void:
 			1:
 				await _talk(dialogs)
 			2:
-				await _gift(dialogs, item)
+				if can_give:
+					await _gift(dialogs, item)
 		return
-	if data.service == &"tools" and Relationships.has_met(data.id) and not can_give:
+	var story_waiting := Relationships.pending_event(data.id) > 0 and not Relationships.talked_today.has(data.id)
+	if data.service == &"tools" and Relationships.has_met(data.id) and not can_give and not story_waiting:
 		var options := PackedStringArray([tr("이야기하기"), tr("도구 손보기")])
 		var pick: int = await dialogs.choose(data, tr("손볼 도구 있으면 가져와. 나무랑 돌만 있으면 돼."), options)
 		match pick:
@@ -239,8 +241,19 @@ func _talk(dialogs: Node) -> void:
 	else:
 		text = Dialogue.greeting(id, Relationships.hearts(id), World.is_raining())
 	var before := Relationships.hearts_f(id)
+	var first_today := Relationships.has_met(id) and not Relationships.talked_today.has(id)
 	Relationships.talk(id)
 	AudioDirector.play_sfx("vo_npc_hey")
+	# 3·6하트가 되고 그날 처음 말을 걸면 평소 인사 대신 그 사람 이야기와 선물
+	var ev := Relationships.pending_event(id) if first_today else 0
+	var story := Dialogue.lines(id, "ev_h%d" % ev) if ev > 0 else PackedStringArray()
+	if not story.is_empty():
+		for k in story.size():
+			await dialogs.show_dialogue(data, story[k], before if k == 0 else -1.0)
+		var got := Relationships.finish_event(id, ev)
+		AudioDirector.play_ui("ui_quest_done")
+		EventBus.toast.emit(got)
+		return
 	await dialogs.show_dialogue(data, text, before)
 
 

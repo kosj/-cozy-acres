@@ -135,7 +135,7 @@ func open_shop() -> void:
 			_right(row.get_child(1), Look.body(tr("%d일") % crop.total_days() if crop else "", 20))
 			var price: HBoxContainer = row.get_child(2)
 			price.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
-			price.add_child(Look.hand(Look.number(item.buy_price), 24))
+			price.add_child(Look.hand(Look.number(ItemDB.shop_price(item)), 24))
 			var buy: HBoxContainer = row.get_child(3)
 			for n in [1, 5]:
 				var b := _button(tr("%d개") % n, Callable())
@@ -150,7 +150,7 @@ func open_shop() -> void:
 		for entry in buttons:
 			var it: ItemData = entry["item"]
 			var n: int = entry["count"]
-			(entry["button"] as Button).disabled = PlayerState.money < it.buy_price * n or not Inventory.can_add(it.id, n)
+			(entry["button"] as Button).disabled = PlayerState.money < ItemDB.shop_price(it) * n or not Inventory.can_add(it.id, n)
 	refresh.call()
 	_shop_refresh = refresh
 
@@ -178,7 +178,7 @@ func _on_buy_pressed(item: ItemData, count: int) -> void:
 
 
 func _buy(item: ItemData, count: int, refresh: Callable) -> void:
-	var price := item.buy_price * count
+	var price := ItemDB.shop_price(item) * count
 	if not Inventory.can_add(item.id, count):
 		EventBus.toast.emit(tr("가방이 가득 찼습니다"))
 		AudioDirector.play_ui("ui_error")
@@ -705,7 +705,7 @@ func open_board() -> void:
 		var left := Requests.days_left(r)
 		col.add_child(Look.body(tr("기한 %d일 남음") % left, Look.SIZE_S, Look.SEAL if left <= 2 else Look.INK_SOFT))
 		row.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
-		row.add_child(Look.hand(Look.number(r["reward"]), 24))
+		row.add_child(Look.hand(Look.number(Requests.reward_of(r)), 24))
 		var give := _button(tr("건네기"), func() -> void: _menu_closed.emit(i))
 		give.disabled = not Requests.can_deliver(r)
 		give.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -720,10 +720,10 @@ func open_board() -> void:
 	AudioDirector.play_ui("ui_open")
 	var picked: Variant = await _menu_closed
 	_end(panel)
-	if picked is int and picked >= 0:
+	if picked is int and picked >= 0 and picked < Requests.active.size():
 		var r: Dictionary = Requests.active[picked]
 		var npc := Relationships.npc(r["npc"])
-		var reward: int = r["reward"]
+		var reward := Requests.reward_of(r)
 		if Requests.deliver(picked):
 			AudioDirector.play_ui("ui_quest_done")
 			EventBus.toast.emit(tr("%s의 부탁을 들어줬어요! +%sG") % [tr(npc.display_name), Look.number(reward)])
@@ -778,14 +778,16 @@ func open_upgrades(npc: NpcData) -> void:
 		right.add_child(price)
 		price.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
 		price.add_child(Look.hand(Look.number(u["cost"]), 24, Look.INK if PlayerState.money >= int(u["cost"]) else Look.SEAL))
-		var mat_icon := TextureRect.new()
-		mat_icon.texture = mat.icon
-		mat_icon.custom_minimum_size = Vector2(24, 24)
-		mat_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		mat_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		price.add_child(mat_icon)
-		var have := Inventory.count_of(u["mat"])
-		price.add_child(Look.hand("%d/%d" % [have, int(u["count"])], 24, Look.INK if have >= int(u["count"]) else Look.SEAL))
+		var need := PlayerState.materials_needed(id)
+		if need > 0:
+			var mat_icon := TextureRect.new()
+			mat_icon.texture = mat.icon
+			mat_icon.custom_minimum_size = Vector2(24, 24)
+			mat_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			mat_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			price.add_child(mat_icon)
+			var have := Inventory.count_of(u["mat"])
+			price.add_child(Look.hand("%d/%d" % [have, need], 24, Look.INK if have >= need else Look.SEAL))
 		var go := _button(tr("맡기기"), func() -> void: _menu_closed.emit(id))
 		go.disabled = not PlayerState.can_upgrade(id)
 		go.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -800,7 +802,7 @@ func open_upgrades(npc: NpcData) -> void:
 	AudioDirector.play_ui("ui_open")
 	var picked: Variant = await _menu_closed
 	_end(panel)
-	if picked is StringName and PlayerState.upgrade_tool(picked):
+	if picked is StringName and PlayerState.UPGRADES.has(picked) and PlayerState.upgrade_tool(picked):
 		AudioDirector.play_ui("ui_quest_done")
 		EventBus.toast.emit(tr("%s을(를) 손봤어요! %s") % [tr(ItemDB.item(picked).display_name), tr(PlayerState.UPGRADES[picked]["text"])])
 	else:

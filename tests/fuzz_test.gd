@@ -112,8 +112,11 @@ func _poke_dialog(dialogs: Node) -> void:
 		dialogs.call("_advance")
 	elif r < 0.4:
 		# 고르기 창이면 아무거나 고르고, 확인 창·상점이면 닫는다.
+		# 게시판(건넬 부탁 번호)·도구 손보기(도구 id)·메뉴는 _menu_closed 로 닫힌다.
 		dialogs.emit_signal(&"_chosen", _rng.randi_range(-1, 2))
 		dialogs.emit_signal(&"_closed", _rng.randf() < 0.5)
+		var picks: Array = [null, -1, 0, 1] + PlayerState.UPGRADES.keys()
+		dialogs.emit_signal(&"_menu_closed", picks[_rng.randi_range(0, picks.size() - 1)])
 	elif r < 0.7:
 		var stock := ItemDB.shop_items(GameClock.season, GameClock.day)
 		if not stock.is_empty():

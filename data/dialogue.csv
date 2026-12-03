@@ -132,3 +132,27 @@ bau,day_s0,봄엔 새싹이 올라오듯 나무에도 물이 올라. 이맘때 �
 bau,day_s0,봄비 오기 전에 밭 둘레 돌부터 골라내. 괭이 날 상한다.,Pick the stones out of your field before the spring rains. They'll ruin your hoe's edge.
 mira,day,장부 정리하다 보니 벌써 점심이네요. 가게 일은 해도 해도 끝이 없어요.,I was doing the books and it's already lunchtime. Shop work never ends.
 mira,day,게시판 부탁 봤어요? 가끔 저도 붙여요. 들어주면 넉넉히 쳐 줄게요.,Have you seen the requests on the board? I post some myself sometimes. I'll pay well if you help.
+mira,ev_h3,"아, 마침 잘 왔어요. 잠깐 이쪽으로 와 볼래요?","Oh, good timing. Could you come over here for a second?"
+mira,ev_h3,엄마가 가게 하실 때 장부 맨 뒤에 '단골' 칸이 있었거든요. 오늘 거기에 당신 이름을 적었어요.,"When my mother ran the shop, there was a 'regulars' page at the back of the ledger. Today I wrote your name on it."
+mira,ev_h3,단골한테는 씨앗을 조금 싸게 주는 게 우리 가게 전통이에요. 앞으로 씨앗값은 10% 빼 줄게요!,"Giving regulars a little off their seeds is a tradition at this shop. From now on, seeds are 10% off for you!"
+mira,ev_h6,저기… 어제 가게 문 닫고 바닷가에 다녀왔어요. 이 가게를 맡고 나서 처음으로요.,Um… yesterday I closed the shop and went to the seaside. The first time since I took over this place.
+mira,ev_h6,하루 비워도 세상이 안 무너지더라고요. 당신이 하루하루 밭 일구는 걸 보고 용기가 났어요.,The world didn't fall apart while I was gone. Watching you work your field day after day gave me the courage.
+mira,ev_h6,이건 요즘 장사가 잘된 몫이에요. 당신 작물 덕분이니까 꼭 받아 줘요.,"This is a share of how well the shop's been doing. It's thanks to your crops, so please take it."
+bau,ev_h3,"어이, 젊은이. 잠깐 서 보게.","Hey, young one. Hold on a moment."
+bau,ev_h3,작업장을 치우다 보니 나무랑 돌이 남았어. 늙은이 창고에 쌓아 두면 썩기만 하지.,"I was clearing out the workshop and found spare wood and stone. Left in an old man's shed, it'll just rot."
+bau,ev_h3,가져가. 도구 손볼 때 쓰든 부탁 들어줄 때 쓰든. …고맙단 말은 됐고.,Take it. Use it for your tools or for someone's request. …And you can skip the thank-you.
+bau,ev_h6,자네 농장 집 말이야. 지붕 올릴 때 전 주인 영감이 내 옆에서 못을 날라 줬지.,"About your farmhouse. When I put the roof on, the old owner carried nails for me the whole time."
+bau,ev_h6,그 영감도 자네처럼 해 뜨기 전에 밭에 나갔어. 요즘 자네를 보면 그때 생각이 나.,"He was out in the field before sunrise too, just like you. Seeing you lately takes me back."
+bau,ev_h6,앞으로 도구 손볼 땐 재료는 내가 대마. 돈만 가져와. 늙은이 고집이니 말리지 말고.,"From now on, I'll supply the materials when I fix your tools. Just bring the coin. It's an old man's stubbornness, so don't argue."
+hanul,ev_h3,"농부님! 들어 보세요, 제 그림이 처음으로 팔렸어요!","Hey! Guess what, I sold a painting for the first time!"
+hanul,ev_h3,도시에서 온 손님이 분수 그림을 사 갔어요. 농부님이랑 물방울 반짝이는 걸 같이 봤던 그 그림이요.,A visitor from the city bought my fountain painting. The one from when we watched the drops sparkle together.
+hanul,ev_h3,그러니까 이건 농부님 몫이에요. 거절하면 서운할 거예요!,So this is your share. I'll be hurt if you say no!
+hanul,ev_h6,"농부님 밭을 그린 그림, 드디어 다 그렸어요. 약속대로 제일 먼저 보여 드려요.","I finally finished the painting of your field. Just like I promised, you're the first to see it."
+hanul,ev_h6,…그리고 사실 그 그림이 도시 미술전에 뽑혔어요! 누나가 미술 학교 원서도 내 보래요.,"…And actually, it was picked for an exhibition in the city! My sister says I should apply to art school."
+hanul,ev_h6,상금 일부예요. 그림 속 밭 주인한테도 몫이 있어야죠.,Here's part of the prize money. The owner of the field in the painting deserves a share.
+sol,ev_h3,마침 잘 오셨어요. 어제 마을 회의에서 당신 이야기가 나왔거든요.,Good timing. You came up at yesterday's village meeting.
+sol,ev_h3,그 농장이 다시 살아나서 마을에 싱싱한 채소가 돌기 시작했다고요. 모두 고마워해요.,"Since the farm came back to life, fresh vegetables are going around the village again. Everyone's grateful."
+sol,ev_h3,마을 살림에서 조금 떼어 낸 지원금이에요. 씨앗값에 보태세요.,This is a small grant from the village funds. Put it toward your seeds.
+sol,ev_h6,전 주인 어르신이 떠나시던 날 그러셨어요. 저 밭을 다시 일굴 사람이 꼭 올 거라고요.,"On the day the old owner left, he told me someone would surely come to work that field again."
+sol,ev_h6,그 말이 맞았네요. 당신이 와 줘서요.,He was right. Because you came.
+sol,ev_h6,앞으로 게시판 부탁을 들어주면 마을에서 보상을 더 얹어 드릴게요. 이장으로서 하는 약속이에요.,"From now on, the village will add a little extra when you help with board requests. That's a promise from your chief."

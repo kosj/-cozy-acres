@@ -112,12 +112,19 @@ func deliver(index: int) -> bool:
 	var r := active[index]
 	if not Inventory.remove_item(r["item"], int(r["count"])):
 		return false
-	PlayerState.add_money(int(r["reward"]))
+	PlayerState.add_money(reward_of(r))
 	Relationships.add_points(r["npc"], int(r["points"]))
 	active.remove_at(index)
 	done_count += 1
 	changed.emit()
 	return true
+
+
+## 실제로 받는 보상. 솔과 6하트가 되면 늘어난다(Relationships 혜택 board_bonus).
+func reward_of(r: Dictionary) -> int:
+	if Relationships.has_perk(&"board_bonus"):
+		return roundi(int(r["reward"]) * Relationships.BOARD_BONUS / 10.0) * 10
+	return int(r["reward"])
 
 
 func line_of(r: Dictionary) -> String:

@@ -106,14 +106,22 @@ func can_upgrade(id: StringName) -> bool:
 	if not UPGRADES.has(id) or tool_level(id) >= 2:
 		return false
 	var u: Dictionary = UPGRADES[id]
-	return money >= int(u["cost"]) and Inventory.count_of(u["mat"]) >= int(u["count"])
+	return money >= int(u["cost"]) and Inventory.count_of(u["mat"]) >= materials_needed(id)
+
+
+## 손볼 때 낼 재료 수. 바우와 6하트가 되면 바우가 재료를 댄다(혜택 free_materials).
+func materials_needed(id: StringName) -> int:
+	if Relationships.has_perk(&"free_materials"):
+		return 0
+	return int(UPGRADES[id]["count"])
 
 
 func upgrade_tool(id: StringName) -> bool:
 	if not can_upgrade(id):
 		return false
 	var u: Dictionary = UPGRADES[id]
-	Inventory.remove_item(u["mat"], int(u["count"]))
+	if materials_needed(id) > 0:
+		Inventory.remove_item(u["mat"], materials_needed(id))
 	add_money(-int(u["cost"]))
 	tool_levels[id] = 2
 	if id == &"watering_can":
