@@ -84,6 +84,12 @@ func gift(id: StringName, item_id: StringName) -> StringName:
 	return reaction
 
 
+## 부탁을 들어주는 등 다른 일로 호감도를 올린다. 만난 것으로 친다.
+func add_points(id: StringName, amount: int) -> void:
+	met[id] = true
+	_add(id, amount)
+
+
 ## 하루가 끝날 때: 오늘 말을 안 건 사람은 호감도가 조금 준다.
 func _end_of_day() -> void:
 	var b := Balance.data

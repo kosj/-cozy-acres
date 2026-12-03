@@ -37,6 +37,7 @@ ItemDB="*res://src/core/item_db.gd"
 PlayerState="*res://src/core/player_state.gd"
 Inventory="*res://src/inventory/inventory.gd"
 Relationships="*res://src/npc/relationships.gd"
+Requests="*res://src/core/requests.gd"
 World="*res://src/core/world.gd"
 SeasonLook="*res://src/fx/season_look.gd"
 

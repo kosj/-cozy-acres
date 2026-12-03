@@ -60,7 +60,10 @@ func _check_npcs() -> void:
 		var npc: NpcData = Relationships.npcs[id]
 		for key in NEED_KEYS:
 			_expect(not Dialogue.lines(id, key).is_empty(), "%s 대사 %s 가 있다" % [id, key])
-		_expect(Dialogue.lines(id, "day").size() >= MIN_DAY_LINES, "%s 평소 대사 %d줄 이상 (%d)" % [id, MIN_DAY_LINES, Dialogue.lines(id, "day").size()])
+		# 평소 인사는 계절 상관없는 줄(day)과 그 계절 줄(day_s0~3)을 섞어 고른다. 계절마다 모자라지 않아야 한다.
+		for s in 4:
+			var n := Dialogue.lines(id, "day").size() + Dialogue.lines(id, "day_s%d" % s).size()
+			_expect(n >= MIN_DAY_LINES, "%s 계절 %d 평소 대사 %d줄 이상 (%d)" % [id, s, MIN_DAY_LINES, n])
 		_expect(Dialogue.lines(id, "rain").size() >= MIN_RAIN_LINES, "%s 비 오는 날 대사가 있다" % id)
 		if npc.shop_marker != &"":
 			_expect(not Dialogue.lines(id, "closed").is_empty(), "%s(가게 주인) 영업 끝 대사가 있다" % id)

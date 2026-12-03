@@ -31,6 +31,8 @@ extends Resource
 @export var rain_schedule: PackedStringArray
 ## 가게 주인이면 계산대 표식 이름. 영업시간에 여기 서 있으면 말을 걸 때 "물건 사기"를 고를 수 있다.
 @export var shop_marker: StringName
+## 말을 걸 때 고를 수 있는 일거리. "tools" 면 도구 손보기(PlayerState.UPGRADES).
+@export var service: StringName
 
 
 ## 모델을 불러온다. 파일이 아직 없으면(웹에서 마을 묶음을 받기 전) null.

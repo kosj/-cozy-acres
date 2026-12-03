@@ -1,11 +1,11 @@
 npc,key,text,text_en
 mira,intro,"어머, 새로 이사 온 농장 주인이죠? 반가워요! 저는 이 잡화점을 하는 미라예요.\n씨앗이든 뭐든 필요하면 아침 9시부터 오후 5시 사이에 들러요.","Oh, you must be the new owner of the farm! Welcome! I'm Mira, I run the general store.\nIf you need seeds or anything else, drop by between 9 in the morning and 5 in the afternoon."
-mira,day,오늘도 장사 시작! 봄 씨앗은 지금 심어야 계절 안에 거둘 수 있어요.,Open for business again! Plant your spring seeds now if you want to harvest them before the season ends.
-mira,day,순무는 금방 자라서 처음 농사짓는 사람한테 딱이에요. 돈이 좀 모이면 콜리플라워도 생각해 봐요.,"Turnips grow fast, so they're perfect for a first-time farmer. Once you've saved a bit, think about cauliflower."
+mira,day_s0,오늘도 장사 시작! 봄 씨앗은 지금 심어야 계절 안에 거둘 수 있어요.,Open for business again! Plant your spring seeds now if you want to harvest them before the season ends.
+mira,day_s0,순무는 금방 자라서 처음 농사짓는 사람한테 딱이에요. 돈이 좀 모이면 콜리플라워도 생각해 봐요.,"Turnips grow fast, so they're perfect for a first-time farmer. Once you've saved a bit, think about cauliflower."
 mira,day,하늘이 또 아침부터 분수 앞에 앉아 있더라고요. 그림 그리는 동생이 있으면 가게 일은 다 내 몫이에요.,"Haneul's been sitting by the fountain since morning again. With a painter for a little brother, all the shop work lands on me."
-mira,day,딸기는 한 번 심으면 여러 번 따요. 씨앗값이 비싼 이유가 있다니까요.,Strawberries keep fruiting after you plant them once. There's a reason the seeds cost more!
+mira,day_s0,딸기는 한 번 심으면 여러 번 따요. 씨앗값이 비싼 이유가 있다니까요.,Strawberries keep fruiting after you plant them once. There's a reason the seeds cost more!
 mira,day,바우 할아버지가 가게 선반을 고쳐 주셨어요. 이제 안 삐걱거려요!,Grandpa Bau fixed the shop shelves for me. No more creaking!
-mira,day,요즘 날씨가 좋아서 손님이 많아요. 장사꾼한텐 봄이 최고죠.,The nice weather brings in lots of customers. Spring's the best season for a shopkeeper.
+mira,day_s0,요즘 날씨가 좋아서 손님이 많아요. 장사꾼한텐 봄이 최고죠.,The nice weather brings in lots of customers. Spring's the best season for a shopkeeper.
 mira,rain,비 오는 날엔 손님이 뜸해요. 그래도 밭엔 물 안 줘도 되니 농부한텐 쉬는 날이죠?,"Not many customers on rainy days. But you don't have to water your crops, so it's a day off for farmers, right?"
 mira,rain,우산 챙겼어요? 비 맞고 감기 들면 내일 밭일 못 해요.,"Did you bring an umbrella? If you catch a cold in the rain, you can't work the fields tomorrow."
 mira,h2,요즘 자주 오네요. 단골이 생기니까 기분 좋아요.,You've been coming by a lot lately. It's nice having a regular.
@@ -48,7 +48,7 @@ hanul,intro,"아, 안녕하세요! 새로 온 농부님이죠? 저는 하늘이�
 hanul,day,오늘 햇빛 색 좀 보세요. 노란색인데 살짝 분홍빛이 돌아요. 이걸 물감으로 내기가 정말 어려워요.,"Look at the color of the sunlight today. It's yellow, with a little pink in it. That's so hard to mix with paint."
 hanul,day,"분수 물방울이 반짝이는 순간을 그리고 싶은데, 늘 너무 빨리 지나가요.","I want to paint the moment the fountain drops sparkle, but it always passes too fast."
 hanul,day,누나가 그림 그만 그리고 가게 좀 보래요. 하하… 조금만 더 그리고요.,My sister says to stop painting and watch the shop. Haha… just a little more.
-hanul,day,봄 들판은 초록색이 백 가지쯤 있어요. 농부님 밭은 몇 가지 초록일까요?,A spring meadow has about a hundred greens. I wonder how many greens your field has?
+hanul,day_s0,봄 들판은 초록색이 백 가지쯤 있어요. 농부님 밭은 몇 가지 초록일까요?,A spring meadow has about a hundred greens. I wonder how many greens your field has?
 hanul,day,어젯밤 별이 정말 많았어요. 남색 물감이 다 떨어질 뻔했죠.,There were so many stars last night. I nearly ran out of indigo.
 hanul,day,마을 지붕 색을 하나씩 다 그려 봤어요. 바우 할아버지 집 지붕이 제일 예뻐요.,I've painted every roof in the village. Grandpa Bau's roof is the prettiest.
 hanul,rain,비 오는 날은 세상이 회색 수채화 같아요. 이것도 좋아요.,Rainy days make the world look like a gray watercolor. I like this too.
@@ -68,11 +68,11 @@ hanul,gift_disliked,으… 냄새가 너무 세요. 물감 냄새보다 더해�
 hanul,gift_done,"오늘은 벌써 받았잖아요. 고마운 건 내일 또 받을게요, 헤헤.","You already gave me something today. I'll happily take thanks again tomorrow, hehe."
 sol,intro,어서 오세요. 들꽃 마을 이장 솔입니다. 그 농장이 다시 살아난다니 마을 사람 모두 기뻐하고 있어요.\n어려운 일이 있으면 언제든 찾아오세요.,"Welcome. I'm Sol, chief of Wildflower Village. Everyone's glad that old farm is coming back to life.\nIf anything troubles you, come see me anytime."
 sol,day,오늘도 마을이 평화롭네요. 이장이 할 일이 없는 날이 제일 좋은 날이지요.,The village is peaceful again today. The days a village chief has nothing to do are the best days.
-sol,day,마늘은 기르기 쉽고 몸에도 좋아요. 봄에 꼭 한 번 심어 보세요.,Garlic is easy to grow and good for you. Do plant some this spring.
+sol,day_s0,마늘은 기르기 쉽고 몸에도 좋아요. 봄에 꼭 한 번 심어 보세요.,Garlic is easy to grow and good for you. Do plant some this spring.
 sol,day,분수 앞 게시판에 마을 소식을 붙여 둡니다. 가끔 들여다보세요.,I post village news on the board by the fountain. Take a look now and then.
-sol,day,봄이 가기 전에 씨앗을 넉넉히 심어 두세요. 계절이 바뀌면 봄 작물은 시들어 버리니까요.,Plant plenty of seeds before spring ends. Spring crops wither once the season changes.
+sol,day_s0,봄이 가기 전에 씨앗을 넉넉히 심어 두세요. 계절이 바뀌면 봄 작물은 시들어 버리니까요.,Plant plenty of seeds before spring ends. Spring crops wither once the season changes.
 sol,day,바우 어르신이 또 무리하시는 건 아닌지 걱정이에요. 보이면 쉬시라고 말씀 좀 드려 주세요.,"I worry Elder Bau is overdoing it again. If you see him, please tell him to rest."
-sol,day,우리 집 앞 화단에 튤립이 올라왔어요. 해마다 봐도 신기하지요.,Tulips came up in the flower bed in front of my house. Every year it still amazes me.
+sol,day_s0,우리 집 앞 화단에 튤립이 올라왔어요. 해마다 봐도 신기하지요.,Tulips came up in the flower bed in front of my house. Every year it still amazes me.
 sol,rain,단비네요. 오늘은 밭에 물을 안 줘도 되겠어요.,What a welcome rain. You won't need to water your field today.
 sol,rain,비 오는 날엔 차를 한 잔 우려 놓고 마을 장부를 정리해요.,On rainy days I brew a cup of tea and sort out the village records.
 sol,h2,부지런한 분이 오셔서 다행이에요. 밭 모양이 날마다 달라지더군요.,I'm glad someone so hardworking came. Your field looks different every day.
@@ -94,3 +94,41 @@ mira,s0_d13,딸기 씨앗 들어왔어요! 오늘만 팔아요. 8일 뒤부터 4
 sol,s0_d12,내일은 잡화점에 딸기 씨앗이 들어오는 날이지요. 게시판에도 붙여 두었어요.,"Tomorrow strawberry seeds arrive at the general store. I posted it on the board, too."
 mira,s0_d25,벌써 봄이 끝나 가네요. 남은 날 안에 못 거둘 씨앗은 사지 마요. 여름이 오면 봄 작물은 다 시들어요.,"Spring's almost over already. Don't buy seeds you can't harvest in the days left. When summer comes, spring crops all wither."
 sol,s0_d26,"이틀 뒤면 여름이에요. 봄 작물은 계절이 바뀌면 시드니, 그 전에 거두세요.","Summer's two days away. Spring crops wither when the season changes, so harvest them before then."
+mira,day_s1,여름엔 토마토랑 옥수수가 잘 팔려요. 한 번 심으면 여러 번 딸 수 있으니 일찍 심어 둬요.,"Tomatoes and corn sell well in summer. They keep producing after one planting, so get them in early."
+mira,day_s1,더워서 손님들이 다 그늘에만 있어요. 수박이라도 하나 잘라 놓을까 봐요.,Everyone's hiding in the shade from the heat. Maybe I should cut open a watermelon.
+mira,day_s1,여름 해는 길어도 밭일은 아침에 해요. 한낮엔 사람이 먼저 지쳐요.,"The summer days are long, but do your field work in the morning. You'll wear out before the crops do at noon."
+bau,day_s1,이 더위엔 나무가 바싹 말라서 다루기 좋아. 땀은 좀 나지만.,"The wood dries out nicely in this heat. Easy to work, if a bit sweaty."
+bau,day_s1,여름 소나기 오기 전에 지붕부터 봐 둬. 새는 데는 꼭 큰비에 새거든.,Check your roof before the summer showers. Leaks always show up in the big rains.
+hanul,day_s1,여름 하늘은 파란색이 너무 진해서 물감을 두 번 섞어야 해요.,The summer sky is such a deep blue I have to mix my paint twice.
+hanul,day_s1,"수박 속 빨간색, 그거 그려 보고 싶어요. 혹시 하나 자르게 되면 불러 줘요!","I want to paint the red inside a watermelon. If you ever cut one, call me!"
+sol,day_s1,"여름엔 물을 자주 마시세요. 밭에도, 사람에게도요.","Drink plenty of water in summer. Your field needs it, and so do you."
+sol,day_s1,옥수수는 여름에 심어도 가을까지 거둘 수 있어요. 계절을 넘기는 작물이지요.,Corn planted in summer keeps going into fall. It's a crop that outlasts the season.
+mira,day_s2,가을엔 호박이 제일 비싸게 팔려요. 자라는 데 오래 걸리니 서둘러 심어요.,"Pumpkins sell for the most in fall. They take a while to grow, so plant them soon."
+mira,day_s2,고구마 모종이 들어왔어요. 구워 먹어도 맛있고 팔아도 좋아요.,"Sweet potato slips are in. Good roasted, good for selling, too."
+mira,day_s2,선선해지니 손님들 발걸음이 다시 늘었어요. 가을은 장사하기 좋은 계절이에요.,"Now that it's cooler, customers are back. Fall is a good season for business."
+bau,day_s2,낙엽 지기 전에 땔감을 쌓아 둬야 해. 겨울은 생각보다 빨리 와.,Stack your firewood before the leaves fall. Winter comes sooner than you think.
+bau,day_s2,가을바람이 불면 울타리 말뚝이 잘 빠져. 한 번씩 밟아 다져 둬.,Fence posts loosen when the fall winds blow. Stamp them down now and then.
+hanul,day_s2,"가을 나무는 주황색, 빨간색, 노란색이 한 그루에 다 있어요. 이 계절이 제일 좋아요!","A fall tree has orange, red and yellow all on one branch. This is my favorite season!"
+hanul,day_s2,낙엽 밟는 소리를 그림으로 그릴 수 있으면 좋겠어요.,I wish I could paint the sound of stepping on leaves.
+sol,day_s2,가을은 거두는 계절이지요. 올해 농사는 어땠나요?,Fall is the season of harvest. How has farming been this year?
+sol,day_s2,가지는 한 번 심으면 계속 열려요. 겨울 오기 전까지 부지런히 따세요.,Eggplants keep fruiting once planted. Pick them diligently until winter comes.
+mira,day_s3,겨울엔 씨앗이 안 들어와요. 대신 봄에 뭘 심을지 미리 생각해 둬요.,No seeds come in during winter. Use the time to plan what you'll plant in spring.
+mira,day_s3,손이 꽁꽁 얼었어요. 이런 날엔 가게 난로 앞이 제일이에요.,"My hands are frozen. On days like this, the shop stove is the best spot."
+bau,day_s3,겨울엔 밭이 쉬니 도구를 손보기 좋은 때야. 재료 모아서 가져와.,"With the fields resting, winter's a good time to fix up your tools. Bring me materials."
+bau,day_s3,눈 쌓인 지붕은 꼭 털어 줘. 무게가 생각보다 대단하거든.,Always brush the snow off the roof. It's heavier than you'd think.
+hanul,day_s3,"눈은 하얀색이 아니에요. 그림자 쪽은 파랗고, 해 쪽은 노래요. 신기하죠?",Snow isn't white. It's blue in the shadows and yellow in the sun. Isn't that something?
+hanul,day_s3,겨울엔 마을이 조용해서 그림에 집중이 잘 돼요.,The village is so quiet in winter that I can really focus on painting.
+sol,day_s3,겨울엔 마을 사람들끼리 더 자주 들여다봐야 해요. 게시판 부탁도 한 번씩 봐 주세요.,"In winter, villagers need to look in on each other more. Do check the board for requests now and then."
+sol,day_s3,한 해 수고 많았어요. 봄이 오면 또 바빠질 테니 지금은 푹 쉬세요.,"You've worked hard this year. Spring will be busy again, so rest up for now."
+sol,day,"게시판에 주민들 부탁이 붙으면 들어주세요. 1일, 8일, 15일, 22일에 새로 붙어요.","When villagers post requests on the board, please help them out. New ones go up on the 1st, 8th, 15th and 22nd."
+bau,day,"괭이든 물뿌리개든 무뎌지면 가져와. 돈이랑 나무, 돌만 있으면 새것보다 낫게 손봐 주지.","Bring me your hoe or watering can when they get dull. With coin, wood and stone I'll make them better than new."
+mira,s1_d25,여름도 며칠 안 남았어요. 옥수수 말고는 계절이 바뀌면 다 시드니 서둘러 거둬요.,"Only a few days of summer left. Everything but corn withers when the season turns, so harvest soon."
+sol,s1_d26,"이틀 뒤면 가을이에요. 여름 작물은 미리 거두고, 가을 씨앗을 준비하세요.",Fall is two days away. Harvest your summer crops and get fall seeds ready.
+mira,s2_d25,가을이 끝나 가요. 겨울엔 아무것도 안 자라니까 지금 거둔 걸 잘 챙겨 둬요.,"Fall's nearly over. Nothing grows in winter, so take good care of what you harvest now."
+sol,s2_d26,곧 겨울이에요. 밭에 남은 작물은 겨울이 오면 다 시들어요.,Winter is almost here. Any crops left in the field will wither when it arrives.
+mira,s3_d25,봄이 코앞이에요! 봄 1일에 씨앗이 들어오니 돈 좀 챙겨 와요.,"Spring's just around the corner! Seeds arrive on the 1st, so bring some coin."
+sol,s3_d26,곧 새해 봄이에요. 올해는 또 어떤 밭이 될지 기대되네요.,A new spring is nearly here. I can't wait to see what your field becomes this year.
+bau,day_s0,봄엔 새싹이 올라오듯 나무에도 물이 올라. 이맘때 벤 나무는 잘 안 써.,In spring the sap rises in trees just like sprouts come up. I don't use wood cut this time of year.
+bau,day_s0,봄비 오기 전에 밭 둘레 돌부터 골라내. 괭이 날 상한다.,Pick the stones out of your field before the spring rains. They'll ruin your hoe's edge.
+mira,day,장부 정리하다 보니 벌써 점심이네요. 가게 일은 해도 해도 끝이 없어요.,I was doing the books and it's already lunchtime. Shop work never ends.
+mira,day,게시판 부탁 봤어요? 가끔 저도 붙여요. 들어주면 넉넉히 쳐 줄게요.,Have you seen the requests on the board? I post some myself sometimes. I'll pay well if you help.

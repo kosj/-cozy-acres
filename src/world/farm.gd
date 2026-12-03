@@ -20,6 +20,7 @@ const TREE_SPOTS := [
 @onready var _grid: FarmGrid = $FarmGrid
 @onready var _bin: Node = $Props/ShippingBin
 @onready var _cursor: MeshInstance3D = $TileCursor
+var _reach_cursors: Array[MeshInstance3D] = []
 
 
 func _build() -> void:
@@ -29,14 +30,37 @@ func _build() -> void:
 	_spawn_trees()
 	_place_town_sign()
 	_dress()
+	for i in 2:
+		var ghost := _cursor.duplicate() as MeshInstance3D
+		ghost.transparency = 0.55
+		ghost.visible = false
+		add_child(ghost)
+		_reach_cursors.append(ghost)
 	_player.target_changed.connect(_on_target_changed)
+	Inventory.changed.connect(_refresh_cursor)
+	PlayerState.tools_changed.connect(_refresh_cursor)
+	_player.facing_cell_changed.connect(_refresh_cursor.unbind(1))
 	_on_target_changed(_player.target_cell)
 	EventBus.request_sleep.connect(_on_request_sleep)
 	Quality.benchmark()
 
 
+func _refresh_cursor() -> void:
+	_on_target_changed(_player.target_cell)
+
+
 func _on_target_changed(cell: Vector2i) -> void:
 	_cursor.position = Player.cell_center(cell) + Vector3(0.0, 0.06, 0.0)
+	# 손본 괭이·물뿌리개를 들고 있으면 함께 닿는 칸도 흐리게 보여 준다.
+	var item := Inventory.selected_item()
+	var cells: Array[Vector2i] = []
+	if item and item.kind == ItemData.Kind.TOOL and item.tool in [ItemData.Tool.HOE, ItemData.Tool.WATERING_CAN]:
+		cells = _player.reach_cells(cell, PlayerState.reach(item.id)).slice(1)
+	for i in _reach_cursors.size():
+		var ghost: MeshInstance3D = _reach_cursors[i]
+		ghost.visible = i < cells.size() and _grid.in_area(cells[i])
+		if ghost.visible:
+			ghost.position = Player.cell_center(cells[i]) + Vector3(0.0, 0.06, 0.0)
 
 
 # ---------------------------------------------------------------- 하루 흐름

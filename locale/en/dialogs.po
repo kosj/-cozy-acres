@@ -117,3 +117,81 @@ msgstr "Haven't talked today"
 
 msgid "이번 주에 준 선물"
 msgstr "Gifts given this week"
+
+msgid "마을 게시판"
+msgstr "Village Notice Board"
+
+msgid "지금은 붙은 부탁이 없어요. 1·8·15·22일에 새 부탁이 붙어요."
+msgstr "No requests right now. New ones go up on the 1st, 8th, 15th and 22nd."
+
+msgid "%s %d개 (가진 것 %d)"
+msgstr "%s ×%d (you have %d)"
+
+msgid "기한 %d일 남음"
+msgstr "%d days left"
+
+msgid "건네기"
+msgstr "Hand over"
+
+msgid "%s의 부탁을 들어줬어요! +%sG"
+msgstr "You helped %s! +%sG"
+
+msgid "도구 손보기"
+msgstr "Tool Upgrades"
+
+msgid "%s에게 돈과 재료를 맡기면 바로 손봐 줘요."
+msgstr "Leave coin and materials with %s and your tool is upgraded on the spot."
+
+msgid "손봤어요"
+msgstr "Upgraded"
+
+msgid "맡기기"
+msgstr "Upgrade"
+
+msgid "%s을(를) 손봤어요! %s"
+msgstr "%s upgraded! %s"
+
+msgid "한 번에 세 칸을 갈아요"
+msgstr "Tills three tiles at once"
+
+msgid "세 칸에 물을 주고, 물을 두 배로 담아요"
+msgstr "Waters three tiles and holds twice the water"
+
+msgid "나뭇가지를 치울 때 기력이 절반만 들어요"
+msgstr "Clearing branches takes half the energy"
+
+msgid "돌을 깰 때 기력이 절반만 들어요"
+msgstr "Breaking stones takes half the energy"
+
+msgid "진열대가 텅 비었어요! 가져다주면 넉넉히 쳐 줄게요."
+msgstr "My shelves are empty! Bring some and I'll pay you well."
+
+msgid "단골손님이 꼭 찾는 게 있어서요. 도와줄래요?"
+msgstr "One of my regulars keeps asking for this. Can you help?"
+
+msgid "가게 난로 땔감이랑 선반 손볼 재료가 떨어졌어요. 좀 나눠 줄래요?"
+msgstr "I've run out of fuel for the shop stove and materials to fix the shelves. Could you spare some?"
+
+msgid "작업장에 쓸 재료가 모자라. 좀 구해다 주게."
+msgstr "I'm short on materials for the workshop. Fetch me some, would you."
+
+msgid "다리 하나 고쳐야 하는데 재료가 없구먼."
+msgstr "Got a bridge to mend and nothing to mend it with."
+
+msgid "다음 그림에 꼭 그리고 싶은 게 있어요! 진짜를 보고 그려야 해요."
+msgstr "There's something I really want in my next painting! I have to paint it from the real thing."
+
+msgid "색을 연구하려고요. 가져다주면 그림 한 장 값은 드릴게요!"
+msgstr "I'm studying colors. Bring some and I'll pay you a painting's worth!"
+
+msgid "겨울 그림에 쓸 액자를 직접 만들어 보려고요. 재료 좀 구해 줄 수 있어요?"
+msgstr "I want to build frames for my winter paintings myself. Could you find me some materials?"
+
+msgid "마을 잔치 음식을 준비하고 있어요. 조금만 보태 주세요."
+msgstr "I'm preparing food for the village feast. Please chip in a little."
+
+msgid "혼자 사는 어르신들께 나눠 드리려고요."
+msgstr "I'd like to share some with the elders who live alone."
+
+msgid "어르신 댁 담장이 눈 무게에 무너졌대요. 고칠 재료가 필요해요."
+msgstr "An elder's wall collapsed under the snow. We need materials to fix it."

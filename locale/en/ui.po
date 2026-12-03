@@ -294,3 +294,18 @@ msgstr "press X"
 
 msgid "A 단추를 눌러요"
 msgstr "press A"
+
+msgid "게시판 부탁 %d개가 기한을 넘겨 떼어졌어요"
+msgstr "%d board request(s) expired and were taken down"
+
+msgid "마을 게시판에 새 부탁이 붙었어요"
+msgstr "A new request is up on the village board"
+
+msgid "손볼 도구 있으면 가져와. 나무랑 돌만 있으면 돼."
+msgstr "Got a tool that needs work? Just bring wood and stone."
+
+msgid "게시판"
+msgstr "Notice board"
+
+msgid "게시판 (부탁 %d)"
+msgstr "Notice board (%d requests)"

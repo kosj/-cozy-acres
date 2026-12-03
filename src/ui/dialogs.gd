@@ -655,6 +655,158 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# ---------------------------------------------------------------- 게시판
+
+## 마을 게시판: 주민 부탁을 보고 물건을 건넨다(Requests).
+func open_board() -> void:
+	if _open:
+		return
+	var panel := _begin(&"PagePanel")
+	var vbox := _vbox(panel, 560.0, 10)
+	vbox.add_child(Look.hand(tr("마을 게시판"), Look.SIZE_TITLE))
+	var first: Button = null
+	if Requests.active.is_empty():
+		var none := Look.body(tr("지금은 붙은 부탁이 없어요. 1·8·15·22일에 새 부탁이 붙어요."), Look.SIZE_M, Look.INK_SOFT)
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(none)
+	for i in Requests.active.size():
+		var r: Dictionary = Requests.active[i]
+		var npc := Relationships.npc(r["npc"])
+		var item := ItemDB.item(r["item"])
+		if npc == null or item == null:
+			continue
+		vbox.add_child(_Dashed.new())
+		# 첫 줄: 누가, 무슨 말로
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 12)
+		vbox.add_child(head)
+		head.add_child(Look.hand(tr(npc.display_name), Look.SIZE_L, npc.color.darkened(0.25)))
+		var line := Look.body(Requests.line_of(r), Look.SIZE_S, Look.INK_SOFT)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(line)
+		# 둘째 줄: 물건·기한, 보상, 건네기
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		vbox.add_child(row)
+		var icon := TextureRect.new()
+		icon.texture = item.icon
+		icon.custom_minimum_size = Vector2(40, 40)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", -2)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(col)
+		var have := Inventory.count_of(r["item"])
+		col.add_child(Look.body(tr("%s %d개 (가진 것 %d)") % [tr(item.display_name), r["count"], have], Look.SIZE_M))
+		var left := Requests.days_left(r)
+		col.add_child(Look.body(tr("기한 %d일 남음") % left, Look.SIZE_S, Look.SEAL if left <= 2 else Look.INK_SOFT))
+		row.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
+		row.add_child(Look.hand(Look.number(r["reward"]), 24))
+		var give := _button(tr("건네기"), func() -> void: _menu_closed.emit(i))
+		give.disabled = not Requests.can_deliver(r)
+		give.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(give)
+		if first == null and not give.disabled:
+			first = give
+	vbox.add_child(_Dashed.new())
+	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(-1))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(close)
+	(first if first else close).grab_focus()
+	AudioDirector.play_ui("ui_open")
+	var picked: Variant = await _menu_closed
+	_end(panel)
+	if picked is int and picked >= 0:
+		var r: Dictionary = Requests.active[picked]
+		var npc := Relationships.npc(r["npc"])
+		var reward: int = r["reward"]
+		if Requests.deliver(picked):
+			AudioDirector.play_ui("ui_quest_done")
+			EventBus.toast.emit(tr("%s의 부탁을 들어줬어요! +%sG") % [tr(npc.display_name), Look.number(reward)])
+	else:
+		AudioDirector.play_ui("ui_close")
+
+
+## 바우의 도구 손보기: 돈과 재료를 내고 도구를 2단계로 만든다(PlayerState.UPGRADES).
+func open_upgrades(npc: NpcData) -> void:
+	if _open:
+		return
+	var panel := _begin(&"PagePanel")
+	var vbox := _vbox(panel, 580.0, 10)
+	vbox.add_child(Look.hand(tr("도구 손보기"), Look.SIZE_TITLE))
+	var sub := Look.body(tr("%s에게 돈과 재료를 맡기면 바로 손봐 줘요.") % tr(npc.display_name), Look.SIZE_S, Look.INK_SOFT)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(sub)
+	var first: Button = null
+	for id: StringName in PlayerState.UPGRADES:
+		var u: Dictionary = PlayerState.UPGRADES[id]
+		var item := ItemDB.item(id)
+		var mat := ItemDB.item(u["mat"])
+		if item == null or mat == null:
+			continue
+		vbox.add_child(_Dashed.new())
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		vbox.add_child(row)
+		var icon := TextureRect.new()
+		icon.texture = item.icon
+		icon.custom_minimum_size = Vector2(48, 48)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 0)
+		row.add_child(col)
+		col.add_child(Look.hand(tr(item.display_name), Look.SIZE_L))
+		var what := Look.body(tr(u["text"]), Look.SIZE_S, Look.INK_SOFT)
+		what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(what)
+		var right := VBoxContainer.new()
+		right.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(right)
+		if PlayerState.tool_level(id) >= 2:
+			right.add_child(Look.hand(tr("손봤어요"), Look.SIZE_M, Look.SEAL))
+			continue
+		var price := HBoxContainer.new()
+		price.add_theme_constant_override("separation", 6)
+		price.alignment = BoxContainer.ALIGNMENT_END
+		right.add_child(price)
+		price.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
+		price.add_child(Look.hand(Look.number(u["cost"]), 24, Look.INK if PlayerState.money >= int(u["cost"]) else Look.SEAL))
+		var mat_icon := TextureRect.new()
+		mat_icon.texture = mat.icon
+		mat_icon.custom_minimum_size = Vector2(24, 24)
+		mat_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mat_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		price.add_child(mat_icon)
+		var have := Inventory.count_of(u["mat"])
+		price.add_child(Look.hand("%d/%d" % [have, int(u["count"])], 24, Look.INK if have >= int(u["count"]) else Look.SEAL))
+		var go := _button(tr("맡기기"), func() -> void: _menu_closed.emit(id))
+		go.disabled = not PlayerState.can_upgrade(id)
+		go.size_flags_horizontal = Control.SIZE_SHRINK_END
+		right.add_child(go)
+		if first == null and not go.disabled:
+			first = go
+	vbox.add_child(_Dashed.new())
+	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(null))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(close)
+	(first if first else close).grab_focus()
+	AudioDirector.play_ui("ui_open")
+	var picked: Variant = await _menu_closed
+	_end(panel)
+	if picked is StringName and PlayerState.upgrade_tool(picked):
+		AudioDirector.play_ui("ui_quest_done")
+		EventBus.toast.emit(tr("%s을(를) 손봤어요! %s") % [tr(ItemDB.item(picked).display_name), tr(PlayerState.UPGRADES[picked]["text"])])
+	else:
+		AudioDirector.play_ui("ui_close")
+
+
 # ---------------------------------------------------------------- 메뉴
 
 ## 쉬는 동안 여는 메뉴: 계속하기, 화질, 언어, 효과음·배경음, 조작 안내, 저장 백업, 라이선스, 첫 화면으로.

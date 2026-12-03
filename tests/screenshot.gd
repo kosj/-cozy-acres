@@ -3,7 +3,7 @@ extends Node
 ##   xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
 ##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
-##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast]
+##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
 
 func _ready() -> void:
@@ -140,6 +140,19 @@ func _ready() -> void:
 				dialogs.call("open_menu")
 			"controls":
 				dialogs.call("open_controls")
+			"board":
+				# 붙이는 날 둘을 지나 부탁 두 개, 하나는 건넬 수 있게
+				for d in [1, 8]:
+					GameClock.day = d
+					Requests.on_new_day()
+				Inventory.add_item(Requests.active[0]["item"], int(Requests.active[0]["count"]))
+				dialogs.call("open_board")
+			"upgrades":
+				PlayerState.money = 900
+				Inventory.add_item(&"wood", 12)
+				Inventory.add_item(&"stone", 4)
+				PlayerState.tool_levels[&"axe"] = 2
+				dialogs.call("open_upgrades", Relationships.npc(&"bau"))
 			"toast":
 				EventBus.toast.emit(tr("돈이 모자랍니다"))
 				EventBus.prompt_changed.emit(tr("출하 상자"))

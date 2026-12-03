@@ -75,6 +75,10 @@ jobs:
       - name: Decor test
         run: godot --headless --path . res://tests/decor_test.tscn
 
+      # 게시판 부탁, 바우의 도구 손보기, 계절 대사
+      - name: Progress test
+        run: godot --headless --path . res://tests/progress_test.tscn
+
       # 무작위로 며칠씩 놀아 보며 스크립트 오류가 나는지 본다.
       - name: Fuzz test (random play)
         run: |

@@ -123,6 +123,21 @@ func remove_at(index: int, count: int = 1) -> void:
 	changed.emit()
 
 
+## id 아이템을 count 개 뺀다(여러 칸에 걸쳐도 된다). 모자라면 아무것도 빼지 않고 false.
+func remove_item(id: StringName, count: int) -> bool:
+	if count_of(id) < count:
+		return false
+	var left := count
+	for i in slots.size():
+		if left == 0:
+			break
+		if not slots[i].is_empty() and slots[i]["id"] == id:
+			var take := mini(left, int(slots[i]["count"]))
+			remove_at(i, take)
+			left -= take
+	return true
+
+
 ## 한 칸을 통째로 꺼낸다(출하할 때).
 func take_stack(index: int) -> Dictionary:
 	var s := slots[index].duplicate()

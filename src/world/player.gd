@@ -334,11 +334,25 @@ func _use_tool_item(item: ItemData, cell: Vector2i) -> void:
 		# 아무 일도 없는 칸이어도 휘두르는 동작은 보여 준다(기력은 쓰지 않는다).
 		_act(&"swing", item.tool, func() -> void: EventBus.tool_used.emit(item.tool, cell, false))
 		return
-	if not PlayerState.use_energy(grid.energy_cost(action, cell)):
+	var cost := grid.energy_cost(action, cell)
+	if action == &"clear" and PlayerState.half_energy(item.id):
+		cost = maxi(1, cost / 2)
+	if not PlayerState.use_energy(cost):
 		EventBus.toast.emit(tr("너무 지쳤습니다. 오늘은 쉬세요"))
 		return
 	var debris_kind := grid.debris_at(cell)
-	_act(&"swing", item.tool, _apply_tool_action.bind(item.tool, action, cell, debris_kind))
+	# 손본 괭이는 같은 방향으로 이어진 칸도 함께 간다(기력은 한 번만).
+	var extra: Array[Vector2i] = []
+	if action == &"till":
+		for c in reach_cells(cell, PlayerState.reach(item.id)).slice(1):
+			if grid.tool_action(item.tool, c) == &"till":
+				extra.append(c)
+	_act(&"swing", item.tool, func() -> void:
+		_apply_tool_action(item.tool, action, cell, debris_kind)
+		for c in extra:
+			if grid.tool_action(item.tool, c) == &"till":
+				grid.do_tool_action(&"till", c)
+				EventBus.fx_requested.emit(&"dirt", c))
 
 
 func _apply_tool_action(tool: int, action: StringName, cell: Vector2i, debris_kind: StringName) -> void:
@@ -369,12 +383,33 @@ func _use_watering_can(cell: Vector2i) -> void:
 	if not PlayerState.use_energy(Balance.data.tool_energy):
 		EventBus.toast.emit(tr("너무 지쳤습니다. 오늘은 쉬세요"))
 		return
-	PlayerState.use_water()
+	# 손본 물뿌리개는 같은 방향으로 이어진 칸에도 물을 준다(칸마다 물 한 번, 기력은 한 번만).
+	var targets: Array[Vector2i] = []
+	for c in reach_cells(cell, PlayerState.reach(&"watering_can")):
+		if (c == cell or grid.can_water(c)) and PlayerState.use_water():
+			targets.append(c)
 	_act(&"water", tool, func() -> void:
-		grid.water(cell)
-		EventBus.fx_requested.emit(&"water", cell)
+		for c in targets:
+			grid.water(c)
+			EventBus.fx_requested.emit(&"water", c)
 		AudioDirector.play_sfx("sfx_water_pour")
 		EventBus.tool_used.emit(tool, cell, true))
+
+
+## 겨눈 칸부터 플레이어에서 멀어지는 방향으로 n칸. 손본 도구가 닿는 칸들.
+func reach_cells(cell: Vector2i, n: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = [cell]
+	if n <= 1:
+		return out
+	var step := cell - current_cell()
+	step = Vector2i(signi(step.x), signi(step.y))
+	if step == Vector2i.ZERO:
+		step = Vector2i(roundi(facing.x), roundi(facing.z))
+	if step == Vector2i.ZERO:
+		return out
+	for k in range(1, n):
+		out.append(cell + step * k)
+	return out
 
 
 func _plant(item: ItemData, cell: Vector2i) -> void:

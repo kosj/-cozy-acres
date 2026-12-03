@@ -5,7 +5,8 @@ extends RefCounted
 ## 같은 npc·key 줄이 여러 개면 날짜에 따라 하나를 고른다(같은 날에는 같은 줄, 언어와 상관없이 같은 줄).
 ## key 종류
 ##   intro          처음 만났을 때
-##   day            평소 인사(봄 아무 날)
+##   day            평소 인사(계절 상관없이)
+##   day_s0..day_s3 그 계절에만 섞여 나오는 평소 인사(0 봄, 1 여름, 2 가을, 3 겨울)
 ##   rain           비 오는 날
 ##   h2 h4 h6 h8    하트가 그만큼 이상일 때 섞여 나오는 친한 대사
 ##   again          오늘 이미 이야기했을 때
@@ -81,6 +82,7 @@ static func greeting(npc_id: StringName, hearts: int, raining: bool) -> String:
 		return dated[_day_seed(npc_id, 0) % dated.size()]
 	var pool := PackedStringArray()
 	pool.append_array(lines(npc_id, "day"))
+	pool.append_array(lines(npc_id, "day_s%d" % int(GameClock.season)))
 	if raining:
 		# 비 오는 날은 비 대사가 나올 확률을 높인다.
 		for i in 3:

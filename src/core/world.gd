@@ -84,6 +84,7 @@ func reset_state() -> void:
 	Inventory.reset()
 	PlayerState.reset()
 	Relationships.reset()
+	Requests.reset()
 	weather = SUNNY
 	tomorrow = SUNNY
 	location = &""

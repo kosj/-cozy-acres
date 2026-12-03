@@ -1,8 +1,18 @@
 extends Node
-## 돈, 기력, 물뿌리개 물. 저장 대상.
+## 돈, 기력, 물뿌리개 물, 바우에게 손본 도구 단계. 저장 대상.
 
 signal energy_changed(current: int, maximum: int)
 signal water_changed(current: int, maximum: int)
+signal tools_changed
+
+## 바우(목수)가 손봐 주는 도구. 한 번 손보면 2단계가 된다.
+## reach: 겨눈 칸부터 같은 방향으로 몇 칸에 닿는지. half_energy: 잔해 치울 때 기력 절반.
+const UPGRADES := {
+	&"hoe": {"cost": 600, "mat": &"wood", "count": 10, "reach": 3, "text": "한 번에 세 칸을 갈아요"},
+	&"watering_can": {"cost": 800, "mat": &"stone", "count": 10, "reach": 3, "water": 2, "text": "세 칸에 물을 주고, 물을 두 배로 담아요"},
+	&"axe": {"cost": 400, "mat": &"stone", "count": 6, "half_energy": true, "text": "나뭇가지를 치울 때 기력이 절반만 들어요"},
+	&"pickaxe": {"cost": 400, "mat": &"wood", "count": 6, "half_energy": true, "text": "돌을 깰 때 기력이 절반만 들어요"},
+}
 
 ## 수치(시작 돈, 최대 기력, 물뿌리개 용량)는 Balance.data 에서 읽는다.
 
@@ -14,7 +24,9 @@ var water: int = 0
 var max_energy: int:
 	get: return Balance.data.max_energy
 var max_water: int:
-	get: return Balance.data.water_capacity
+	get: return Balance.data.water_capacity * (int(UPGRADES[&"watering_can"]["water"]) if tool_level(&"watering_can") >= 2 else 1)
+## 도구 id → 단계. 없으면 1.
+var tool_levels: Dictionary = {}
 
 
 func _ready() -> void:
@@ -25,6 +37,8 @@ func _ready() -> void:
 
 
 func reset() -> void:
+	tool_levels.clear()
+	tools_changed.emit()
 	money = Balance.data.start_money
 	energy = max_energy
 	water = max_water
@@ -71,11 +85,57 @@ func rest(passed_out: bool, bed_minutes: int = 0) -> void:
 	energy_changed.emit(energy, max_energy)
 
 
+# ---------------------------------------------------------------- 도구 손보기
+
+func tool_level(id: StringName) -> int:
+	return int(tool_levels.get(id, 1))
+
+
+## 이 도구가 한 번에 닿는 칸 수(겨눈 칸 포함).
+func reach(id: StringName) -> int:
+	if tool_level(id) >= 2:
+		return int(UPGRADES.get(id, {}).get("reach", 1))
+	return 1
+
+
+func half_energy(id: StringName) -> bool:
+	return tool_level(id) >= 2 and UPGRADES.get(id, {}).get("half_energy", false)
+
+
+func can_upgrade(id: StringName) -> bool:
+	if not UPGRADES.has(id) or tool_level(id) >= 2:
+		return false
+	var u: Dictionary = UPGRADES[id]
+	return money >= int(u["cost"]) and Inventory.count_of(u["mat"]) >= int(u["count"])
+
+
+func upgrade_tool(id: StringName) -> bool:
+	if not can_upgrade(id):
+		return false
+	var u: Dictionary = UPGRADES[id]
+	Inventory.remove_item(u["mat"], int(u["count"]))
+	add_money(-int(u["cost"]))
+	tool_levels[id] = 2
+	if id == &"watering_can":
+		water = max_water
+	tools_changed.emit()
+	_emit_all()
+	return true
+
+
 func to_dict() -> Dictionary:
-	return {"money": money, "energy": energy, "water": water}
+	var levels := {}
+	for id: StringName in tool_levels:
+		levels[String(id)] = tool_levels[id]
+	return {"money": money, "energy": energy, "water": water, "tools": levels}
 
 
 func from_dict(d: Dictionary) -> void:
+	tool_levels.clear()
+	var levels: Dictionary = d.get("tools", {})
+	for id: String in levels:
+		tool_levels[StringName(id)] = int(levels[id])
+	tools_changed.emit()
 	money = int(d.get("money", Balance.data.start_money))
 	energy = int(d.get("energy", max_energy))
 	water = int(d.get("water", max_water))

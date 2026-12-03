@@ -210,6 +210,16 @@ func interact(player: Node3D) -> void:
 			2:
 				await _gift(dialogs, item)
 		return
+	if data.service == &"tools" and Relationships.has_met(data.id) and not can_give:
+		var options := PackedStringArray([tr("이야기하기"), tr("도구 손보기")])
+		var pick: int = await dialogs.choose(data, tr("손볼 도구 있으면 가져와. 나무랑 돌만 있으면 돼."), options)
+		match pick:
+			0:
+				await _talk(dialogs)
+			1:
+				await dialogs.open_upgrades(data)
+		_hold = TALK_HOLD * 0.5
+		return
 	if can_give:
 		await _gift(dialogs, item)
 	elif _giftable(item) and Relationships.talked_today.has(data.id):

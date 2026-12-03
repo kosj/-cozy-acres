@@ -17,3 +17,4 @@ disliked = PackedStringArray("strawberry")
 home = &"CottageADoor"
 schedule = PackedStringArray("07:00 Woodpile", "12:00 BenchEast", "15:00 NoticeBoard", "17:30 Woodpile", "20:00 CottageADoor inside")
 rain_schedule = PackedStringArray("09:00 CottageAPorch", "13:00 CottageADoor inside")
+service = &"tools"
