@@ -324,3 +324,108 @@ msgstr "%s ×%d"
 
 msgid "%s에게 받은 선물: %s"
 msgstr "Gift from %s: %s"
+
+msgid "처음으로 출하하기"
+msgstr "Ship something for the first time"
+
+msgid "작물 5가지 출하하기"
+msgstr "Ship 5 different crops"
+
+msgid "작물 12가지 모두 출하하기"
+msgstr "Ship all 12 crops"
+
+msgid "하루에 1,000G 넘게 벌기"
+msgstr "Earn over 1,000G in one day"
+
+msgid "출하로 모두 10,000G 벌기"
+msgstr "Earn 10,000G from shipping in total"
+
+msgid "주민 네 명 모두와 2하트"
+msgstr "Reach 2 hearts with all four villagers"
+
+msgid "주민 한 명과 6하트"
+msgstr "Reach 6 hearts with a villager"
+
+msgid "게시판 부탁 5개 들어주기"
+msgstr "Complete 5 board requests"
+
+msgid "도구 두 가지 손보기"
+msgstr "Upgrade two tools"
+
+msgid "도구 네 가지 모두 손보기"
+msgstr "Upgrade all four tools"
+
+msgid "한 해를 다 보내고 두 번째 봄 맞기"
+msgstr "Make it through a full year to your second spring"
+
+msgid "농장 일지: %s! +%sG"
+msgstr "Farm journal: %s! +%sG"
+
+msgid "배가 불러요. 기력이 가득해요"
+msgstr "You're full. Your energy is already maxed out"
+
+msgid "%s을(를) 먹었어요. 기력 +%d"
+msgstr "You ate the %s. Energy +%d"
+
+msgid "눈"
+msgstr "Snow"
+
+msgid "가방"
+msgstr "Bag"
+
+msgid "누르면 그 칸을 통째로 넣어요. 돈은 내일 아침에 들어와요."
+msgstr "Tap a slot to ship the whole stack. You'll be paid tomorrow morning."
+
+msgid "칸을 고른 뒤 다른 칸을 누르면 자리를 바꿔요. 맨 윗줄은 손에 드는 칸이에요."
+msgstr "Pick a slot, then another to swap them. The top row is your hotbar."
+
+msgid "먹기"
+msgstr "Eat"
+
+msgid "작물 모두 넣기"
+msgstr "Ship all crops"
+
+msgid "팔면 %sG"
+msgstr "Sells for %sG"
+
+msgid "먹으면 기력 +%d"
+msgstr "Eat for +%d energy"
+
+msgid "농장 일지"
+msgstr "Farm Journal"
+
+msgid "출하로 번 돈 %sG"
+msgstr "Earned from shipping: %sG"
+
+msgid "목표"
+msgstr "Goals"
+
+msgid "출하 도감 %d/%d"
+msgstr "Crops shipped %d/%d"
+
+msgid "%s개 출하"
+msgstr "%s shipped"
+
+msgid "아직 출하하지 않았어요"
+msgstr "Not shipped yet"
+
+msgid "십자 키 ↑"
+msgstr "D-pad ↑"
+
+msgid "가방, 주민 수첩, 농장 일지"
+msgstr "Bag, villagers, farm journal"
+
+msgid "왼쪽 위 버튼"
+msgstr "Buttons at the top left"
+
+msgid "일지"
+msgstr "Journal"
+
+msgid "%s을(를) 먹을까요? 기력 +%d"
+msgstr "Eat the %s? Energy +%d"
+
+msgid "그만두기"
+msgstr "Never mind"
+
+msgid "가방에 출하할 물건이 없어요"
+msgstr "You have nothing to ship"

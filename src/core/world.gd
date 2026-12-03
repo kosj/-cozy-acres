@@ -87,6 +87,7 @@ func reset_state() -> void:
 	PlayerState.reset()
 	Relationships.reset()
 	Requests.reset()
+	Journal.reset()
 	weather = SUNNY
 	tomorrow = SUNNY
 	location = &""
@@ -293,6 +294,7 @@ func _on_day_ended(_finished_day: int) -> void:
 		PlayerState.add_money(-lost)
 	var sales: Dictionary = farm.call("settle_shipping")
 	PlayerState.add_money(sales["total"])
+	Journal.add_sales(int(sales["total"]))
 
 	weather = forced_weather if forced_weather != &"" else tomorrow
 	tomorrow = _roll_weather(GameClock.day + 1)

@@ -15,6 +15,7 @@ var _toast_label: Label
 var _toast_tween: Tween
 var _menu: Button
 var _bag: Button
+var _journal: Button
 var _pause: Button
 
 
@@ -36,6 +37,12 @@ func _ready() -> void:
 	_bag.custom_minimum_size = Vector2(0, 54)
 	_bag.pressed.connect(_open_bag)
 	add_child(_bag)
+	# 농장 일지(목표·출하 도감). 키보드 J.
+	_journal = Look.icon_button(tr("일지"), InkIcon.Kind.JOURNAL)
+	_journal.focus_mode = Control.FOCUS_NONE
+	_journal.custom_minimum_size = Vector2(0, 54)
+	_journal.pressed.connect(_open_journal)
+	add_child(_journal)
 	# 메뉴(설정·조작 안내·처음 화면으로). 키보드는 Esc.
 	_pause = Look.icon_button("", InkIcon.Kind.MENU)
 	_pause.tooltip_text = tr("메뉴")
@@ -72,7 +79,7 @@ func _ready() -> void:
 	_toast_label = Look.body("", Look.SIZE_M)
 	_toast.add_child(_toast_label)
 	_toast.modulate.a = 0.0
-	_toast.z_index = 5
+	_toast.z_index = 9  # 창(z 8) 위에도 보이게
 	add_child(_toast)
 
 	EventBus.prompt_changed.connect(_on_prompt_changed)
@@ -102,6 +109,8 @@ func _process(_delta: float) -> void:
 		_open_social()
 	if Input.is_action_just_pressed(&"bag") and not World.is_busy():
 		_open_bag()
+	if Input.is_action_just_pressed(&"journal") and not World.is_busy():
+		_open_journal()
 
 
 func _dialogs_open() -> bool:
@@ -138,6 +147,13 @@ func _open_bag() -> void:
 		dialogs.call("open_bag")
 
 
+func _open_journal() -> void:
+	AudioDirector.play_ui("ui_click")
+	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+	if dialogs and GameClock.running:
+		dialogs.call("open_journal")
+
+
 func _open_social() -> void:
 	AudioDirector.play_ui("ui_click")
 	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
@@ -152,7 +168,9 @@ func _layout() -> void:
 	_menu.reset_size()
 	_bag.reset_size()
 	_bag.position = Vector2(_menu.position.x + _menu.size.x + 10.0, MARGIN)
-	_pause.position = Vector2(_bag.position.x + _bag.size.x + 10.0, MARGIN)
+	_journal.reset_size()
+	_journal.position = Vector2(_bag.position.x + _bag.size.x + 10.0, MARGIN)
+	_pause.position = Vector2(_journal.position.x + _journal.size.x + 10.0, MARGIN)
 	_calendar.reset_size()
 	_calendar.position = Vector2(view.x - _calendar.size.x - MARGIN, MARGIN)
 	_hotbar.reset_size()

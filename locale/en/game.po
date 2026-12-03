@@ -125,8 +125,6 @@ msgstr "You can only plant in soil tilled with the hoe"
 msgid "가방이 가득 찼습니다"
 msgstr "Your bag is full"
 
-msgid "출하할 물건을 손에 드세요"
-msgstr "Hold the item you want to ship"
 
 msgid "%s은(는) 출하할 수 없습니다"
 msgstr "%s can't be shipped"

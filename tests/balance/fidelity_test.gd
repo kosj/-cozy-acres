@@ -25,6 +25,8 @@ func _ready() -> void:
 	Inventory.reset()
 	PlayerState.reset()
 	Relationships.reset()
+	# 농장 일지 보상은 곡선 시뮬레이터에 없으므로 끄고 비교한다(덤으로 받는 돈).
+	Journal.rewards_enabled = false
 	World.auto_continue = true
 	World.forced_weather = World.SUNNY
 	World.weather = World.SUNNY

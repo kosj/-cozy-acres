@@ -33,10 +33,13 @@ var _talk_label: Label
 var _shop_refresh := Callable()
 ## 가방 창이 열려 있으면 가방 키로도 닫는다.
 var _bag_open := false
+var _journal_open := false
 
 
 func _ready() -> void:
 	add_to_group(&"dialogs")
+	# 화면 정보(일력 종이 z 1~2, 알림 z 5)보다 위에 그린다.
+	z_index = 8
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -575,12 +578,57 @@ func _begin_talk(npc: NpcData) -> PanelContainer:
 	# 아래 가장자리에서 조금 띄우고, 세로 화면에서는 터치 버튼 위로 올린다.
 	panel.offset_bottom = -(300.0 if Platform.is_portrait() else 28.0)
 	panel.offset_top = panel.offset_bottom
-	_name_tab(panel, npc)
+	var shift := _portrait(panel, npc)
+	_name_tab(panel, npc, shift)
 	return panel
 
 
+## 말하는 사람 얼굴: 흰 테두리 사진 한 장이 대화창 왼쪽 위에 비스듬히 꽂혀 있다.
+## 그림은 assets/ui/portraits/<id>.png. 없으면 아무것도 안 하고 0 을 돌려준다(이름표를 옮길 거리).
+func _portrait(panel: PanelContainer, npc: NpcData) -> float:
+	var path := "res://assets/ui/portraits/%s.png" % npc.id
+	if not ResourceLoader.exists(path):
+		return 0.0
+	var small := get_viewport_rect().size.y < 560.0
+	var side := 112.0 if small else 168.0
+	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := PaperStyle.new()
+	st.fill = Look.PAGE
+	st.corner = 3.0
+	st.wobble = 0.6
+	st.seed = 5
+	st.content_margin_left = 7
+	st.content_margin_right = 7
+	st.content_margin_top = 7
+	st.content_margin_bottom = 7
+	card.add_theme_stylebox_override("panel", st)
+	var pic := TextureRect.new()
+	pic.texture = load(path)
+	pic.custom_minimum_size = Vector2(side, side)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(pic)
+	add_child(card)
+	card.rotation_degrees = -3.0
+	var place := func() -> void:
+		if is_instance_valid(card):
+			card.reset_size()
+			card.pivot_offset = card.size * 0.5
+			card.position = panel.position + Vector2(18.0, -card.size.y + 30.0)
+	panel.item_rect_changed.connect(place)
+	panel.tree_exiting.connect(card.queue_free)
+	place.call_deferred()
+	# 들어올 때 살짝 올라오며 나타난다
+	card.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(card, "modulate:a", 1.0, 0.18)
+	return side + 14.0 + 18.0
+
+
 ## 말하는 사람 색 이름표. 대화창 종이 뒤에 그려서 윗부분만 보인다(서류철 견출지처럼).
-func _name_tab(panel: PanelContainer, npc: NpcData) -> void:
+func _name_tab(panel: PanelContainer, npc: NpcData, shift: float = 0.0) -> void:
 	var tab := PanelContainer.new()
 	tab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var st := PaperStyle.new()
@@ -600,7 +648,7 @@ func _name_tab(panel: PanelContainer, npc: NpcData) -> void:
 	var place := func() -> void:
 		if is_instance_valid(tab):
 			tab.reset_size()
-			tab.position = panel.position + Vector2(30.0, -tab.size.y + 16.0)
+			tab.position = panel.position + Vector2(30.0 + shift, -tab.size.y + 16.0)
 	panel.item_rect_changed.connect(place)
 	panel.tree_exiting.connect(tab.queue_free)
 	place.call_deferred()
@@ -654,7 +702,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	# 메뉴 키(Esc·Start)나 패드 B(ui_cancel)로 창을 닫는다. 가방은 가방 키로도 닫는다.
-	if event.is_action_pressed(&"menu") or event.is_action_pressed(&"ui_cancel") or (_bag_open and event.is_action_pressed(&"bag")):
+	if event.is_action_pressed(&"menu") or event.is_action_pressed(&"ui_cancel") or (_bag_open and event.is_action_pressed(&"bag")) or (_journal_open and event.is_action_pressed(&"journal")):
 		_closed.emit(false)
 		_menu_closed.emit(null)
 		get_viewport().set_input_as_handled()
@@ -847,6 +895,86 @@ func _bag_fill(b: Button, i: int, picked: bool, ship: bool) -> void:
 		sb.set_border_width_all(4 if picked else 2)
 		var bg := Look.PAGE.lerp(Look.KRAFT_LIGHT, 0.35) if i < Inventory.HOTBAR_SIZE else Look.PAGE
 		sb.bg_color = bg.lerp(Look.KRAFT_LIGHT, 0.5) if state == "hover" else bg
+
+
+# ---------------------------------------------------------------- 농장 일지
+
+## 농장 일지: 왼쪽은 목표(이루면 바로 보상), 오른쪽은 작물 출하 도감.
+func open_journal() -> void:
+	if _open:
+		return
+	var panel := _begin(&"PagePanel")
+	var vbox := _vbox(panel, 900.0, 10)
+	var head := HBoxContainer.new()
+	vbox.add_child(head)
+	var title := Look.hand(tr("농장 일지"), Look.SIZE_TITLE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(Look.body(tr("출하로 번 돈 %sG") % Look.number(Journal.total_earned), Look.SIZE_M, Look.INK_SOFT))
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 26)
+	vbox.add_child(cols)
+
+	var goals := VBoxContainer.new()
+	goals.add_theme_constant_override("separation", 2)
+	goals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(goals)
+	goals.add_child(Look.hand(tr("목표"), Look.SIZE_L, Look.INK_SOFT))
+	for id: StringName in Journal.GOALS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		goals.add_child(row)
+		var ok := Journal.done.has(id)
+		var mark := InkIcon.new(InkIcon.Kind.CHECK if ok else InkIcon.Kind.KEY, 20.0)
+		if not ok:
+			mark.modulate.a = 0.35
+		row.add_child(mark)
+		var label := Look.body(tr(Journal.GOALS[id][0]), Look.SIZE_M, Look.INK_SOFT if ok else Look.INK)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var t := Journal.target(id)
+		if not ok and t > 1:
+			row.add_child(Look.body("%s/%s" % [Look.number(mini(Journal.progress(id), t)), Look.number(t)], Look.SIZE_S, Look.INK_SOFT))
+		row.add_child(InkIcon.new(InkIcon.Kind.COIN, 16.0))
+		row.add_child(Look.hand(Look.number(Journal.reward(id)), 20, Look.INK_SOFT if ok else Look.INK))
+
+	var book := VBoxContainer.new()
+	book.add_theme_constant_override("separation", 6)
+	cols.add_child(book)
+	var items := Journal.crop_items()
+	book.add_child(Look.hand(tr("출하 도감 %d/%d") % [Journal.shipped.size(), items.size()], Look.SIZE_L, Look.INK_SOFT))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	book.add_child(grid)
+	var name_line := Look.body("", Look.SIZE_S, Look.INK_SOFT)
+	name_line.custom_minimum_size.x = 4 * 62.0
+	name_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for it in items:
+		var n := int(Journal.shipped.get(it.id, 0))
+		var cell := _bag_slot(56.0)
+		cell.focus_mode = Control.FOCUS_ALL
+		var pic: TextureRect = cell.get_node("Picture")
+		pic.texture = it.icon
+		pic.modulate = Color.WHITE if n > 0 else Color(0.1, 0.12, 0.1, 0.35)
+		(cell.get_node("Count") as Label).text = Look.number(n) if n > 0 else ""
+		var text := (tr(it.display_name) + "  ·  " + tr("%s개 출하") % Look.number(n)) if n > 0 else tr("아직 출하하지 않았어요")
+		cell.focus_entered.connect(func() -> void: name_line.text = text)
+		cell.mouse_entered.connect(func() -> void: name_line.text = text)
+		grid.add_child(cell)
+	book.add_child(name_line)
+
+	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(null))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(close)
+	close.grab_focus()
+	_journal_open = true
+	AudioDirector.play_ui("ui_open")
+	await _menu_closed
+	_journal_open = false
+	_end(panel)
+	AudioDirector.play_ui("ui_close")
 
 
 # ---------------------------------------------------------------- 게시판
@@ -1144,6 +1272,7 @@ func open_controls() -> void:
 			[tr("도구 바꾸기"), "LB / RB, ← →"],
 			[tr("가방"), "Y"],
 			[tr("주민 수첩"), "Back"],
+			[tr("농장 일지"), tr("십자 키 ↑")],
 			[tr("메뉴"), "Start"],
 			[tr("창 닫기"), "B"],
 		]
@@ -1153,7 +1282,7 @@ func open_controls() -> void:
 			[tr("도구 쓰기"), tr("사용 버튼")],
 			[tr("말 걸기, 수확, 출하"), tr("행동 버튼(지금 할 수 있는 일이 적혀 있어요)")],
 			[tr("도구 바꾸기"), tr("도구 버튼, 또는 아래 칸 누르기")],
-			[tr("가방, 주민 수첩"), tr("왼쪽 위 버튼")],
+			[tr("가방, 주민 수첩, 농장 일지"), tr("왼쪽 위 버튼")],
 			[tr("메뉴"), tr("왼쪽 위 메뉴 버튼")],
 		]
 	else:
@@ -1164,6 +1293,7 @@ func open_controls() -> void:
 			[tr("도구 바꾸기"), tr("숫자 1–8, Tab·Q, 아래 칸 누르기")],
 			[tr("가방"), "I, B"],
 			[tr("주민 수첩"), "N"],
+			[tr("농장 일지"), "J"],
 			[tr("가까이 보기, 멀리 보기"), tr("마우스 휠")],
 			[tr("메뉴"), "Esc"],
 		]

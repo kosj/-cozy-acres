@@ -25,6 +25,7 @@ func _ready() -> void:
 	_test_seasonal_dialogue()
 	_test_heart_events()
 	_test_bag_rules()
+	_test_journal()
 
 	_farm = load("res://scenes/farm.tscn").instantiate()
 	add_child(_farm)
@@ -269,6 +270,42 @@ func _cancel_event() -> InputEvent:
 	e.action = &"ui_cancel"
 	e.pressed = true
 	return e
+
+
+func _test_journal() -> void:
+	PlayerState.reset()
+	Journal.reset()
+	var was_running := GameClock.running
+	GameClock.running = true
+	GameClock.year = 1
+	var items := Journal.crop_items()
+	_expect(items.size() == Journal.target(&"ship_all"), "출하 도감 작물 수가 목표와 같다 (%d)" % items.size())
+	_expect(items.all(func(it: ItemData) -> bool: return it.kind == ItemData.Kind.PRODUCE), "도감에는 수확물만")
+	EventBus.item_shipped.emit(&"wood", 5)
+	_expect(Journal.shipped.is_empty(), "재료 출하는 도감에 안 오른다")
+	var m0 := PlayerState.money
+	EventBus.item_shipped.emit(&"turnip", 3)
+	_expect(Journal.done.has(&"first_ship") and PlayerState.money == m0 + Journal.reward(&"first_ship"), "첫 출하 목표 보상")
+	for it in items:
+		EventBus.item_shipped.emit(it.id, 1)
+	_expect(Journal.done.has(&"ship_5") and Journal.done.has(&"ship_all"), "작물 모두 출하 목표")
+	Journal.add_sales(1200)
+	_expect(Journal.done.has(&"day_1000") and Journal.best_day == 1200, "하루 1,000G 목표")
+	var m1 := PlayerState.money
+	Journal.check()
+	_expect(PlayerState.money == m1, "이룬 목표는 다시 보상하지 않는다")
+	var saved := Journal.to_dict()
+	Journal.reset()
+	Journal.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	_expect(Journal.done.has(&"ship_all") and int(Journal.shipped.get(&"turnip", 0)) == 4 and Journal.total_earned == 1200, "일지 저장·불러오기")
+	GameClock.running = false
+	Relationships.reset()
+	Journal.reset()
+	Journal.check()
+	_expect(Journal.done.is_empty(), "게임이 멈춰 있으면(불러오는 중) 목표를 따지지 않는다")
+	GameClock.running = was_running
+	Journal.reset()
+	PlayerState.reset()
 
 
 func _test_bag_rules() -> void:

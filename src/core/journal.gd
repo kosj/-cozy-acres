@@ -1,0 +1,165 @@
+extends Node
+## 농장 일지: 오래 두고 이룰 목표와 출하 도감. 목표를 이루면 그 자리에서 보상(돈)을 받는다.
+## 출하는 출하 상자에 넣은 때를 센다(EventBus.item_shipped). 번 돈은 아침 정산 때 더한다(World).
+## 저장 대상.
+
+signal changed
+signal goal_done(id: StringName)
+
+## 목표: id → [글(한국어, 보일 때 tr), 목표 수, 보상 G]. 순서대로 보여 준다.
+const GOALS := {
+	&"first_ship": ["처음으로 출하하기", 1, 100],
+	&"ship_5": ["작물 5가지 출하하기", 5, 300],
+	&"ship_all": ["작물 12가지 모두 출하하기", 12, 2000],
+	&"day_1000": ["하루에 1,000G 넘게 벌기", 1000, 300],
+	&"earn_10000": ["출하로 모두 10,000G 벌기", 10000, 1000],
+	&"friends_2": ["주민 네 명 모두와 2하트", 4, 400],
+	&"friend_6": ["주민 한 명과 6하트", 6, 500],
+	&"requests_5": ["게시판 부탁 5개 들어주기", 5, 500],
+	&"upgrades_2": ["도구 두 가지 손보기", 2, 300],
+	&"upgrades_all": ["도구 네 가지 모두 손보기", 4, 800],
+	&"year_2": ["한 해를 다 보내고 두 번째 봄 맞기", 1, 1000],
+}
+
+var save_key := "journal"
+## 밸런스 검사(tests/balance/fidelity_test)처럼 보상 없이 돌려야 할 때 끈다.
+var rewards_enabled := true
+## 작물(수확물) id → 출하한 개수
+var shipped: Dictionary = {}
+var total_earned := 0
+var best_day := 0
+var done: Dictionary = {}
+
+
+func _ready() -> void:
+	add_to_group(SaveGame.SAVEABLE_GROUP)
+	EventBus.item_shipped.connect(_on_shipped)
+	EventBus.day_started.connect(func(_d: int) -> void: check())
+	Requests.changed.connect(check)
+	PlayerState.tools_changed.connect(check)
+	Relationships.changed.connect(func(_id: StringName, _p: int) -> void: check())
+
+
+func reset() -> void:
+	shipped.clear()
+	total_earned = 0
+	best_day = 0
+	done.clear()
+	changed.emit()
+
+
+## 일지에 오르는 작물 수확물(씨앗을 파는 작물마다 하나), 계절 순.
+static func crop_items() -> Array[ItemData]:
+	var list: Array = ItemDB.crops.values()
+	list.sort_custom(func(a: CropData, b: CropData) -> bool:
+		var sa := a.seasons[0] if not a.seasons.is_empty() else 0
+		var sb := b.seasons[0] if not b.seasons.is_empty() else 0
+		if sa != sb:
+			return sa < sb
+		var ia := ItemDB.item(a.product_id)
+		var ib := ItemDB.item(b.product_id)
+		return (ia.sell_price if ia else 0) < (ib.sell_price if ib else 0))
+	var out: Array[ItemData] = []
+	for crop: CropData in list:
+		var it := ItemDB.item(crop.product_id)
+		if it and not out.has(it):
+			out.append(it)
+	return out
+
+
+func _on_shipped(id: StringName, count: int) -> void:
+	var it := ItemDB.item(id)
+	if it == null or it.kind != ItemData.Kind.PRODUCE:
+		return
+	shipped[id] = int(shipped.get(id, 0)) + count
+	changed.emit()
+	check()
+
+
+## 아침 정산에서 그날 번 돈을 더한다.
+func add_sales(total: int) -> void:
+	if total <= 0:
+		return
+	total_earned += total
+	best_day = maxi(best_day, total)
+	changed.emit()
+	check()
+
+
+## 목표 하나의 지금 값.
+func progress(id: StringName) -> int:
+	match id:
+		&"first_ship", &"ship_5", &"ship_all":
+			return shipped.size()
+		&"day_1000":
+			return best_day
+		&"earn_10000":
+			return total_earned
+		&"friends_2":
+			var n := 0
+			for npc: StringName in Relationships.EVENTS:
+				if Relationships.hearts(npc) >= 2:
+					n += 1
+			return n
+		&"friend_6":
+			var best := 0
+			for npc: StringName in Relationships.EVENTS:
+				best = maxi(best, Relationships.hearts(npc))
+			return best
+		&"requests_5":
+			return Requests.done_count
+		&"upgrades_2", &"upgrades_all":
+			var n := 0
+			for tool_id: StringName in PlayerState.UPGRADES:
+				if PlayerState.tool_level(tool_id) >= 2:
+					n += 1
+			return n
+		&"year_2":
+			return 1 if GameClock.year >= 2 else 0
+	return 0
+
+
+func target(id: StringName) -> int:
+	return int(GOALS[id][1])
+
+
+func reward(id: StringName) -> int:
+	return int(GOALS[id][2])
+
+
+## 새로 이룬 목표가 있으면 보상을 주고 알린다.
+func check() -> void:
+	# 불러오는 도중(다른 저장 값이 아직 안 들어옴)이나 첫 화면에서는 따지지 않는다.
+	if not GameClock.running or not rewards_enabled:
+		return
+	for id: StringName in GOALS:
+		if done.has(id) or progress(id) < target(id):
+			continue
+		done[id] = true
+		PlayerState.add_money(reward(id))
+		EventBus.toast.emit(tr("농장 일지: %s! +%sG") % [tr(GOALS[id][0]), Look.number(reward(id))])
+		AudioDirector.play_ui("ui_quest_done")
+		goal_done.emit(id)
+	changed.emit()
+
+
+func to_dict() -> Dictionary:
+	var s := {}
+	for id: StringName in shipped:
+		s[String(id)] = shipped[id]
+	var d := []
+	for id: StringName in done:
+		d.append(String(id))
+	return {"shipped": s, "total_earned": total_earned, "best_day": best_day, "done": d}
+
+
+func from_dict(data: Dictionary) -> void:
+	reset()
+	var s: Dictionary = data.get("shipped", {})
+	for id: String in s:
+		shipped[StringName(id)] = int(s[id])
+	total_earned = int(data.get("total_earned", 0))
+	best_day = int(data.get("best_day", 0))
+	for id: String in data.get("done", []):
+		done[StringName(id)] = true
+	changed.emit()

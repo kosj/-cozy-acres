@@ -194,3 +194,20 @@ blender -b --factory-startup --python tools/blender/validate_asset.py -- "assets
 xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
   res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00
 ```
+
+
+## 건물 창문 불빛과 지붕 눈
+
+- 건물 glb 재질은 게임에서 `assets/shaders/building.gdshader`로 바꾼다(`src/fx/building_look.gd`). 알베도·노멀은 그대로 쓰고,
+  밤에는 `<건물>_windows.png`(발광 그림)를 `night_glow`(DayLighting) 만큼 켜고, 겨울에는 위를 보는 면에 `season_snow` 만큼 눈을 얹는다.
+- 창문 그림은 `tools/textures/window_mask.py`가 만든다. VARCO 건물은 창문이 벽 텍스처에 그려져 있어서, 창문마다 모델 공간 상자(벽 쪽, 가로·높이 범위)를
+  적어 두고 그 벽 면의 텍셀 중 유리 색만 칠한다(가게 진열창은 안이 보이게 전부). 상자는 벽 정사영(0.5m 격자)을 찍어 보고 정했다.
+  건물 모델을 바꾸면 상자를 다시 맞추고 스크립트를 다시 돌린다.
+
+## 첫 화면 배경과 대화 얼굴
+
+- 첫 화면 배경(`assets/ui/title_bg.jpg`)은 게임 장면을 찍은 것이다:
+  `tests/screenshot.gd -- --demo --nohud --clean --time=18:40 --quality=high --cam=6,3.4,9:-4,1.6,-7:46` (1920×1080, JPG 84).
+  가져오기는 손실 압축(WebP 0.82)이라 웹 첫 다운로드에 약 160KB만 더한다.
+- 대화 얼굴(`assets/ui/portraits/<npc>.png`, 384px)은 주민 원화를 VARCO 이미지 편집으로 어깨 위 초상으로 다시 그린 것이다(원본 1024px은 `art_source/varco/portrait_*_raw.png`).
+  같은 그림체를 지키도록 원화를 원본으로 넣고, 배경은 크라프트지 색(#E6D0A8) 하나로 했다.

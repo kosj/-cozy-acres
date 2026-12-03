@@ -3,7 +3,7 @@ extends Node
 ##   xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
 ##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
-##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship]
+##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship|journal]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
 
 func _ready() -> void:
@@ -178,6 +178,11 @@ func _ready() -> void:
 					dialogs.call("open_bag", bin)
 				else:
 					dialogs.call("open_bag")
+			"journal":
+				for id in [&"turnip", &"potato", &"carrot", &"strawberry", &"garlic"]:
+					EventBus.item_shipped.emit(id, 12)
+				Journal.add_sales(1240)
+				dialogs.call("open_journal")
 			"upgrades":
 				PlayerState.money = 900
 				Inventory.add_item(&"wood", 12)
