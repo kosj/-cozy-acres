@@ -29,6 +29,21 @@ BENIGN = (
 BAD = ("SCRIPT ERROR", "ERROR:", "USER ERROR", "Parse Error", "Cannot get class", "Invalid call", "[pageerror]")
 
 
+# Godot 웹의 user:// 는 IndexedDB "/userfs" 의 FILE_DATA 에 경로별로 들어간다(/userfs/<custom_user_dir_name>/…).
+USER_DIR = "/userfs/CozyAcres/"
+IDB_KEYS = """() => new Promise((resolve) => {
+  const req = indexedDB.open('/userfs');
+  req.onerror = () => resolve([]);
+  req.onsuccess = () => {
+    try {
+      const r = req.result.transaction('FILE_DATA', 'readonly').objectStore('FILE_DATA').getAllKeys();
+      r.onsuccess = () => resolve(r.result.map(String));
+      r.onerror = () => resolve([]);
+    } catch (e) { resolve([]); }
+  };
+})"""
+
+
 class _Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -74,6 +89,20 @@ async def run(args):
             await page.wait_for_timeout(1200)
             await page.keyboard.up("d")
             await page.wait_for_timeout(1500)
+        # 기기에 남기는 파일은 게임 이름 폴더(/userfs/CozyAcres/, 프로젝트 설정 custom_user_dir_name) 안에 있어야 한다.
+        # itch.io 는 모든 HTML 게임이 같은 주소라 맨 위(/userfs/settings.cfg 등)에 두면 다른 Godot 게임과 겹친다.
+        ok_storage = True
+        if ok_town:
+            keys = []
+            for _ in range(20):
+                keys = await page.evaluate(IDB_KEYS)
+                if any(k.startswith(USER_DIR) for k in keys):
+                    break
+                await page.wait_for_timeout(500)
+            ours = [k for k in keys if k.startswith(USER_DIR)]
+            stray = [k for k in keys if k.startswith("/userfs/") and not k.startswith(USER_DIR) and "." in k.rsplit("/", 1)[-1]]
+            ok_storage = bool(ours) and not stray
+            print(f"브라우저 저장소: 게임 폴더 {len(ours)}개, 맨 위 파일 {stray[:5]}")
         await page.screenshot(path=os.path.join(args.out, "web_smoke.png"))
         await browser.close()
     httpd.shutdown()
@@ -87,7 +116,7 @@ async def run(args):
     print(f"콘솔 {len(logs)}줄, 오류 {len(bad)}줄")
     for line in bad[:20]:
         print("  ", line[:240])
-    return ok_farm and ok_town and not bad
+    return ok_farm and ok_town and ok_storage and not bad
 
 
 def main():

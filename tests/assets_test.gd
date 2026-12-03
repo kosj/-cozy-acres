@@ -5,6 +5,7 @@ extends Node
 ## - 글꼴마다 라이선스 글이 옆에 있고, 웹·윈도우 빌드에 함께 들어간다(export 필터).
 ## - 게임 안 라이선스 화면에 글꼴·엔진·VARCO 표시와 라이선스 전문이 있다.
 ## - 게임에 나오는 모든 글(한국어 원문, 영어 번역, 대사)의 글자가 글꼴에 있다(줄인 글꼴에서 빠진 글자 찾기).
+## - 리소스 UID(.import·.uid)가 겹치지 않는다(겹치면 내보낸 빌드에서 다른 그림이 불릴 수 있다).
 ## - 코드가 부르는 소리 id 가 audio_manifest.csv 에 있고, 파일이 있는 id 는 불러와진다. 환경음은 반복한다.
 
 const MANIFEST := "res://docs/licenses.md"
@@ -15,6 +16,26 @@ var _failures: PackedStringArray = []
 var _checks := 0
 
 
+## .import 의 uid= 줄과 .uid 파일 내용을 모은다.
+func _collect_uids(dir: String, uids: Dictionary, dupes: PackedStringArray) -> void:
+	for sub in DirAccess.get_directories_at(dir):
+		_collect_uids(dir.path_join(sub), uids, dupes)
+	for f in DirAccess.get_files_at(dir):
+		var path := dir.path_join(f)
+		var uid := ""
+		if f.ends_with(".uid"):
+			uid = FileAccess.get_file_as_string(path).strip_edges()
+		elif f.ends_with(".import"):
+			for line in FileAccess.get_file_as_string(path).split("\n"):
+				if line.begins_with("uid="):
+					uid = line.trim_prefix("uid=").trim_prefix("\"").trim_suffix("\"")
+		if uid.is_empty():
+			continue
+		if uids.has(uid):
+			dupes.append("%s = %s" % [path.get_file(), uids[uid].get_file()])
+		uids[uid] = path
+
+
 func _ready() -> void:
 	Locale.set_language("ko", false)
 	var patterns := _manifest_patterns()
@@ -22,6 +43,7 @@ func _ready() -> void:
 	var files := PackedStringArray()
 	_walk("res://assets", files)
 	files.append("icon.svg")
+	files.append("icon.ico")
 	var missing := PackedStringArray()
 	for f in files:
 		if not _matches(f, patterns):
@@ -46,6 +68,13 @@ func _ready() -> void:
 			continue
 		var include: String = presets.get_value(section, "include_filter", "")
 		_expect(include.contains("assets/fonts/*.txt"), "%s 빌드에 글꼴 라이선스 글이 들어간다" % name)
+
+	# 리소스 UID 가 겹치지 않는다
+	var uids := {}
+	var dupes := PackedStringArray()
+	for dir in ["res://assets", "res://src", "res://scenes", "res://data"]:
+		_collect_uids(dir, uids, dupes)
+	_expect(uids.size() > 50 and dupes.is_empty(), "리소스 UID %d개가 겹치지 않는다%s" % [uids.size(), "" if dupes.is_empty() else " — 겹침: " + ", ".join(dupes)])
 
 	# 대신 보여 줄 언어가 ko·ja·zh 등이면 Godot이 ICU 줄바꿈 자료(4.6MB)를 웹 빌드에 넣는다(docs/localization.md).
 	var fallback := str(ProjectSettings.get_setting("internationalization/locale/fallback", "")).get_slice("_", 0)

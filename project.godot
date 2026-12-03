@@ -11,10 +11,11 @@ config_version=5
 [application]
 
 config/name="Cozy Acres"
-config/version="0.1.0"
+config/version="0.9.0"
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+config/windows_native_icon="res://icon.ico"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="CozyAcres"
 

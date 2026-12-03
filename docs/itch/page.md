@@ -1,8 +1,10 @@
 # itch.io 페이지 준비
 
+출시 절차(페이지 설정, 자동 업로드, 버전 태그)는 [release.md](release.md)에 있다.
+
 ## 올릴 파일
 
-GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다.
+GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다. 태그(v0.9.0 등)를 올리면 같은 파일이 GitHub 릴리스에도 붙는다.
 
 | 산출물 | itch.io 설정 |
 | --- | --- |
@@ -11,10 +13,13 @@ GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다.
 
 두 산출물 모두 `THIRD-PARTY-NOTICES.txt`(글꼴·엔진 라이선스)를 담고 있다. 게임 첫 화면의 "만든 것과 라이선스"에도 같은 내용이 있다.
 
-## 화면
+## 화면과 표지
 
 `tools/itch_shots.sh`로 1920×1080 화면을 한국어·영어로 다시 찍는다(`docs/itch/*.png`, 저장소에는 넣지 않는다).
 첫 화면, 해 질 녘 농장, 축제, 밤 별빛 축제, 대화, 일지, 가방, 정산 순으로 8장씩 찍는다.
+
+표지(Cover image)는 `python3 tools/itch_cover.py`로 만든다(`docs/itch/cover.png`, 1260×1000 = itch.io 권장 630×500의 2배).
+첫 화면 배경 렌더에 게임과 같은 종이 카드로 제목을 얹는다.
 
 ## 소개 글 (초안)
 
@@ -35,6 +40,9 @@ GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다.
 
 조작: WASD 걷기, 왼쪽 클릭(C) 도구, 오른쪽 클릭(E) 말 걸기·수확, I 가방, J 일지, N 주민, Esc 메뉴
 
+저장: 잠들 때마다 저장돼요. 브라우저판은 이 브라우저에 남으니, 사이트 데이터를 지우기 전에는 메뉴의 "저장 파일 백업"으로 내려받아 두세요.
+윈도우판: 서명하지 않은 프로그램이라 처음 실행할 때 "Windows의 PC 보호" 창이 뜨면 "추가 정보 → 실행"을 눌러 주세요.
+
 ### English
 
 Spend a year on a small farm next to Wildflower Village in **Cozy Acres**.
@@ -51,6 +59,9 @@ Spend a year on a small farm next to Wildflower Village in **Cozy Acres**.
 - Korean and English, keyboard and mouse, gamepad or touch.
 
 Controls: WASD to walk, left-click (C) to use a tool, right-click (E) to talk or harvest, I for your bag, J for the journal, N for villagers, Esc for the menu.
+
+Saving: the game saves every time you go to bed. The browser version keeps your save in this browser, so use "Back up save" in the menu before clearing site data.
+Windows version: the program isn't code-signed, so if "Windows protected your PC" appears on first launch, click "More info → Run anyway".
 
 ### 태그 후보
 

@@ -108,8 +108,8 @@ godot --headless --path . res://tests/smoke_test.tscn -- --lang=en # 영어로 �
 ```
 
 CI(`.github/workflows/web.yml`)가 푸시마다 모든 테스트 → 웹 내보내기(+마을 묶음, 라이선스 표시) → Pages 배포를 하고,
-밸런스 결과 표(balance_report.csv)와 itch.io에 그대로 올릴 웹 빌드(cozy-acres-web)를 산출물로 올린다.
-윈도우 빌드는 `Windows build` 워크플로를 수동 실행하거나 `v*` 태그를 푸시하면 아티팩트로 나온다.
+밸런스 결과 표(balance_report.csv)와 itch.io에 그대로 올릴 웹 빌드(cozy-acres-web)·윈도우 빌드(cozy-acres-windows)를 산출물로 올린다.
+`v<버전>` 태그를 푸시하면 같은 검사·빌드 뒤 GitHub 릴리스를 만들고 itch.io에 올린다(설정과 순서: [docs/itch/release.md](docs/itch/release.md)).
 
 ## 공정 문서
 

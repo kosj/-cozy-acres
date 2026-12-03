@@ -26,6 +26,7 @@
 | `assets/textures/*` | 들꽃 아틀라스, 덤불 잎 무늬 | 이 프로젝트 (`tools/decor/make_decor_textures.py`, 코드로 그림) | 이 프로젝트 소유 | — |
 | `assets/audio/*` | 효과음·환경음(첫 판) | 대부분 이 프로젝트가 코드로 합성(`tools/audio/make_sfx.py`). 새소리 환경음·동전·떨어뜨림·발소리 일부는 Kenney Starter Kit(3D Platformer, City Builder, FPS)의 소리를 다듬음 | 합성: 이 프로젝트 소유. Kenney 소리: CC0 1.0(저장소 README) | 없음(Kenney 는 크레딧에 예의로 적음). 나중에 ElevenLabs Starter(유료)로 바꾸는 소리는 구독 중에 만든 것만 쓴다 |
 | `icon.svg` | 게임 아이콘 | 이 프로젝트 | 이 프로젝트 소유 | — |
+| `icon.ico` | 윈도우 실행 파일·창 아이콘(icon.svg 를 16~256px 로 그려 묶음) | 이 프로젝트 | 이 프로젝트 소유 | — |
 
 ## 엔진
 
