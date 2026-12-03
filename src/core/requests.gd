@@ -48,7 +48,9 @@ func on_new_day() -> void:
 	if not expired.is_empty():
 		active = active.filter(func(r: Dictionary) -> bool: return int(r["due"]) >= today)
 		EventBus.toast.emit(tr("게시판 부탁 %d개가 기한을 넘겨 떼어졌어요") % expired.size())
-	if GameClock.day in POST_DAYS and active.size() < MAX_ACTIVE:
+	# 첫해 봄 1일은 튜토리얼과 겹치므로 건너뛴다(첫 부탁은 8일).
+	var first_day := GameClock.total_days() == 0
+	if GameClock.day in POST_DAYS and active.size() < MAX_ACTIVE and not first_day:
 		var r := make_request(today)
 		if not r.is_empty():
 			active.append(r)

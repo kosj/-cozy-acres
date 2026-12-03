@@ -308,6 +308,10 @@ func use_tool() -> void:
 	var item := Inventory.selected_item()
 	if item == null:
 		return
+	# 거둔 작물을 들고 쓰면 먹을지 묻는다(어디서나).
+	if PlayerState.eat_energy(item) > 0:
+		_ask_eat(item)
+		return
 	if grid == null:
 		# 밭이 없는 곳: 도구는 휘두르기만 하고 아무 일도 없다.
 		if item.kind == ItemData.Kind.TOOL:
@@ -323,6 +327,17 @@ func use_tool() -> void:
 			_plant(item, cell)
 		_:
 			EventBus.toast.emit(tr("%s은(는) 출하 상자에 넣어 팔 수 있습니다") % tr(item.display_name))
+
+
+func _ask_eat(item: ItemData) -> void:
+	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+	if dialogs == null or dialogs.call("is_open"):
+		return
+	var index := Inventory.selected
+	var text := tr("%s을(를) 먹을까요? 기력 +%d") % [tr(item.display_name), PlayerState.eat_energy(item)]
+	if await dialogs.confirm(text, tr("먹기"), tr("그만두기")):
+		if Inventory.item_at(index) == item:
+			PlayerState.eat(index)
 
 
 func _use_tool_item(item: ItemData, cell: Vector2i) -> void:

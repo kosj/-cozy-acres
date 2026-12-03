@@ -39,7 +39,7 @@ void fragment() {
 	c = mix(c * shade_color.rgb * 2.2, c * sun_tint.rgb, ao);
 	float lum = dot(c, vec3(0.3, 0.55, 0.15));
 	c = mix(c, season_leaf.rgb * mix(vec3(1.0), vec3(1.05, 1.3, 1.2), v_var * 0.6) * lum * 1.9, season_leaf.a);
-	c = mix(c, vec3(0.9, 0.93, 0.97), smoothstep(0.3, 0.75, v_wnormal.y) * season_snow * 0.85);
+	c = mix(c, vec3(0.8, 0.84, 0.9), smoothstep(0.3, 0.75, v_wnormal.y) * season_snow * 0.85);
 	ALBEDO = c;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.15;

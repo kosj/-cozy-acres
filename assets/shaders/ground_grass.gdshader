@@ -116,8 +116,10 @@ void fragment() {
 	float g_lum = dot(c, vec3(0.3, 0.55, 0.15));
 	c = mix(c, season_grass.rgb * g_lum * 2.1, season_grass.a);
 	// 눈: 군데군데 덜 쌓인 곳이 있게
-	float snow_m = season_snow * smoothstep(0.28, 0.55, ca_noise(p * 0.33 + 17.0) * 0.7 + ca_noise(p * 1.9) * 0.3 + season_snow * 0.25);
-	vec3 snow_c = vec3(0.9, 0.93, 0.97) * (0.94 + ca_noise(p * 2.7) * 0.08);
+	// 눈 덮인 곳과 맨땅의 경계를 또렷하게(흐릿한 얼룩이 되지 않게). season_snow 가 클수록 맨땅이 줄어든다.
+	float snow_n = ca_noise(p * 0.33 + 17.0) * 0.7 + ca_noise(p * 1.9) * 0.3;
+	float snow_m = season_snow > 0.01 ? smoothstep(0.62 - season_snow * 0.5, 0.67 - season_snow * 0.5, snow_n) : 0.0;
+	vec3 snow_c = vec3(0.8, 0.84, 0.9) * (0.94 + ca_noise(p * 2.7) * 0.08);
 	c = mix(c, snow_c, snow_m);
 
 	float edge_n = ca_noise(p * 1.7) - 0.5;

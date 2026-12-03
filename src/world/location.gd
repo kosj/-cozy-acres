@@ -24,6 +24,7 @@ extends Node3D
 
 func _ready() -> void:
 	_build()
+	BuildingLook.apply_all(self)
 	_apply_ground()
 	_make_bounds()
 	World.weather_changed.connect(func(_w: StringName) -> void: _play_audio())

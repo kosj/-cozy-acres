@@ -20,6 +20,8 @@ const LOCATIONS := {
 }
 const SUNNY := &"sunny"
 const RAIN := &"rain"
+## 겨울에만 온다. 밭을 적시지 않고 주민 일과도 그대로다(보기와 조명만 흐림).
+const SNOW := &"snow"
 const FADE_SECONDS := 0.35
 ## 한국어 원문. 화면에 보일 때는 weekday()로 옮긴다.
 const WEEKDAYS := ["월", "화", "수", "목", "금", "토", "일"]
@@ -167,6 +169,15 @@ func is_raining() -> bool:
 	return weather == RAIN
 
 
+func is_snowing() -> bool:
+	return weather == SNOW
+
+
+## 하늘이 흐린 정도(조명용): 비 1, 눈 0.7, 맑음 0.
+func overcast() -> float:
+	return 1.0 if weather == RAIN else (0.7 if weather == SNOW else 0.0)
+
+
 ## 요일 짧은 이름(고른 언어로). 예: "월" / "Mon"
 func weekday() -> String:
 	return tr(WEEKDAYS[weekday_index()])
@@ -180,7 +191,11 @@ func weekday_index() -> int:
 func weather_name(w: StringName = &"") -> String:
 	if w == &"":
 		w = weather
-	return tr("비") if w == RAIN else tr("맑음")
+	if w == RAIN:
+		return tr("비")
+	if w == SNOW:
+		return tr("눈")
+	return tr("맑음")
 
 
 # ---------------------------------------------------------------- 장소 이동
@@ -312,6 +327,8 @@ func _roll_weather(day: int) -> StringName:
 	var fixed: Dictionary = Balance.data.first_spring_weather
 	if GameClock.year == 1 and GameClock.season == GameClock.Season.SPRING and fixed.has(day):
 		return fixed[day]
+	if GameClock.season == GameClock.Season.WINTER:
+		return SNOW if _rng.randf() < Balance.data.snow_chance else SUNNY
 	return RAIN if _rng.randf() < Balance.data.rain_chance[GameClock.season] else SUNNY
 
 

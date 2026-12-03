@@ -33,6 +33,8 @@ extends Resource
 @export_group("날씨")
 ## 계절별 비 올 확률 (봄, 여름, 가을, 겨울).
 @export var rain_chance := PackedFloat32Array([0.183, 0.15, 0.183, 0.0])
+## 겨울에 눈 오는 날 비율(보기만 바뀐다)
+@export var snow_chance := 0.22
 ## 첫해 봄 날짜별 고정 날씨. 비우면 확률대로. 기준 게임처럼 3일에 첫 비를 보여 줘 자동 물주기를 알려 준다.
 @export var first_spring_weather := {1: &"sunny", 2: &"sunny", 3: &"rain", 4: &"sunny", 5: &"sunny"}
 

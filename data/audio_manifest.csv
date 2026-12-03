@@ -38,6 +38,7 @@ ui_dialog_blip,ui,sfx/ui_dialog_blip.wav,synth,0,0.6,,"Tiny soft woodblock blip 
 sfx_seed_plant,crop,sfx/sfx_seed_plant.wav,synth,0,1.0,,"Seeds pressed into soft soil with a light pat, short",placeholder
 sfx_crop_grow,crop,sfx/sfx_crop_grow.wav,synth,0,1.0,,"Tiny magical sprout pop with soft leafy rustle, short",placeholder
 sfx_harvest_pop,crop,sfx/sfx_harvest_pop.wav,synth,0,1.0,,"Vegetable pulled out of soil, satisfying pop with dirt crumble, short",placeholder
+sfx_eat,crop,sfx/sfx_eat.wav,synth,0,1.0,,"Biting a crunchy fresh vegetable twice, then a soft swallow, short, cozy",placeholder
 sfx_harvest_leafy,crop,sfx/sfx_harvest_leafy.wav,synth,0,1.0,,"Picking leafy greens, crisp leaf snap, short",placeholder
 sfx_item_pickup,crop,sfx/sfx_item_pickup.wav,synth,0,1.0,,"Soft bouncy pickup sound, cozy item collected, very short",placeholder
 sfx_item_drop,crop,sfx/sfx_item_drop.wav,kenney_cc0,0,1.0,,"Small sack dropped on grass, soft thump, short",placeholder

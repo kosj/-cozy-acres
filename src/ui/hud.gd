@@ -14,6 +14,7 @@ var _toast: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
 var _menu: Button
+var _bag: Button
 var _pause: Button
 
 
@@ -29,6 +30,12 @@ func _ready() -> void:
 	_menu.position = Vector2(MARGIN, MARGIN)
 	_menu.pressed.connect(_open_social)
 	add_child(_menu)
+	# 가방 24칸. 키보드 I·B, 패드 Y.
+	_bag = Look.icon_button(tr("가방"), InkIcon.Kind.BAG)
+	_bag.focus_mode = Control.FOCUS_NONE
+	_bag.custom_minimum_size = Vector2(0, 54)
+	_bag.pressed.connect(_open_bag)
+	add_child(_bag)
 	# 메뉴(설정·조작 안내·처음 화면으로). 키보드는 Esc.
 	_pause = Look.icon_button("", InkIcon.Kind.MENU)
 	_pause.tooltip_text = tr("메뉴")
@@ -93,6 +100,8 @@ func _process(_delta: float) -> void:
 		AudioDirector.play_ui("ui_hotbar_select")
 	if Input.is_action_just_pressed(&"notebook") and not World.is_busy():
 		_open_social()
+	if Input.is_action_just_pressed(&"bag") and not World.is_busy():
+		_open_bag()
 
 
 func _dialogs_open() -> bool:
@@ -122,6 +131,13 @@ func _open_menu() -> void:
 		dialogs.call("open_menu")
 
 
+func _open_bag() -> void:
+	AudioDirector.play_ui("ui_click")
+	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+	if dialogs and GameClock.running:
+		dialogs.call("open_bag")
+
+
 func _open_social() -> void:
 	AudioDirector.play_ui("ui_click")
 	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
@@ -134,7 +150,9 @@ func _open_social() -> void:
 func _layout() -> void:
 	var view := size
 	_menu.reset_size()
-	_pause.position = Vector2(_menu.position.x + _menu.size.x + 10.0, MARGIN)
+	_bag.reset_size()
+	_bag.position = Vector2(_menu.position.x + _menu.size.x + 10.0, MARGIN)
+	_pause.position = Vector2(_bag.position.x + _bag.size.x + 10.0, MARGIN)
 	_calendar.reset_size()
 	_calendar.position = Vector2(view.x - _calendar.size.x - MARGIN, MARGIN)
 	_hotbar.reset_size()

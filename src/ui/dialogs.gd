@@ -31,6 +31,8 @@ var _typing: Tween
 var _talk_label: Label
 ## 상점이 열려 있을 때 돈·버튼 상태를 다시 그리는 함수
 var _shop_refresh := Callable()
+## 가방 창이 열려 있으면 가방 키로도 닫는다.
+var _bag_open := false
 
 
 func _ready() -> void:
@@ -299,8 +301,11 @@ func _weather_row(when: String, weather: String) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	var rainy := weather == World.weather_name(World.RAIN) or tr(weather) == World.weather_name(World.RAIN)
-	h.add_child(InkIcon.new(InkIcon.Kind.RAIN if rainy else InkIcon.Kind.SUN, 24.0))
+	var kind := InkIcon.Kind.SUN
+	for w: StringName in [World.RAIN, World.SNOW]:
+		if weather == World.weather_name(w) or tr(weather) == World.weather_name(w):
+			kind = InkIcon.weather_kind(w, false)
+	h.add_child(InkIcon.new(kind, 24.0))
 	h.add_child(Look.hand(when, Look.SIZE_L, Look.INK_SOFT))
 	h.add_child(Look.body(tr(weather), Look.SIZE_M))
 	return h
@@ -648,11 +653,200 @@ func _unhandled_input(event: InputEvent) -> void:
 		_advance()
 		get_viewport().set_input_as_handled()
 		return
-	# 메뉴 키(Esc·Start)나 패드 B(ui_cancel)로 창을 닫는다.
-	if event.is_action_pressed(&"menu") or event.is_action_pressed(&"ui_cancel"):
+	# 메뉴 키(Esc·Start)나 패드 B(ui_cancel)로 창을 닫는다. 가방은 가방 키로도 닫는다.
+	if event.is_action_pressed(&"menu") or event.is_action_pressed(&"ui_cancel") or (_bag_open and event.is_action_pressed(&"bag")):
 		_closed.emit(false)
 		_menu_closed.emit(null)
 		get_viewport().set_input_as_handled()
+
+
+# ---------------------------------------------------------------- 가방
+
+## 가방 24칸(맨 윗줄 8칸이 핫바). 칸을 누르고 다른 칸을 누르면 자리를 바꾼다.
+## bin 을 주면 출하 모드: 칸을 누르면 그 칸을 통째로 출하 상자에 넣는다.
+func open_bag(bin: Node = null) -> void:
+	if _open:
+		return
+	var ship := bin != null
+	var panel := _begin(&"PagePanel")
+	_bag_open = true
+	var vbox := _vbox(panel, 640.0, 10)
+	var head := HBoxContainer.new()
+	vbox.add_child(head)
+	var title := Look.hand(tr("출하 상자") if ship else tr("가방"), Look.SIZE_TITLE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var money_row := HBoxContainer.new()
+	money_row.add_theme_constant_override("separation", 6)
+	money_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(money_row)
+	money_row.add_child(InkIcon.new(InkIcon.Kind.COIN, 20.0))
+	var money := Look.hand("", 26)
+	money_row.add_child(money)
+	var hint := Look.body(tr("누르면 그 칸을 통째로 넣어요. 돈은 내일 아침에 들어와요.") if ship else tr("칸을 고른 뒤 다른 칸을 누르면 자리를 바꿔요. 맨 윗줄은 손에 드는 칸이에요."), Look.SIZE_S, Look.INK_SOFT)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(hint)
+
+	var cell := clampf((vbox.custom_minimum_size.x - 7 * 6.0) / 8.0, 44.0, 70.0)
+	var grids: Array[GridContainer] = []
+	for row in 2:
+		var g := GridContainer.new()
+		g.columns = 8
+		g.add_theme_constant_override("h_separation", 6)
+		g.add_theme_constant_override("v_separation", 6)
+		vbox.add_child(g)
+		grids.append(g)
+		if row == 0:
+			vbox.add_child(_Dashed.new())
+	var buttons: Array[Button] = []
+	var picked := [-1]
+	var info := Look.body("", Look.SIZE_M)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.custom_minimum_size.y = 30
+	# 람다는 지역 변수를 만들 때 값으로 잡으므로, 나중에 채울 새로 고침 함수는 배열에 담아 넘긴다.
+	var refresh := [Callable()]
+	for i in Inventory.SIZE:
+		var b := _bag_slot(cell)
+		(grids[0] if i < Inventory.HOTBAR_SIZE else grids[1]).add_child(b)
+		buttons.append(b)
+		b.pressed.connect(func() -> void:
+			if ship:
+				if bin.call("ship_slot", i):
+					refresh[0].call()
+				return
+			if picked[0] < 0:
+				if Inventory.item_at(i) != null:
+					picked[0] = i
+					AudioDirector.play_ui("ui_click")
+			else:
+				if picked[0] != i:
+					Inventory.swap(picked[0], i)
+					AudioDirector.play_ui("ui_hotbar_select")
+				picked[0] = -1
+			refresh[0].call())
+		b.focus_entered.connect(func() -> void: refresh[0].call())
+		b.mouse_entered.connect(func() -> void:
+			b.grab_focus())
+
+	vbox.add_child(info)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 10)
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	vbox.add_child(actions)
+	var eat := _button(tr("먹기"), func() -> void:
+		var target := _bag_focus(buttons, picked[0])
+		if target >= 0 and PlayerState.eat(target):
+			refresh[0].call())
+	var ship_all := _button(tr("작물 모두 넣기"), func() -> void:
+		for i in Inventory.sellable_slots():
+			if Inventory.item_at(i).kind == ItemData.Kind.PRODUCE:
+				bin.call("ship_slot", i)
+		refresh[0].call())
+	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(null))
+	if ship:
+		actions.add_child(ship_all)
+	else:
+		actions.add_child(eat)
+	actions.add_child(close)
+
+	refresh[0] = func() -> void:
+		var focus := _bag_focus(buttons, picked[0])
+		for i in buttons.size():
+			_bag_fill(buttons[i], i, i == picked[0], ship)
+		if ship:
+			money.text = "+" + Look.number(int(bin.call("pending_total")))
+		else:
+			money.text = Look.number(PlayerState.money)
+		var it := Inventory.item_at(focus) if focus >= 0 else null
+		var parts := PackedStringArray()
+		if it:
+			parts.append(tr(it.display_name))
+			if it.sell_price > 0 and it.kind != ItemData.Kind.TOOL:
+				parts.append(tr("팔면 %sG") % Look.number(it.sell_price))
+			var gain := PlayerState.eat_energy(it)
+			if gain > 0:
+				parts.append(tr("먹으면 기력 +%d") % gain)
+		info.text = "  ·  ".join(parts)
+		eat.disabled = it == null or PlayerState.eat_energy(it) <= 0
+		var any_produce := Inventory.sellable_slots().any(func(i: int) -> bool: return Inventory.item_at(i).kind == ItemData.Kind.PRODUCE)
+		ship_all.disabled = not any_produce
+	refresh[0].call()
+	buttons[clampi(Inventory.selected, 0, buttons.size() - 1)].grab_focus()
+	AudioDirector.play_ui("ui_open")
+	await _menu_closed
+	_bag_open = false
+	_end(panel)
+	AudioDirector.play_ui("ui_close")
+
+
+## 지금 보는 칸: 고른 칸이 있으면 그 칸, 아니면 초점이 있는 칸.
+func _bag_focus(buttons: Array[Button], picked: int) -> int:
+	if picked >= 0:
+		return picked
+	var f := get_viewport().gui_get_focus_owner()
+	return buttons.find(f)
+
+
+func _bag_slot(cell: float) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(cell, cell)
+	b.clip_contents = true
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Look.PAGE if state != "hover" else Look.PAGE.lerp(Look.KRAFT_LIGHT, 0.5)
+		sb.set_border_width_all(2)
+		sb.border_color = Color(Look.INK, 0.55)
+		sb.set_corner_radius_all(6)
+		b.add_theme_stylebox_override(state, sb)
+	# 키보드·패드로 고르는 칸: 굵은 먹 테두리(고른 칸의 빨간 테두리와 겹쳐도 보이게 바깥으로)
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.set_border_width_all(3)
+	focus.border_color = Look.INK
+	focus.set_corner_radius_all(8)
+	focus.set_expand_margin_all(3)
+	b.add_theme_stylebox_override("focus", focus)
+	var pic := TextureRect.new()
+	pic.name = "Picture"
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.position = Vector2(5, 4)
+	pic.size = Vector2(cell - 10, cell - 10)
+	b.add_child(pic)
+	var count := Look.hand("", Look.SIZE_M)
+	count.name = "Count"
+	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	count.add_theme_color_override("font_outline_color", Look.PAGE)
+	count.add_theme_constant_override("outline_size", 6)
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	count.position = Vector2(0, cell - 24)
+	count.size = Vector2(cell - 4, 22)
+	b.add_child(count)
+	return b
+
+
+func _bag_fill(b: Button, i: int, picked: bool, ship: bool) -> void:
+	var it := Inventory.item_at(i)
+	var pic: TextureRect = b.get_node("Picture")
+	var count: Label = b.get_node("Count")
+	pic.texture = it.icon if it else null
+	var sellable := it != null and it.sell_price > 0 and it.kind != ItemData.Kind.TOOL
+	pic.modulate = Color(1, 1, 1, 0.35) if ship and it != null and not sellable else Color.WHITE
+	if it == null:
+		count.text = ""
+	elif it.tool == ItemData.Tool.WATERING_CAN:
+		count.text = str(PlayerState.water)
+	elif it.is_stackable():
+		count.text = str(Inventory.count_at(i))
+	else:
+		count.text = ""
+	for state in ["normal", "hover", "pressed"]:
+		var sb: StyleBoxFlat = b.get_theme_stylebox(state)
+		sb.border_color = Look.SEAL if picked else Color(Look.INK, 0.55)
+		sb.set_border_width_all(4 if picked else 2)
+		var bg := Look.PAGE.lerp(Look.KRAFT_LIGHT, 0.35) if i < Inventory.HOTBAR_SIZE else Look.PAGE
+		sb.bg_color = bg.lerp(Look.KRAFT_LIGHT, 0.5) if state == "hover" else bg
 
 
 # ---------------------------------------------------------------- 게시판
@@ -948,7 +1142,8 @@ func open_controls() -> void:
 			[tr("도구 쓰기"), "X"],
 			[tr("말 걸기, 수확, 출하"), "A"],
 			[tr("도구 바꾸기"), "LB / RB, ← →"],
-			[tr("주민 수첩"), "Y, Back"],
+			[tr("가방"), "Y"],
+			[tr("주민 수첩"), "Back"],
 			[tr("메뉴"), "Start"],
 			[tr("창 닫기"), "B"],
 		]
@@ -958,6 +1153,7 @@ func open_controls() -> void:
 			[tr("도구 쓰기"), tr("사용 버튼")],
 			[tr("말 걸기, 수확, 출하"), tr("행동 버튼(지금 할 수 있는 일이 적혀 있어요)")],
 			[tr("도구 바꾸기"), tr("도구 버튼, 또는 아래 칸 누르기")],
+			[tr("가방, 주민 수첩"), tr("왼쪽 위 버튼")],
 			[tr("메뉴"), tr("왼쪽 위 메뉴 버튼")],
 		]
 	else:
@@ -966,6 +1162,7 @@ func open_controls() -> void:
 			[tr("도구 쓰기"), tr("왼쪽 클릭, C")],
 			[tr("말 걸기, 수확, 출하"), tr("오른쪽 클릭, E, Space")],
 			[tr("도구 바꾸기"), tr("숫자 1–8, Tab·Q, 아래 칸 누르기")],
+			[tr("가방"), "I, B"],
 			[tr("주민 수첩"), "N"],
 			[tr("가까이 보기, 멀리 보기"), tr("마우스 휠")],
 			[tr("메뉴"), "Esc"],

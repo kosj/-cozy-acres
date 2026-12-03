@@ -516,6 +516,17 @@ def sfx_harvest_pop():
     return norm(trim(room(x, 0.12, 0.1)), -4)
 
 
+def sfx_eat():
+    """작물을 두 번 베어 무는 소리: 아삭한 알갱이 + 낮은 턱 울림, 끝에 꿀꺽."""
+    d = 0.75
+    x = silence(d)
+    for at, a in ((0.0, 1.0), (0.24, 0.8)):
+        place(x, grains(0.09, 26, 1800, 6500, gdur=(0.002, 0.008), density_decay=0.03, amp=(0.2, 0.9)) * a, at)
+        place(x, lp(noise(0.06), 400) * env_exp(0.06, 0.015) * 0.7 * a, at)
+    place(x, bubble(260, 0.08, rise=1.5, amp=0.35), 0.55)
+    return norm(trim(room(x, 0.08, 0.06)), -9)
+
+
 def sfx_harvest_leafy():
     d = 0.45
     x = silence(d)
@@ -750,7 +761,7 @@ def main():
         "ui_coins": lambda: norm(trim(kn["coin"]), -8),
         "ui_purchase": lambda: ui_purchase(kn["coin"]),
         "sfx_seed_plant": sfx_seed_plant, "sfx_crop_grow": sfx_crop_grow, "sfx_harvest_pop": sfx_harvest_pop,
-        "sfx_harvest_leafy": sfx_harvest_leafy, "sfx_item_pickup": sfx_item_pickup,
+        "sfx_harvest_leafy": sfx_harvest_leafy, "sfx_item_pickup": sfx_item_pickup, "sfx_eat": sfx_eat,
         "sfx_item_drop": lambda: norm(trim(kn["land"]), -8),
         "sfx_shipping_bin": sfx_shipping_bin, "sfx_crop_wither": sfx_crop_wither,
         "sfx_door_open": sfx_door_open, "sfx_door_close": sfx_door_close, "sfx_bed_sleep": sfx_bed_sleep,

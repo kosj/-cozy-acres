@@ -13,40 +13,66 @@ var _credits_button: Button
 var _version: Label
 
 
+## 첫 화면 배경: 해 질 녘 농장(게임 화면을 찍은 그림, tools 없이 tests/screenshot.gd --cam 으로 찍음).
+const BACKGROUND := preload("res://assets/ui/title_bg.jpg")
+## 배경을 천천히 밀고 당기는 한 번의 길이(초)
+const PAN_SECONDS := 26.0
+
+var _bg: TextureRect
+var _card: PanelContainer
+var _petals: CPUParticles2D
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# 크라프트지 한 장이 화면 전체를 덮는다(테두리·그림자 없이).
-	var paper := Panel.new()
-	paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var sb: PaperStyle = (get_theme_stylebox("panel", "PanelContainer") as PaperStyle).duplicate()
-	sb.outline = Color(0, 0, 0, 0)
-	sb.shadow = Color(0, 0, 0, 0)
-	sb.wobble = 0.0
-	sb.corner = 0.0
-	paper.add_theme_stylebox_override("panel", sb)
-	add_child(paper)
+	clip_contents = true
+	# 배경 그림이 화면을 꽉 채운다(넘치는 쪽은 잘림). 조금 크게 두고 천천히 움직인다.
+	_bg = TextureRect.new()
+	_bg.texture = BACKGROUND
+	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bg)
+	# 글이 읽히도록 아래쪽을 살짝 어둡게
+	var shade := TextureRect.new()
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0.08, 0.06, 0.04, 0.0), Color(0.08, 0.06, 0.04, 0.45)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0.5, 0.0)
+	gt.fill_to = Vector2(0.5, 1.0)
+	shade.texture = gt
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+	_petals = _make_petals()
+	add_child(_petals)
 
+	# 크라프트지 카드 한 장에 일력·제목·언어·시작 단추
+	_card = PanelContainer.new()
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_card)
 	var center := VBoxContainer.new()
-	center.set_anchors_preset(Control.PRESET_CENTER)
-	center.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	center.grow_vertical = Control.GROW_DIRECTION_BOTH
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
-	center.add_theme_constant_override("separation", 22)
+	center.add_theme_constant_override("separation", 16)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
+	_card.add_child(center)
 	# 게임 안 일력과 같은 종이 한 장: 첫 봄의 첫날
 	var page := PanelContainer.new()
 	page.theme_type_variation = &"CalendarPage"
-	page.custom_minimum_size = Vector2(104, 0)
+	page.custom_minimum_size = Vector2(84, 0)
 	page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", -8)
 	page.add_child(pv)
-	_season = Look.hand("", Look.SIZE_M)
+	_season = Look.hand("", Look.SIZE_S)
 	_season.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pv.add_child(_season)
-	var one := Look.hand("1", 64)
+	var one := Look.hand("1", 48)
 	one.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pv.add_child(one)
 	center.add_child(page)
@@ -54,7 +80,7 @@ func _ready() -> void:
 		page.pivot_offset = page.size * 0.5
 		page.rotation_degrees = -4.0)
 
-	_title = Look.hand("Cozy Acres", 104)
+	_title = Look.hand("Cozy Acres", 84)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center.add_child(_title)
 
@@ -87,14 +113,13 @@ func _ready() -> void:
 	center.add_child(_hint)
 
 	_credits_button = Button.new()
-	_credits_button.theme_type_variation = &"LinkButtonFlat"
 	_credits_button.add_theme_font_size_override("font_size", Look.SIZE_M)
 	_credits_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_credits_button.position = Vector2(18, -50)
 	_credits_button.pressed.connect(_open_credits)
 	add_child(_credits_button)
 
-	_version = Look.hand("v%s" % ProjectSettings.get_setting("application/config/version"), Look.SIZE_S, Color(Look.INK, 0.6))
+	_version = Look.hand("v%s" % ProjectSettings.get_setting("application/config/version"), Look.SIZE_S, Color(1, 1, 1, 0.8))
 	_version.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_version.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_version.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -103,8 +128,10 @@ func _ready() -> void:
 
 	Locale.language_changed.connect(func(_c: String) -> void: _refresh_texts())
 	resized.connect(_place_corners)
+	resized.connect(_pan)
 	_refresh_texts()
 	_place_corners.call_deferred()
+	_pan.call_deferred()
 	# 브라우저 검사용: 주소에 ?autostart 가 있으면 바로 새 게임(tests/web/smoke.py)
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.search", true)).contains("autostart"):
 		_start.call_deferred(true)
@@ -122,9 +149,70 @@ func _refresh_texts() -> void:
 
 
 func _place_corners() -> void:
+	_credits_button.reset_size()
 	_credits_button.position = Vector2(14, size.y - _credits_button.size.y - 12)
 	_version.reset_size()
 	_version.position = size - _version.size - Vector2(20, 16)
+	# 가로 화면: 카드는 왼쪽(집이 가운데에 보이게). 세로 화면: 아래 가운데.
+	_card.reset_size()
+	var cs := _card.get_combined_minimum_size()
+	if size.x >= size.y * 1.2:
+		_card.position = Vector2(maxf(24.0, size.x * 0.05), (size.y - cs.y) * 0.5)
+	else:
+		_card.position = Vector2((size.x - cs.x) * 0.5, size.y - cs.y - maxf(70.0, size.y * 0.06))
+	_petals.position = Vector2(size.x * 0.5, -20.0)
+	_petals.emission_rect_extents = Vector2(size.x * 0.6, 10.0)
+
+
+## 배경을 아주 천천히 밀고 당긴다(켄 번스). 가로 화면에서는 집이 카드 옆으로 오도록 오른쪽으로 민다.
+var _pan_tween: Tween
+
+
+func _pan() -> void:
+	if _pan_tween:
+		_pan_tween.kill()
+	_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bg.pivot_offset = size * 0.5
+	var wide := size.x >= size.y * 1.2
+	var a := Vector2(size.x * (0.05 if wide else 0.0), 0.0)
+	var b := Vector2(size.x * (0.025 if wide else -0.02), -size.y * 0.012)
+	_bg.scale = Vector2.ONE * 1.1
+	_bg.position = a
+	_pan_tween = create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_pan_tween.tween_property(_bg, "scale", Vector2.ONE * 1.14, PAN_SECONDS)
+	_pan_tween.parallel().tween_property(_bg, "position", b, PAN_SECONDS)
+	_pan_tween.tween_property(_bg, "scale", Vector2.ONE * 1.1, PAN_SECONDS)
+	_pan_tween.parallel().tween_property(_bg, "position", a, PAN_SECONDS)
+
+
+## 바람에 날리는 꽃잎 몇 장.
+func _make_petals() -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.amount = 18
+	p.lifetime = 14.0
+	p.preprocess = 14.0
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.direction = Vector2(0.6, 1.0)
+	p.spread = 25.0
+	p.gravity = Vector2(6.0, 14.0)
+	p.initial_velocity_min = 30.0
+	p.initial_velocity_max = 60.0
+	p.angular_velocity_min = -60.0
+	p.angular_velocity_max = 60.0
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var img := Image.create(14, 9, false, Image.FORMAT_RGBA8)
+	for y in 9:
+		for x in 14:
+			var d := Vector2((x - 6.5) / 7.0, (y - 4.0) / 4.5)
+			var a := clampf(1.0 - d.length_squared(), 0.0, 1.0)
+			img.set_pixel(x, y, Color(1.0, 0.86, 0.9, minf(1.0, a * 2.0)))
+	p.texture = ImageTexture.create_from_image(img)
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.1, 0.85, 1.0])
+	ramp.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0)])
+	p.color_ramp = ramp
+	return p
 
 
 func _choose_language(code: String) -> void:

@@ -75,7 +75,9 @@ func _ready() -> void:
 	_energy.add_theme_stylebox_override("fill", _energy_fill)
 	energy_row.add_child(_energy)
 
-	EventBus.time_changed.connect(func(_m: int) -> void: _time.text = GameClock.format_time())
+	EventBus.time_changed.connect(func(_m: int) -> void:
+		_time.text = GameClock.format_time()
+		_refresh_weather())
 	EventBus.day_started.connect(func(_d: int) -> void: _refresh_date(true))
 	World.weather_changed.connect(func(_w: StringName) -> void: _refresh_weather())
 	EventBus.money_changed.connect(func(total: int) -> void: _money.text = Look.number(total))
@@ -156,7 +158,7 @@ func _tear_off() -> void:
 
 
 func _refresh_weather() -> void:
-	_weather.kind = InkIcon.Kind.RAIN if World.weather == World.RAIN else InkIcon.Kind.SUN
+	_weather.kind = InkIcon.weather_kind(World.weather, DayLighting.night_amount(GameClock.get_day_fraction()) > 0.5)
 
 
 func _on_energy_changed(current: int, maximum: int) -> void:

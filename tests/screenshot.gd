@@ -3,7 +3,7 @@ extends Node
 ##   xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
 ##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
-##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades]
+##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
 
 func _ready() -> void:
@@ -26,6 +26,8 @@ func _ready() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	if args.has("rain"):
 		World.weather = World.RAIN
+	if args.has("snow"):
+		World.weather = World.SNOW
 	var location: String = args.get("location", "farm")
 	# --location=boot → 첫 화면(--save 를 주면 저장이 있는 것처럼, --newgame 이면 새 게임 확인)
 	if location == "boot":
@@ -50,6 +52,13 @@ func _ready() -> void:
 	if args.has("demo"):
 		_build_demo(farm)
 	# --clean: 할 일 꼬리표를 숨긴다(홍보용 화면)
+	# --nohud → 화면 정보 없이(첫 화면 배경용)
+	if args.has("nohud"):
+		var hud := farm.get_node_or_null("HUD")
+		if hud:
+			hud.visible = false
+			for c in hud.find_children("*", "CanvasItem", false, false):
+				(c as CanvasItem).visible = false
 	if args.has("clean"):
 		for t in get_tree().get_nodes_in_group(&"tutorial"):
 			t.set("finished", true)
@@ -63,6 +72,18 @@ func _ready() -> void:
 		var rig: Node = farm.get_node("CameraRig")
 		rig.distance = float(args["zoom"])
 		rig.call("_apply_offset")
+	# --cam=x,y,z:tx,ty,tz[:fov] → 게임 카메라 대신 이 자리에서 이 점을 본다(첫 화면 배경용)
+	if args.has("cam"):
+		var parts: PackedStringArray = args["cam"].split(":")
+		var a := parts[0].split(",")
+		var b := parts[1].split(",")
+		var cam := Camera3D.new()
+		cam.fov = float(parts[2]) if parts.size() > 2 else 40.0
+		cam.far = 400.0
+		farm.add_child(cam)
+		cam.global_position = Vector3(float(a[0]), float(a[1]), float(a[2]))
+		cam.look_at(Vector3(float(b[0]), float(b[1]), float(b[2])))
+		cam.make_current()
 	if args.has("touch"):
 		EventBus.input_mode_changed.emit(true)
 	if args.has("time"):
@@ -147,6 +168,16 @@ func _ready() -> void:
 					Requests.on_new_day()
 				Inventory.add_item(Requests.active[0]["item"], int(Requests.active[0]["count"]))
 				dialogs.call("open_board")
+			"bag", "ship":
+				for id in [&"turnip", &"carrot", &"wood", &"stone", &"fiber", &"potato", &"garlic_seeds", &"strawberry", &"cauliflower", &"tomato_seeds", &"pumpkin"]:
+					Inventory.add_item(id, 7)
+				Inventory.swap(1, 9)
+				if args["ui"] == "ship":
+					var bin := World.current_scene().get_node_or_null("Props/ShippingBin")
+					bin.call("ship_slot", 5)
+					dialogs.call("open_bag", bin)
+				else:
+					dialogs.call("open_bag")
 			"upgrades":
 				PlayerState.money = 900
 				Inventory.add_item(&"wood", 12)

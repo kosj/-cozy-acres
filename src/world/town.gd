@@ -176,10 +176,7 @@ func _process(_delta: float) -> void:
 	if _lamp_halo_mat == null:
 		return
 	# 해 질 녘(18:00 무렵)부터 켜지고, 비 오는 날은 낮에도 은은하게 켠다.
-	var f := GameClock.get_day_fraction()
-	var night := smoothstep(0.55, 0.64, f)
-	if World.is_raining():
-		night = maxf(night, 0.3)
+	var night := DayLighting.night_amount(GameClock.get_day_fraction(), 1.0 if World.is_raining() else 0.0)
 	var on := night > 0.01
 	for n in _lamp_nodes:
 		n.visible = on

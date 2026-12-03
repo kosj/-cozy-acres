@@ -10,7 +10,7 @@ const PRESETS := {
 	GameClock.Season.SPRING: {"grass": Color(1, 1, 1, 0), "leaf": Color(1, 1, 1, 0), "snow": 0.0, "flowers": 1.0},
 	GameClock.Season.SUMMER: {"grass": Color(0.33, 0.58, 0.2, 0.45), "leaf": Color(0.3, 0.56, 0.2, 0.35), "snow": 0.0, "flowers": 0.75},
 	GameClock.Season.FALL: {"grass": Color(0.74, 0.62, 0.34, 0.55), "leaf": Color(1.12, 0.5, 0.17, 0.85), "snow": 0.0, "flowers": 0.25},
-	GameClock.Season.WINTER: {"grass": Color(0.86, 0.82, 0.62, 0.6), "leaf": Color(0.42, 0.52, 0.42, 0.65), "snow": 0.85, "flowers": 0.0},
+	GameClock.Season.WINTER: {"grass": Color(0.7, 0.64, 0.46, 0.7), "leaf": Color(0.42, 0.52, 0.42, 0.65), "snow": 0.72, "flowers": 0.0},
 }
 
 var current := -1

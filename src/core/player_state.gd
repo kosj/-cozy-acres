@@ -85,6 +85,33 @@ func rest(passed_out: bool, bed_minutes: int = 0) -> void:
 	energy_changed.emit(energy, max_energy)
 
 
+# ---------------------------------------------------------------- 먹기
+
+## 이 물건을 먹으면 차는 기력. 0 이면 못 먹는다. 거둔 작물만 먹을 수 있고, 비쌀수록 많이 찬다.
+static func eat_energy(item: ItemData) -> int:
+	if item == null or item.kind != ItemData.Kind.PRODUCE:
+		return 0
+	return clampi(roundi(12.0 + item.sell_price * 0.35), 15, 80)
+
+
+## 가방 칸의 물건 하나를 먹는다. 먹었으면 true.
+func eat(index: int) -> bool:
+	var item := Inventory.item_at(index)
+	var gain := eat_energy(item)
+	if gain <= 0:
+		return false
+	if energy >= max_energy:
+		EventBus.toast.emit(tr("배가 불러요. 기력이 가득해요"))
+		return false
+	Inventory.remove_at(index, 1)
+	var before := energy
+	energy = mini(max_energy, energy + gain)
+	energy_changed.emit(energy, max_energy)
+	AudioDirector.play_sfx("sfx_eat")
+	EventBus.toast.emit(tr("%s을(를) 먹었어요. 기력 +%d") % [tr(item.display_name), energy - before])
+	return true
+
+
 # ---------------------------------------------------------------- 도구 손보기
 
 func tool_level(id: StringName) -> int:

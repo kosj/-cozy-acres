@@ -47,7 +47,7 @@ void fragment() {
 		vec3 target = season_leaf.rgb * mix(vec3(1.0), vec3(1.05, 1.35, 1.2), h * 0.6) * lum * 1.9;
 		col = mix(col, target, green * season_leaf.a * seasonal);
 		float up = smoothstep(0.3, 0.75, v_wnormal.y);
-		col = mix(col, vec3(0.9, 0.93, 0.97), up * season_snow * seasonal * 0.85);
+		col = mix(col, vec3(0.8, 0.84, 0.9), up * season_snow * seasonal * 0.85);
 	}
 	ALBEDO = col;
 	ROUGHNESS = roughness_value;

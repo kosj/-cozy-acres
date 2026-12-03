@@ -24,6 +24,7 @@ func _ready() -> void:
 	_test_upgrade_rules()
 	_test_seasonal_dialogue()
 	_test_heart_events()
+	_test_bag_rules()
 
 	_farm = load("res://scenes/farm.tscn").instantiate()
 	add_child(_farm)
@@ -31,12 +32,13 @@ func _ready() -> void:
 	_player = _farm.get_node("Player")
 	_grid = _farm.get_node("FarmGrid")
 	await _test_upgraded_tools()
+	await _test_bag_window()
 	await _test_event_in_town()
 	_finish()
 
 
 func _set_date(season: int, day: int) -> void:
-	GameClock.year = 1
+	GameClock.year = 2
 	GameClock.season = season as GameClock.Season
 	GameClock.day = day
 
@@ -44,6 +46,10 @@ func _set_date(season: int, day: int) -> void:
 func _test_requests() -> void:
 	Requests.reset()
 	_set_date(0, 1)
+	GameClock.year = 1
+	Requests.on_new_day()
+	_expect(Requests.active.is_empty(), "첫해 봄 1일(튜토리얼)에는 부탁이 붙지 않는다")
+	GameClock.year = 2
 	Requests.on_new_day()
 	_expect(Requests.active.size() == 1, "봄 1일에 부탁이 하나 붙는다 (%d)" % Requests.active.size())
 	_set_date(0, 2)
@@ -263,6 +269,98 @@ func _cancel_event() -> InputEvent:
 	e.action = &"ui_cancel"
 	e.pressed = true
 	return e
+
+
+func _test_bag_rules() -> void:
+	Inventory.reset()
+	PlayerState.reset()
+	# 핫바(8칸)가 차면 9번째 칸부터 들어간다
+	for id in [&"turnip", &"carrot", &"wood", &"stone"]:
+		Inventory.add_item(id, 5)
+	var hidden := -1
+	for i in range(Inventory.HOTBAR_SIZE, Inventory.SIZE):
+		if Inventory.item_at(i) != null:
+			hidden = i
+			break
+	_expect(hidden >= Inventory.HOTBAR_SIZE, "핫바가 차면 가방 9번째 칸부터 들어간다 (%d)" % hidden)
+	var moved := Inventory.item_at(hidden)
+	Inventory.swap(hidden, 0)
+	_expect(Inventory.item_at(0) == moved and Inventory.item_at(hidden) != null and Inventory.item_at(hidden).id == &"hoe", "가방 칸과 핫바 칸을 맞바꾼다")
+	# 같은 물건은 합친다
+	Inventory.slots[20] = {"id": &"turnip", "count": 3}
+	var t := Inventory.slots.find_custom(func(sl: Dictionary) -> bool: return not sl.is_empty() and sl["id"] == &"turnip")
+	Inventory.swap(20, t)
+	_expect(Inventory.slots[20].is_empty() and Inventory.count_of(&"turnip") == 8, "같은 물건은 한 칸으로 합친다 (%d)" % Inventory.count_of(&"turnip"))
+	_expect(Inventory.sellable_slots().all(func(i: int) -> bool: return Inventory.item_at(i).kind != ItemData.Kind.TOOL), "팔 수 있는 칸에 도구는 없다")
+	# 먹기
+	var turnip := ItemDB.item(&"turnip")
+	_expect(PlayerState.eat_energy(turnip) > 0 and PlayerState.eat_energy(ItemDB.item(&"hoe")) == 0 and PlayerState.eat_energy(ItemDB.item(&"turnip_seeds")) == 0, "작물만 먹을 수 있다")
+	_expect(PlayerState.eat_energy(ItemDB.item(&"pumpkin")) > PlayerState.eat_energy(turnip), "비싼 작물이 기력을 더 채운다")
+	var ti := Inventory.slots.find_custom(func(sl: Dictionary) -> bool: return not sl.is_empty() and sl["id"] == &"turnip")
+	_expect(not PlayerState.eat(ti), "기력이 가득하면 먹지 않는다")
+	PlayerState.use_energy(100)
+	var e0 := PlayerState.energy
+	_expect(PlayerState.eat(ti), "작물을 먹는다")
+	_expect(PlayerState.energy == e0 + PlayerState.eat_energy(turnip) and Inventory.count_of(&"turnip") == 7, "기력이 차고 하나가 줄어든다 (%d→%d)" % [e0, PlayerState.energy])
+	Inventory.reset()
+	PlayerState.reset()
+
+
+## 가방 창: 칸 두 번 눌러 맞바꾸기, 출하 상자에서 가방째 넣기.
+func _test_bag_window() -> void:
+	Inventory.reset()
+	for id in [&"turnip", &"carrot", &"wood", &"stone", &"potato"]:
+		Inventory.add_item(id, 4)
+	var dialogs: Node = get_tree().get_first_node_in_group(&"dialogs")
+	dialogs.call("open_bag")
+	await _frames(2)
+	var buttons := _bag_buttons(dialogs)
+	_expect(buttons.size() == Inventory.SIZE, "가방 창에 24칸 (%d)" % buttons.size())
+	var far := Inventory.SIZE - 1
+	Inventory.slots[far] = {"id": &"strawberry", "count": 2}
+	Inventory.changed.emit()
+	buttons[far].pressed.emit()
+	buttons[2].pressed.emit()
+	_expect(Inventory.item_at(2) != null and Inventory.item_at(2).id == &"strawberry", "누른 두 칸이 자리를 바꾼다")
+	_expect(Inventory.item_at(far) != null and Inventory.item_at(far).id == &"axe", "바뀐 자리에 원래 물건")
+	dialogs.emit_signal(&"_menu_closed", null)
+	await _frames(2)
+	_expect(not dialogs.is_open(), "가방 창을 닫는다")
+	# 출하 상자: 도구를 들고 있으면 가방이 출하 모드로 열린다
+	var bin := _farm.get_node("Props/ShippingBin")
+	Inventory.select(0)
+	bin.interact(_player)
+	await _frames(2)
+	_expect(dialogs.is_open(), "도구를 들고 출하 상자를 누르면 가방이 열린다")
+	var produce := Inventory.sellable_slots().filter(func(i: int) -> bool: return Inventory.item_at(i).kind == ItemData.Kind.PRODUCE).size()
+	var all := _find_button(dialogs, tr("작물 모두 넣기"))
+	_expect(all != null, "작물 모두 넣기 버튼")
+	if all:
+		all.pressed.emit()
+	await _frames(1)
+	_expect(Inventory.count_of(&"turnip") == 0 and Inventory.count_of(&"strawberry") == 0 and Inventory.count_of(&"wood") == 4, "작물만 모두 넣는다")
+	_expect(bin.contents.size() == produce and int(bin.pending_total()) > 0, "출하 상자에 %d칸, %dG" % [bin.contents.size(), bin.pending_total()])
+	dialogs.emit_signal(&"_menu_closed", null)
+	await _frames(2)
+	bin.contents.clear()
+	Inventory.reset()
+
+
+func _bag_buttons(dialogs: Node) -> Array[Button]:
+	var out: Array[Button] = []
+	for g in dialogs.find_children("*", "GridContainer", true, false):
+		if (g as GridContainer).columns == 8:
+			for c in g.get_children():
+				if c is Button:
+					out.append(c)
+	return out
+
+
+func _find_button(root: Node, text: String) -> Button:
+	for b in root.find_children("*", "Button", true, false):
+		if (b as Button).text == text:
+			return b
+	return null
 
 
 func _test_upgraded_tools() -> void:

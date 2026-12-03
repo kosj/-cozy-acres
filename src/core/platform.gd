@@ -24,6 +24,8 @@ const KEY_ACTIONS := {
 	&"hotbar_next": [KEY_TAB],
 	&"hotbar_prev": [KEY_Q],
 	&"notebook": [KEY_N],
+	&"bag": [KEY_I, KEY_B],
+	&"journal": [KEY_J],
 	&"menu": [KEY_ESCAPE],
 }
 
@@ -33,7 +35,8 @@ const PAD_BUTTONS := {
 	&"interact": [JOY_BUTTON_A],
 	&"hotbar_next": [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT],
 	&"hotbar_prev": [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_DPAD_LEFT],
-	&"notebook": [JOY_BUTTON_BACK, JOY_BUTTON_Y],
+	&"notebook": [JOY_BUTTON_BACK],
+	&"bag": [JOY_BUTTON_Y],
 	&"menu": [JOY_BUTTON_START],
 }
 
@@ -136,5 +139,5 @@ func _input(event: InputEvent) -> void:
 ## 행동 단추 이름(안내 글에 쓴다): 패드면 패드 단추, 아니면 키보드 키.
 func button_name(action: StringName) -> String:
 	if is_pad:
-		return {&"use_tool": "X", &"interact": "A", &"hotbar_next": "RB", &"hotbar_prev": "LB", &"menu": "Start", &"notebook": "Y"}.get(action, "")
-	return {&"use_tool": "C", &"interact": "E", &"hotbar_next": "Tab", &"hotbar_prev": "Q", &"menu": "Esc", &"notebook": "N"}.get(action, "")
+		return {&"use_tool": "X", &"interact": "A", &"hotbar_next": "RB", &"hotbar_prev": "LB", &"menu": "Start", &"notebook": "Back", &"bag": "Y"}.get(action, "")
+	return {&"use_tool": "C", &"interact": "E", &"hotbar_next": "Tab", &"hotbar_prev": "Q", &"menu": "Esc", &"notebook": "N", &"bag": "I", &"journal": "J"}.get(action, "")

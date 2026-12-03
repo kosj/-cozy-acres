@@ -4,7 +4,7 @@ extends Control
 ## 먹선으로 그린 작은 그림. 그림 파일이 없어 어떤 배율에서도 선명하다.
 ## 선 굵기는 칸 크기에 맞춰 바뀐다(24px에서 2px).
 
-enum Kind { COIN, SUN, RAIN, CLOUD, NOTEBOOK, TALK, GIFT, CHECK, DROP, MOON, KEY, TAP, MENU }
+enum Kind { COIN, SUN, RAIN, CLOUD, NOTEBOOK, TALK, GIFT, CHECK, DROP, MOON, KEY, TAP, MENU, BAG, JOURNAL, SNOW }
 
 @export var kind := Kind.COIN:
 	set(v):
@@ -23,6 +23,15 @@ enum Kind { COIN, SUN, RAIN, CLOUD, NOTEBOOK, TALK, GIFT, CHECK, DROP, MOON, KEY
 	set(v):
 		filled = v
 		queue_redraw()
+
+
+## 날씨 그림: 비·눈·맑음(밤이면 달).
+static func weather_kind(weather: StringName, night: bool) -> Kind:
+	if weather == &"rain":
+		return Kind.RAIN
+	if weather == &"snow":
+		return Kind.SNOW
+	return Kind.MOON if night else Kind.SUN
 
 
 func _init(k: Kind = Kind.COIN, px: float = 24.0) -> void:
@@ -129,6 +138,39 @@ func _draw() -> void:
 			for i in 3:
 				var y := o.y + s * (0.28 + i * 0.22)
 				draw_line(Vector2(o.x + s * 0.18, y + (i - 1) * 0.6), Vector2(o.x + s * 0.82, y - (i - 1) * 0.4), ink, w * 1.2, true)
+		Kind.SNOW:
+			# 구름 + 아래 눈송이 세 개
+			var cc := c + Vector2(0, -s * 0.1)
+			_cloud(cc, s, w)
+			for i in 3:
+				var p := cc + Vector2((i - 1) * s * 0.22, s * 0.3)
+				for k in 3:
+					var d := Vector2.from_angle(PI * k / 3.0) * s * 0.07
+					draw_line(p - d, p + d, Look.RAIN, w * 0.8, true)
+		Kind.BAG:
+			# 천 가방: 둥근 몸통 + 덮개 + 끈
+			var body := Rect2(o + Vector2(s * 0.16, s * 0.34), Vector2(s * 0.68, s * 0.52))
+			var pts := _round_rect(body, s * 0.12)
+			draw_colored_polygon(pts, Look.KRAFT_LIGHT)
+			pts.append(pts[0])
+			draw_polyline(pts, ink, w, true)
+			draw_arc(c + Vector2(0, -s * 0.12), s * 0.2, PI, TAU, 16, ink, w, true)
+			var flap := PackedVector2Array([body.position, body.position + Vector2(body.size.x, 0), Vector2(c.x, body.position.y + s * 0.2)])
+			draw_colored_polygon(flap, Look.KRAFT)
+			flap.append(flap[0])
+			draw_polyline(flap, ink, w, true)
+			draw_circle(Vector2(c.x, body.position.y + s * 0.2), s * 0.05, Look.SEAL)
+		Kind.JOURNAL:
+			# 끈으로 묶은 공책 + 작은 새싹
+			var r := Rect2(o + Vector2(s * 0.18, s * 0.12), Vector2(s * 0.64, s * 0.78))
+			draw_rect(r, Look.SPROUT.lerp(Look.PAGE, 0.55))
+			draw_rect(r, ink, false, w)
+			draw_line(Vector2(r.position.x + s * 0.1, r.position.y), Vector2(r.position.x + s * 0.1, r.end.y), ink, w * 0.7)
+			var stem := Vector2(c.x + s * 0.04, r.position.y + r.size.y * 0.66)
+			draw_line(stem, stem + Vector2(0, -s * 0.24), Look.SPROUT.darkened(0.3), w, true)
+			draw_circle(stem + Vector2(-s * 0.08, -s * 0.22), s * 0.07, Look.SPROUT)
+			draw_circle(stem + Vector2(s * 0.08, -s * 0.26), s * 0.07, Look.SPROUT)
+			draw_line(Vector2(r.position.x, r.position.y + r.size.y * 0.5), Vector2(r.end.x, r.position.y + r.size.y * 0.5), Look.SEAL, w * 0.8)
 		Kind.TAP:
 			# 터치 행동 버튼 모양
 			draw_circle(c + Vector2(0, s * 0.06), s * 0.4, ink)

@@ -10,6 +10,8 @@ uniform vec4 foam_color : source_color = vec4(0.92, 0.96, 0.95, 1.0);
 uniform vec3 center = vec3(0.0);
 uniform float radius = 2.4;
 
+global uniform float night_glow;
+
 varying vec3 v_world;
 
 void vertex() {
@@ -25,7 +27,8 @@ void fragment() {
 	c += (ripple - 0.75) * 0.08;
 	float foam = smoothstep(0.86, 0.96, r + ripple * 0.05);
 	c = mix(c, foam_color.rgb, foam * 0.8);
-	ALBEDO = c;
-	ROUGHNESS = 0.08;
-	SPECULAR = 0.7;
+	// 밤에는 하늘 반사(낮 하늘로 남아 있다)를 줄여 물이 혼자 밝게 뜨지 않게 한다.
+	ALBEDO = c * mix(1.0, 0.55, night_glow);
+	ROUGHNESS = mix(0.08, 0.3, night_glow);
+	SPECULAR = mix(0.7, 0.2, night_glow);
 }

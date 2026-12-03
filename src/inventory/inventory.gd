@@ -139,6 +139,37 @@ func remove_item(id: StringName, count: int) -> bool:
 
 
 ## 한 칸을 통째로 꺼낸다(출하할 때).
+## 두 칸을 맞바꾼다. 같은 물건이고 쌓이면 b 칸에 합친다(넘치는 만큼 a 에 남는다).
+func swap(a: int, b: int) -> void:
+	if a == b or a < 0 or b < 0 or a >= SIZE or b >= SIZE:
+		return
+	var sa: Dictionary = slots[a]
+	var sb: Dictionary = slots[b]
+	if not sa.is_empty() and not sb.is_empty() and sa["id"] == sb["id"]:
+		var data := ItemDB.item(sa["id"])
+		if data and data.is_stackable():
+			var take := mini(int(sa["count"]), data.stack_max - int(sb["count"]))
+			sb["count"] += take
+			sa["count"] -= take
+			if sa["count"] <= 0:
+				slots[a] = {}
+			changed.emit()
+			return
+	slots[a] = sb
+	slots[b] = sa
+	changed.emit()
+
+
+## 가방 전체에서 출하할 수 있는 물건이 든 칸 번호들.
+func sellable_slots() -> Array[int]:
+	var out: Array[int] = []
+	for i in SIZE:
+		var it := item_at(i)
+		if it and it.sell_price > 0 and it.kind != ItemData.Kind.TOOL:
+			out.append(i)
+	return out
+
+
 func take_stack(index: int) -> Dictionary:
 	var s := slots[index].duplicate()
 	if not s.is_empty():
