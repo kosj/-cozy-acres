@@ -157,6 +157,9 @@ func enter(scene: Node, id: StringName) -> void:
 	print("[World] %s 들어옴" % id)
 	# 웹: 농장이 뜨면 마을 에셋 묶음을 뒤에서 받기 시작한다.
 	ContentPacks.ensure_all()
+	# 브라우저 검사용: 주소에 ?walk_town 이 있으면 묶음을 받은 뒤 농장 길목으로 걸어 들어가 마을에 간다(tests/web/smoke.py).
+	if id == &"farm" and OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.search", true)).contains("walk_town"):
+		_walk_to_town.call_deferred()
 	if _needs_day_start:
 		_needs_day_start = false
 		GameClock.start_day()
@@ -270,6 +273,21 @@ func _swap(to: StringName, spawn: StringName) -> void:
 	parent.add_child(next)
 	if was_current:
 		get_tree().current_scene = next
+
+
+## 브라우저 검사용(?walk_town): 출입구 바로 앞에 서서 아래로 걸어 마을로 간다. 출입구·묶음·마을 씬을 실제 흐름대로 지난다.
+func _walk_to_town() -> void:
+	while not ContentPacks.is_ready(&"town") and not ContentPacks.has_failed(&"town"):
+		await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(1.0).timeout
+	var player := _current.get_node_or_null("Player") as Node3D if is_instance_valid(_current) else null
+	if player == null or location != &"farm":
+		return
+	player.global_position = Vector3(8.5, 0.0, 24.5)
+	print("[World] 마을 길목으로 걷는 중")
+	Input.action_press(&"move_down")
+	await get_tree().create_timer(2.0).timeout
+	Input.action_release(&"move_down")
 
 
 func _place_player(spawn: StringName) -> void:

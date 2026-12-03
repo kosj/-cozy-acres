@@ -16,6 +16,15 @@ var _failures: PackedStringArray = []
 var _checks := 0
 
 
+func _all_files(dir: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for sub in DirAccess.get_directories_at(dir):
+		out.append_array(_all_files(dir.path_join(sub)))
+	for f in DirAccess.get_files_at(dir):
+		out.append(dir.path_join(f))
+	return out
+
+
 ## .import 의 uid= 줄과 .uid 파일 내용을 모은다.
 func _collect_uids(dir: String, uids: Dictionary, dupes: PackedStringArray) -> void:
 	for sub in DirAccess.get_directories_at(dir):
@@ -68,6 +77,32 @@ func _ready() -> void:
 			continue
 		var include: String = presets.get_value(section, "include_filter", "")
 		_expect(include.contains("assets/fonts/*.txt"), "%s 빌드에 글꼴 라이선스 글이 들어간다" % name)
+
+	# 웹 기본 묶음에서 뺀 파일은 모두 마을 묶음에 들어간다(빠지면 웹에서만 마을 창문 불빛 같은 것이 사라진다).
+	var web_excl := PackedStringArray()
+	var town_files := {}
+	for section in presets.get_sections():
+		if section.ends_with(".options"):
+			continue
+		match str(presets.get_value(section, "name", "")):
+			"Web":
+				for pat in str(presets.get_value(section, "exclude_filter", "")).split(","):
+					if pat.strip_edges().begins_with("assets/"):
+						web_excl.append(pat.strip_edges())
+			"Web Town Pack":
+				for f: String in presets.get_value(section, "export_files", PackedStringArray()):
+					town_files[f] = true
+					for dep in ResourceLoader.get_dependencies(f):
+						town_files[dep.get_slice("::", dep.get_slice_count("::") - 1)] = true
+	var missing_town := PackedStringArray()
+	for f in _all_files("res://assets"):
+		if f.ends_with(".import") or f.ends_with(".uid"):
+			continue
+		var rel := f.trim_prefix("res://")
+		for pat in web_excl:
+			if rel.match(pat) and not town_files.has(f):
+				missing_town.append(rel)
+	_expect(web_excl.size() > 5 and missing_town.is_empty(), "웹에서 뺀 파일이 모두 마을 묶음에 있다%s" % ("" if missing_town.is_empty() else " — 빠짐: " + ", ".join(missing_town)))
 
 	# 리소스 UID 가 겹치지 않는다
 	var uids := {}

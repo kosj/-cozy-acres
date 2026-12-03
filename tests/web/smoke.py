@@ -69,7 +69,7 @@ async def run(args):
         page.on("console", lambda m: logs.append(f"[{m.type}] {m.text}"))
         page.on("pageerror", lambda e: logs.append(f"[pageerror] {e}"))
         t0 = time.time()
-        await page.goto(f"http://127.0.0.1:{args.port}/index.html?autostart")
+        await page.goto(f"http://127.0.0.1:{args.port}/index.html?autostart&walk_town")
 
         async def wait_for(text, timeout):
             end = time.time() + timeout
@@ -83,7 +83,10 @@ async def run(args):
         print(f"농장 들어옴: {ok_farm} ({time.time() - t0:.1f}초)")
         ok_town = await wait_for("[ContentPacks] town", 120) if ok_farm else False
         print(f"마을 묶음 받음: {ok_town} ({time.time() - t0:.1f}초)")
-        if ok_farm:
+        # 묶음을 받으면 게임이 스스로 농장 길목으로 걸어 들어간다(?walk_town). 마을 씬까지 실제로 떠야 한다.
+        ok_enter = await wait_for("[World] town", 60) if ok_town else False
+        print(f"마을 들어감: {ok_enter} ({time.time() - t0:.1f}초)")
+        if ok_enter:
             await page.wait_for_timeout(3000)
             await page.keyboard.down("d")
             await page.wait_for_timeout(1200)
@@ -116,7 +119,7 @@ async def run(args):
     print(f"콘솔 {len(logs)}줄, 오류 {len(bad)}줄")
     for line in bad[:20]:
         print("  ", line[:240])
-    return ok_farm and ok_town and ok_storage and not bad
+    return ok_farm and ok_town and ok_enter and ok_storage and not bad
 
 
 def main():
