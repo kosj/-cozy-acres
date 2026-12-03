@@ -18,6 +18,7 @@ const GOALS := {
 	&"requests_5": ["게시판 부탁 5개 들어주기", 5, 500],
 	&"upgrades_2": ["도구 두 가지 손보기", 2, 300],
 	&"upgrades_all": ["도구 네 가지 모두 손보기", 4, 800],
+	&"forage_8": ["채집물 8가지 모두 줍기", 8, 800],
 	&"year_2": ["한 해를 다 보내고 두 번째 봄 맞기", 1, 1000],
 }
 
@@ -92,8 +93,9 @@ func upcoming(n: int = 5) -> Array:
 
 
 func _on_shipped(id: StringName, count: int) -> void:
+	# 작물 수확물만 센다(채집물·재료는 출하 도감에 없다).
 	var it := ItemDB.item(id)
-	if it == null or it.kind != ItemData.Kind.PRODUCE:
+	if it == null or not crop_items().has(it):
 		return
 	shipped[id] = int(shipped.get(id, 0)) + count
 	changed.emit()
@@ -138,6 +140,8 @@ func progress(id: StringName) -> int:
 				if PlayerState.tool_level(tool_id) >= 2:
 					n += 1
 			return n
+		&"forage_8":
+			return Forage.found.size()
 		&"year_2":
 			return 1 if GameClock.year >= 2 else 0
 	return 0

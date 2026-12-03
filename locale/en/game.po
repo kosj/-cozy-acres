@@ -258,3 +258,27 @@ msgstr "Watermelon seeds"
 
 msgid "스프링클러"
 msgstr "Sprinkler"
+
+msgid "달래"
+msgstr "Wild Chives"
+
+msgid "민들레"
+msgstr "Dandelion"
+
+msgid "산딸기"
+msgstr "Wild Raspberry"
+
+msgid "오디"
+msgstr "Mulberry"
+
+msgid "알밤"
+msgstr "Chestnut"
+
+msgid "표고버섯"
+msgstr "Shiitake"
+
+msgid "겨울딸기"
+msgstr "Winter Strawberry"
+
+msgid "솔방울"
+msgstr "Pinecone"

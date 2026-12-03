@@ -400,8 +400,6 @@ msgstr "Earned from shipping: %sG"
 msgid "목표"
 msgstr "Goals"
 
-msgid "출하 도감 %d/%d"
-msgstr "Crops shipped %d/%d"
 
 msgid "%s개 출하"
 msgstr "%s shipped"
@@ -594,3 +592,21 @@ msgstr "You can only place it on empty ground"
 
 msgid "상자가 가득 찼어요"
 msgstr "The chest is full"
+
+msgid "%s을(를) 주웠어요"
+msgstr "Picked up %s"
+
+msgid "채집물 8가지 모두 줍기"
+msgstr "Forage all 8 wild finds"
+
+msgid "도감: 작물 %d/%d · 채집 %d/%d"
+msgstr "Collection: crops %d/%d · forage %d/%d"
+
+msgid "%s개 주움"
+msgstr "%s found"
+
+msgid "아직 줍지 않았어요"
+msgstr "Not found yet"
+
+msgid "줍기"
+msgstr "Pick up"

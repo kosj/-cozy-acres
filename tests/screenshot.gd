@@ -54,6 +54,7 @@ func _ready() -> void:
 	if args.has("time"):
 		var hm0: PackedStringArray = args["time"].split(":")
 		GameClock.minutes = int(hm0[0]) * 60 + int(hm0[1])
+	Forage.on_new_day()  # 그날 채집물(장소를 만들 때 세운다)
 	var farm: Node = load("res://scenes/%s.tscn" % location).instantiate()
 	add_child(farm)
 	await get_tree().process_frame

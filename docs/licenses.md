@@ -16,6 +16,7 @@
 | `assets/fonts/GowunDodum-*` | 본문 글꼴 Gowun Dodum (같은 방식으로 줄임) | [google/fonts](https://github.com/google/fonts/tree/main/ofl/gowundodum) | SIL OFL 1.1 | 위와 같음 |
 | `assets/ui/fonts/*` | 위 두 글꼴의 Godot 설정(굵기, 글자 사이) | 이 프로젝트 (`tools/build_ui_theme.gd`) | 위 글꼴과 같음 | — |
 | `assets/models/*` | 3D 모델·텍스처 | 이 프로젝트 계정으로 VARCO 3D(NC AI)에서 만들고 Blender로 다듬음 (`art_source/README.md`) | VARCO 3D 이용약관: 유료 플랜 생성물은 상업 이용 가능. 무료 플랜·Public(CC BY 4.0)은 출처 표시 | 게임 안 라이선스 화면에 "VARCO 3D" 표시 |
+| `assets/ui/icons/<채집물>.png` | 채집물 8가지(달래·민들레·산딸기·오디·알밤·표고버섯·겨울딸기·솔방울) 아이콘과 땅에 세우는 그림 | 이 프로젝트 계정으로 VARCO 이미지 생성(원화 `art_source/varco/forage_*_concept.png`) → 배경 오려 냄(`tools/icons/cutout.py`) | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/icons/*` | 아이템 아이콘 | 위 3D 모델을 Blender로 찍음 (`tools/blender/render_icons.py`, `tools/icons/seed_pouch.py`) | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/portraits/*` | 대화창 주민 얼굴 | 이 프로젝트 계정으로 VARCO(이미지 편집)에서 주민 원화(`art_source/varco/npc_*_concept.png`)를 바탕으로 그림. 원본은 `art_source/varco/portrait_*_raw.png` | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/title_bg.jpg` | 첫 화면 배경(해 질 녘 농장) | 게임 화면을 찍음(`tests/screenshot.gd --cam`) | 위 3D 모델과 같음(게임 장면) | 위와 같음 |

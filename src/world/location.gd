@@ -25,12 +25,34 @@ extends Node3D
 func _ready() -> void:
 	_build()
 	BuildingLook.apply_all(self)
+	_spawn_forage()
+	Forage.changed.connect(_spawn_forage)
 	_apply_ground()
 	_make_bounds()
 	World.weather_changed.connect(func(_w: StringName) -> void: _play_audio())
 	EventBus.time_changed.connect(func(_m: int) -> void: _play_audio())
 	_play_audio()
 	World.enter(self, location_id)
+
+
+## 오늘 이 장소에 놓인 채집물(Forage)을 세운다. 날이 바뀌거나 주우면 다시 맞춘다.
+func _spawn_forage() -> void:
+	var holder := get_node_or_null("Forage")
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = "Forage"
+		add_child(holder)
+	var want: Dictionary = Forage.items_at(location_id)
+	for c in holder.get_children():
+		var spot := c as ForageSpot
+		if spot == null or spot.is_queued_for_deletion():
+			continue
+		if want.get(spot.index, &"") != spot.item_id:
+			spot.queue_free()
+		else:
+			want.erase(spot.index)
+	for i: int in want:
+		holder.add_child(ForageSpot.new().setup(location_id, i, want[i]))
 
 
 ## 이어받는 씬이 월드를 만든다.

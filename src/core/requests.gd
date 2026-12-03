@@ -72,7 +72,15 @@ func make_request(today: int) -> Dictionary:
 	var reward := 0
 	var line := _rng.randi() % 2
 	var options := season_products()
-	if npc == &"bau" or options.is_empty():
+	# 그 계절 채집물도 가끔 부탁한다(작물이 없는 겨울에는 재료와 반반).
+	var wild := forage_products()
+	var ask_wild := npc != &"bau" and not wild.is_empty() and _rng.randf() < (0.5 if options.is_empty() else 0.25)
+	if ask_wild:
+		var w: ItemData = wild[_rng.randi() % wild.size()]
+		item_id = w.id
+		count = clampi(int(150.0 / maxf(w.sell_price, 1.0)), 2, 4)
+		reward = maxi(100, int(round(w.sell_price * count * 2.0 / 10.0)) * 10)
+	elif npc == &"bau" or options.is_empty():
 		var keys: Array = MATERIALS.keys()
 		item_id = keys[_rng.randi() % keys.size()]
 		count = MATERIALS[item_id]
@@ -86,6 +94,16 @@ func make_request(today: int) -> Dictionary:
 		reward = maxi(100, int(round(it.sell_price * count * 1.5 / 10.0)) * 10)
 	return {"npc": npc, "item": item_id, "count": count, "reward": reward, "points": POINTS,
 		"due": today + DAYS_TO_DO - 1, "line": line}
+
+
+## 이번 계절 채집물(Forage).
+func forage_products() -> Array[ItemData]:
+	var out: Array[ItemData] = []
+	for id: StringName in Forage.ITEMS.get(GameClock.season, []):
+		var it := ItemDB.item(id)
+		if it:
+			out.append(it)
+	return out
 
 
 ## 이번 계절에 7일 안에 길러 낼 수 있는 작물 수확물(부탁 기한 안에 해낼 수 있는 것만).

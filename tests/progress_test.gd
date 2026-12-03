@@ -36,6 +36,7 @@ func _ready() -> void:
 	await _test_upgraded_tools()
 	await _test_bag_window()
 	await _test_chest_and_sprinklers()
+	await _test_forage()
 	await _test_event_in_town()
 	_finish()
 
@@ -69,7 +70,7 @@ func _test_requests() -> void:
 		_expect(not Requests.line_of(r).is_empty(), "부탁 문구가 있다")
 		if r["npc"] != &"bau":
 			var product := ItemDB.item(r["item"])
-			_expect(product.kind == ItemData.Kind.PRODUCE, "봄에는 작물 수확물을 부탁한다 (%s)" % r["item"])
+			_expect(product.kind == ItemData.Kind.PRODUCE, "봄에는 작물이나 봄나물을 부탁한다 (%s)" % r["item"])
 	_expect(npcs.size() == Requests.active.size(), "한 사람이 부탁을 둘 붙이지 않는다")
 
 	# 같은 날짜면 같은 부탁(저장·불러오기 뒤에도 같다)
@@ -110,9 +111,9 @@ func _test_winter_requests() -> void:
 		Requests.on_new_day()
 	_expect(Requests.active.size() >= 2, "겨울에도 부탁이 붙는다 (%d)" % Requests.active.size())
 	for r in Requests.active:
-		if Requests.MATERIALS.has(r["item"]):
+		if Requests.MATERIALS.has(r["item"]) or Forage.ITEMS[GameClock.Season.WINTER].has(r["item"]):
 			seen += 1
-	_expect(seen == Requests.active.size(), "겨울 부탁은 모두 재료다 (%d/%d)" % [seen, Requests.active.size()])
+	_expect(seen == Requests.active.size(), "겨울 부탁은 재료나 겨울 채집물이다 (%d/%d)" % [seen, Requests.active.size()])
 	Requests.reset()
 	_set_date(0, 1)
 
@@ -225,6 +226,9 @@ func _test_event_in_town() -> void:
 	var town := World.current_scene()
 	_player = town.get_node("Player")
 	var sol: Npc = town.get_node("Npcs/sol")
+	Forage.on_new_day()
+	await _frames(2)
+	_expect(town.get_node("Forage").get_child_count() == Forage.PER_DAY[&"town"], "마을에도 채집물이 놓인다")
 	var bau: Npc = town.get_node("Npcs/bau")
 	var dialogs: Node = get_tree().get_first_node_in_group(&"dialogs")
 	Relationships.met[&"sol"] = true
@@ -535,6 +539,57 @@ func _test_chest_and_sprinklers() -> void:
 	_expect(not _grid.has_sprinkler(spot), "주우면 밭에서 사라진다")
 	Inventory.reset()
 	PlayerState.reset()
+
+
+## 채집: 아침마다 그 계절 들것이 놓이고, 주우면 가방에, 일지 도감에 오른다.
+func _test_forage() -> void:
+	Inventory.reset()
+	Forage.reset()
+	_set_date(0, 5)
+	GameClock.year = 1
+	Forage.on_new_day()
+	var here := Forage.items_at(&"farm")
+	_expect(here.size() == Forage.PER_DAY[&"farm"], "농장에 채집물 %d개" % here.size())
+	_expect(here.values().all(func(id: StringName) -> bool: return Forage.ITEMS[0].has(id)), "봄 채집물만 놓인다")
+	var again := Forage.to_dict()
+	Forage.on_new_day()
+	_expect(Forage.to_dict() == again, "같은 날이면 같은 자리·같은 물건")
+	# 자리가 걸을 수 있는 빈 땅인지(다른 물체와 겹치지 않음)
+	var space := _farm.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.5
+	q.shape = sphere
+	var blocked := 0
+	for i in Forage.SPOTS[&"farm"].size():
+		q.transform = Transform3D(Basis(), Forage.spot_position(&"farm", i) + Vector3(0, 0.95, 0))
+		if not space.intersect_shape(q, 1).is_empty():
+			blocked += 1
+	_expect(blocked == 0, "농장 채집 자리가 모두 비어 있다 (막힌 곳 %d)" % blocked)
+	await _frames(2)
+	var spots := _farm.get_node("Forage").get_children().filter(func(n: Node) -> bool: return n is ForageSpot and not n.is_queued_for_deletion())
+	_expect(spots.size() == here.size(), "농장에 채집물이 보인다 (%d)" % spots.size())
+	var first: ForageSpot = spots[0]
+	var id := first.item_id
+	first.interact(_player)
+	await _frames(2)
+	_expect(Inventory.count_of(id) == 1 and int(Forage.found.get(id, 0)) == 1, "주우면 가방에 들어가고 도감에 오른다")
+	_expect(Forage.items_at(&"farm").size() == here.size() - 1, "주운 자리는 비고")
+	_expect(_farm.get_node("Forage").get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size() == here.size() - 1, "화면에서도 사라진다")
+	_expect(Journal.progress(&"forage_8") == 1, "일지 채집 목표 진행 1")
+	_expect(PlayerState.eat_energy(ItemDB.item(id)) > 0 or ItemDB.item(id).kind == ItemData.Kind.MATERIAL, "봄나물은 먹을 수 있다")
+	var saved := Forage.to_dict()
+	Forage.reset()
+	Forage.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	_expect(Forage.items_at(&"farm").size() == here.size() - 1 and int(Forage.found.get(id, 0)) == 1, "채집 저장·불러오기")
+	# 새 계절이면 그 계절 것
+	_set_date(3, 3)
+	GameClock.year = 1
+	Forage.on_new_day()
+	_expect(Forage.items_at(&"town").values().all(func(x: StringName) -> bool: return Forage.ITEMS[3].has(x)), "겨울에는 겨울 채집물")
+	Forage.reset()
+	Inventory.reset()
+	_set_date(0, 1)
 
 
 func _bag_buttons(dialogs: Node) -> Array[Button]:

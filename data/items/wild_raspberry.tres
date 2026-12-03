@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/wild_raspberry.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"wild_raspberry"
+display_name = "산딸기"
+kind = 2
+sell_price = 45
+stack_max = 999
+color = Color(0.86, 0.2, 0.25, 1)
+icon = ExtResource("2_icon")

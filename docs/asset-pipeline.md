@@ -225,3 +225,15 @@ blender -b --factory-startup --python tools/blender/render_icons.py -- --size 12
 
 원화 프롬프트는 다른 소품과 같은 꼬리말(손그림 질감, 3/4 뷰, 밝은 회색 배경)을 썼다. 원화는 `art_source/varco/prop_*_concept.png`.
 축제 장식(깃발 줄, 전구 줄, 꽃잎)은 코드로 만든다(`src/world/festival_decor.gd`). 소품은 작물 모델을 그대로 쓴다.
+
+## 채집물 그림
+
+채집물은 3D 모델 없이 그림 한 장으로 만든다(아이콘이자 땅에 세우는 그림). VARCO 이미지 생성으로 다른 소품과 같은 꼬리말의 원화를 만들고,
+배경을 오려 192px 정사각형으로 맞춘다.
+
+```bash
+python3 tools/icons/cutout.py art_source/varco/forage_wild_chive_concept.png assets/ui/icons/wild_chive.png --size 192
+```
+
+게임에서는 `ForageSpot`이 그림을 카메라를 보는 판 하나로 세우고(밉맵 없이 선형 필터), 둥근 그림자와 반짝이를 붙인다.
+놓이는 자리는 `tests/forage_spots.tscn -- --location=farm|town`이 걸을 수 있고 지붕·나무 갓에 가리지 않는 빈 풀밭에서 서로 멀리 떨어지게 뽑는다.

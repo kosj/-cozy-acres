@@ -90,6 +90,7 @@ func reset_state() -> void:
 	Requests.reset()
 	Journal.reset()
 	Festivals.reset()
+	Forage.reset()
 	weather = SUNNY
 	tomorrow = SUNNY
 	location = &""

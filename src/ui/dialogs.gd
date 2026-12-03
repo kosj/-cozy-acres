@@ -1023,24 +1023,32 @@ func open_journal() -> void:
 	book.add_theme_constant_override("separation", 6)
 	cols.add_child(book)
 	var items := Journal.crop_items()
-	book.add_child(Look.hand(tr("출하 도감 %d/%d") % [Journal.shipped.size(), items.size()], Look.SIZE_L, Look.INK_SOFT))
+	var forage := Forage.all_items()
+	book.add_child(Look.hand(tr("도감: 작물 %d/%d · 채집 %d/%d") % [Journal.shipped.size(), items.size(), Forage.found.size(), forage.size()], Look.SIZE_M, Look.INK_SOFT))
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	book.add_child(grid)
 	var name_line := Look.body("", Look.SIZE_S, Look.INK_SOFT)
-	name_line.custom_minimum_size.x = 4 * 62.0
+	name_line.custom_minimum_size.x = 5 * 54.0
 	name_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var entries: Array = []
 	for it in items:
-		var n := int(Journal.shipped.get(it.id, 0))
-		var cell := _bag_slot(56.0)
+		entries.append([it, int(Journal.shipped.get(it.id, 0)), true])
+	for id: StringName in forage:
+		entries.append([ItemDB.item(id), int(Forage.found.get(id, 0)), false])
+	for e: Array in entries:
+		var it: ItemData = e[0]
+		var n: int = e[1]
+		var cell := _bag_slot(48.0)
 		cell.focus_mode = Control.FOCUS_ALL
 		var pic: TextureRect = cell.get_node("Picture")
 		pic.texture = it.icon
 		pic.modulate = Color.WHITE if n > 0 else Color(0.1, 0.12, 0.1, 0.35)
 		(cell.get_node("Count") as Label).text = Look.number(n) if n > 0 else ""
-		var text := (tr(it.display_name) + "  ·  " + tr("%s개 출하") % Look.number(n)) if n > 0 else tr("아직 출하하지 않았어요")
+		var done_text := tr("%s개 출하") if e[2] else tr("%s개 주움")
+		var text := (tr(it.display_name) + "  ·  " + done_text % Look.number(n)) if n > 0 else (tr("아직 출하하지 않았어요") if e[2] else tr("아직 줍지 않았어요"))
 		cell.focus_entered.connect(func() -> void: name_line.text = text)
 		cell.mouse_entered.connect(func() -> void: name_line.text = text)
 		grid.add_child(cell)
