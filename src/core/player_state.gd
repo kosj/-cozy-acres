@@ -5,6 +5,9 @@ signal energy_changed(current: int, maximum: int)
 signal water_changed(current: int, maximum: int)
 signal tools_changed
 
+## 이 비율 아래로 떨어지면 알린다
+const LOW_ENERGY := 0.2
+
 ## 바우(목수)가 손봐 주는 도구. 한 번 손보면 2단계가 된다.
 ## reach: 겨눈 칸부터 같은 방향으로 몇 칸에 닿는지. half_energy: 잔해 치울 때 기력 절반.
 const UPGRADES := {
@@ -61,8 +64,14 @@ func spend(amount: int) -> bool:
 func use_energy(amount: int) -> bool:
 	if energy < amount:
 		return false
+	var before := energy
 	energy -= amount
 	energy_changed.emit(energy, max_energy)
+	# 기력이 20% 아래로 처음 떨어질 때 한 번 알린다(작물을 먹으면 찬다는 것도).
+	var low := int(max_energy * LOW_ENERGY)
+	if before > low and energy <= low:
+		EventBus.toast.emit(tr("기력이 얼마 안 남았어요. 작물을 먹거나 일찍 쉬세요"))
+		AudioDirector.play_ui("ui_notify")
 	return true
 
 
@@ -109,6 +118,37 @@ func eat(index: int) -> bool:
 	energy_changed.emit(energy, max_energy)
 	AudioDirector.play_sfx("sfx_eat")
 	EventBus.toast.emit(tr("%s을(를) 먹었어요. 기력 +%d") % [tr(item.display_name), energy - before])
+	return true
+
+
+# ---------------------------------------------------------------- 만들기(바우)
+
+## 바우가 만들어 주는 물건: 값, 재료, 설명. 몇 개든 만들 수 있다.
+const CRAFTS := {
+	&"sprinkler": {"cost": 250, "items": {&"wood": 5, &"stone": 5}, "text": "밭에 놓으면 아침마다 둘레 네 칸에 물을 줘요"},
+}
+
+
+func can_craft(id: StringName) -> bool:
+	if not CRAFTS.has(id):
+		return false
+	var c: Dictionary = CRAFTS[id]
+	if money < int(c["cost"]) or not Inventory.can_add(id, 1):
+		return false
+	for mat: StringName in c["items"]:
+		if Inventory.count_of(mat) < int(c["items"][mat]):
+			return false
+	return true
+
+
+func craft(id: StringName) -> bool:
+	if not can_craft(id):
+		return false
+	var c: Dictionary = CRAFTS[id]
+	for mat: StringName in c["items"]:
+		Inventory.remove_item(mat, int(c["items"][mat]))
+	add_money(-int(c["cost"]))
+	Inventory.add_item(id, 1)
 	return true
 
 

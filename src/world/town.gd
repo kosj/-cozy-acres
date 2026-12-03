@@ -85,6 +85,9 @@ func _build() -> void:
 	for t: Vector3 in TREE_SPOTS:
 		spawn_tree($Props, TREE, t, rng)
 	_dress()
+	# 축제 날: 광장 장식(Festivals)
+	if Festivals.is_today():
+		add_child(FestivalDecor.new(Festivals.today()["id"]))
 	# 진열대 차양 위 작은 간판, 갈림길 팻말. 카메라(위 52°)에서 읽히게 뒤로 눕힌다.
 	_add_sign(tr("잡화점\n9시~17시"), Vector3(-11.4, 2.75, -1.25), 0.32)
 	_add_sign(tr("농장 가는 길"), Vector3(2.2, 1.55, -18.25), 0.4)

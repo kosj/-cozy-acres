@@ -39,6 +39,7 @@ Inventory="*res://src/inventory/inventory.gd"
 Relationships="*res://src/npc/relationships.gd"
 Requests="*res://src/core/requests.gd"
 Journal="*res://src/core/journal.gd"
+Festivals="*res://src/core/festivals.gd"
 World="*res://src/core/world.gd"
 SeasonLook="*res://src/fx/season_look.gd"
 

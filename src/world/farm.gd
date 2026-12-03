@@ -29,8 +29,9 @@ func _build() -> void:
 	_place_fences()
 	_spawn_trees()
 	_place_town_sign()
+	_place_chest()
 	_dress()
-	for i in 2:
+	for i in 4:
 		var ghost := _cursor.duplicate() as MeshInstance3D
 		ghost.transparency = 0.55
 		ghost.visible = false
@@ -56,6 +57,10 @@ func _on_target_changed(cell: Vector2i) -> void:
 	var cells: Array[Vector2i] = []
 	if item and item.kind == ItemData.Kind.TOOL and item.tool in [ItemData.Tool.HOE, ItemData.Tool.WATERING_CAN]:
 		cells = _player.reach_cells(cell, PlayerState.reach(item.id)).slice(1)
+	elif item and item.kind == ItemData.Kind.PLACEABLE:
+		# 스프링클러를 들고 있으면 물이 닿을 둘레 네 칸을 보여 준다.
+		for d in FarmGrid.SPRINKLER_REACH:
+			cells.append(cell + d)
 	for i in _reach_cursors.size():
 		var ghost: MeshInstance3D = _reach_cursors[i]
 		ghost.visible = i < cells.size() and _grid.in_area(cells[i])
@@ -102,6 +107,26 @@ func _register_pond() -> void:
 			var cell := Vector2i(floori(POND_CENTER.x) + x, floori(POND_CENTER.z) + z)
 			if Player.cell_center(cell).distance_to(POND_CENTER) <= POND_RADIUS + 0.4:
 				_grid.water_cells[cell] = true
+
+
+## 집 앞 왼쪽 모서리에 보관 상자(storage_chest.gd).
+const CHEST_POS := Vector3(-8.1, 0.0, -3.7)
+
+
+func _place_chest() -> void:
+	var chest := StaticBody3D.new()
+	chest.name = "StorageChest"
+	chest.set_script(preload("res://src/world/storage_chest.gd"))
+	chest.set("radius", 0.8)
+	chest.position = CHEST_POS
+	chest.rotation.y = deg_to_rad(12.0)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.95, 0.8, 0.65)
+	shape.shape = box
+	shape.position.y = 0.4
+	chest.add_child(shape)
+	$Props.add_child(chest)
 
 
 ## 밭 북쪽과 서쪽에 울타리를 치고, 집과 연못 쪽으로 드나들 틈을 남긴다.

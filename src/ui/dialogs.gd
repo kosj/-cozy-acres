@@ -827,6 +827,87 @@ func open_bag(bin: Node = null) -> void:
 	AudioDirector.play_ui("ui_close")
 
 
+## 보관 상자: 위는 상자 36칸, 아래는 가방 24칸. 칸을 누르면 그 칸이 통째로 반대쪽으로 간다.
+func open_chest(chest: Node) -> void:
+	if _open:
+		return
+	var panel := _begin(&"PagePanel")
+	_bag_open = true
+	var vbox := _vbox(panel, 640.0, 8)
+	var head := HBoxContainer.new()
+	vbox.add_child(head)
+	var title := Look.hand(tr("보관 상자"), Look.SIZE_XL)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var hint := Look.body(tr("칸을 누르면 상자와 가방 사이로 옮겨요"), Look.SIZE_S, Look.INK_SOFT)
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(hint)
+	var cell := clampf((vbox.custom_minimum_size.x - 8 * 6.0) / 9.0, 40.0, 60.0)
+	var top := GridContainer.new()
+	top.columns = 9
+	top.add_theme_constant_override("h_separation", 6)
+	top.add_theme_constant_override("v_separation", 6)
+	vbox.add_child(top)
+	vbox.add_child(_Dashed.new())
+	vbox.add_child(Look.hand(tr("가방"), Look.SIZE_M, Look.INK_SOFT))
+	var bottom := GridContainer.new()
+	bottom.columns = 8
+	bottom.add_theme_constant_override("h_separation", 6)
+	bottom.add_theme_constant_override("v_separation", 6)
+	vbox.add_child(bottom)
+	var refresh := [Callable()]
+	var chest_buttons: Array[Button] = []
+	var bag_buttons: Array[Button] = []
+	for i in (chest.get("slots") as Array).size():
+		var b := _bag_slot(cell)
+		top.add_child(b)
+		chest_buttons.append(b)
+		b.pressed.connect(func() -> void:
+			if chest.take_to_bag(i):
+				AudioDirector.play_ui("ui_hotbar_select")
+			refresh[0].call())
+		b.mouse_entered.connect(b.grab_focus)
+	for i in Inventory.SIZE:
+		var b := _bag_slot(cell)
+		bottom.add_child(b)
+		bag_buttons.append(b)
+		b.pressed.connect(func() -> void:
+			var it := Inventory.item_at(i)
+			if it and it.kind == ItemData.Kind.TOOL:
+				EventBus.toast.emit(tr("도구는 가방에 두세요"))
+				AudioDirector.play_ui("ui_error")
+				return
+			if chest.put_from_bag(i):
+				AudioDirector.play_ui("ui_hotbar_select")
+			refresh[0].call())
+		b.mouse_entered.connect(b.grab_focus)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 10)
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	vbox.add_child(actions)
+	actions.add_child(_button(tr("같은 물건 넣기"), func() -> void:
+		if chest.put_matching() > 0:
+			AudioDirector.play_ui("ui_hotbar_select")
+		refresh[0].call()))
+	actions.add_child(_button(tr("닫기"), func() -> void: _menu_closed.emit(null)))
+	refresh[0] = func() -> void:
+		for i in chest_buttons.size():
+			var b := chest_buttons[i]
+			var it: ItemData = chest.item_at(i)
+			var pic: TextureRect = b.get_node("Picture")
+			pic.texture = it.icon if it else null
+			(b.get_node("Count") as Label).text = str(chest.count_at(i)) if it and it.is_stackable() else ""
+		for i in bag_buttons.size():
+			_bag_fill(bag_buttons[i], i, false, false)
+	refresh[0].call()
+	bag_buttons[0].grab_focus()
+	AudioDirector.play_ui("ui_open")
+	await _menu_closed
+	_bag_open = false
+	_end(panel)
+	AudioDirector.play_sfx("sfx_chest_open", -6.0)
+
+
 ## 지금 보는 칸: 고른 칸이 있으면 그 칸, 아니면 초점이 있는 칸.
 func _bag_focus(buttons: Array[Button], picked: int) -> int:
 	if picked >= 0:
@@ -964,6 +1045,20 @@ func open_journal() -> void:
 		cell.mouse_entered.connect(func() -> void: name_line.text = text)
 		grid.add_child(cell)
 	book.add_child(name_line)
+	# 이번 계절 남은 일정
+	book.add_child(Look.hand(tr("이번 계절 일정"), Look.SIZE_L, Look.INK_SOFT))
+	for e: Array in Journal.upcoming(5):
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 8)
+		var when := tr("오늘") if int(e[0]) == GameClock.day else tr("%d일") % int(e[0])
+		var d := Look.hand(when, 20, Look.SEAL if int(e[0]) == GameClock.day else Look.INK)
+		d.custom_minimum_size.x = 44
+		r.add_child(d)
+		var t := Look.body(e[1], Look.SIZE_S)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size.x = 200
+		r.add_child(t)
+		book.add_child(r)
 
 	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(null))
 	close.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -1051,6 +1146,86 @@ func open_board() -> void:
 			EventBus.toast.emit(tr("%s의 부탁을 들어줬어요! +%sG") % [tr(npc.display_name), Look.number(reward)])
 	else:
 		AudioDirector.play_ui("ui_close")
+
+
+## 바우의 물건 만들기(PlayerState.CRAFTS). 만들고 나면 창이 그대로 남아 더 만들 수 있다.
+func open_crafts(npc: NpcData) -> void:
+	while not _open:
+		var picked: Variant = await _crafts_page(npc)
+		if not (picked is StringName):
+			AudioDirector.play_ui("ui_close")
+			return
+		if PlayerState.craft(picked):
+			AudioDirector.play_sfx("sfx_tool_upgrade")
+			EventBus.toast.emit(tr("%s을(를) 하나 만들었어요") % tr(ItemDB.item(picked).display_name))
+
+
+func _crafts_page(npc: NpcData) -> Variant:
+	var panel := _begin(&"PagePanel")
+	var vbox := _vbox(panel, 580.0, 10)
+	vbox.add_child(Look.hand(tr("물건 만들기"), Look.SIZE_TITLE))
+	var sub := Look.body(tr("%s에게 돈과 재료를 주면 만들어 줘요.") % tr(npc.display_name), Look.SIZE_S, Look.INK_SOFT)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(sub)
+	var first: Button = null
+	for id: StringName in PlayerState.CRAFTS:
+		var c: Dictionary = PlayerState.CRAFTS[id]
+		var item := ItemDB.item(id)
+		if item == null:
+			continue
+		vbox.add_child(_Dashed.new())
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		vbox.add_child(row)
+		var icon := TextureRect.new()
+		icon.texture = item.icon
+		icon.custom_minimum_size = Vector2(48, 48)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 0)
+		row.add_child(col)
+		col.add_child(Look.hand("%s  (%s)" % [tr(item.display_name), tr("가진 것 %d") % Inventory.count_of(id)], Look.SIZE_L))
+		var what := Look.body(tr(c["text"]), Look.SIZE_S, Look.INK_SOFT)
+		what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(what)
+		var right := VBoxContainer.new()
+		right.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(right)
+		var price := HBoxContainer.new()
+		price.add_theme_constant_override("separation", 6)
+		price.alignment = BoxContainer.ALIGNMENT_END
+		right.add_child(price)
+		price.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
+		price.add_child(Look.hand(Look.number(c["cost"]), 24, Look.INK if PlayerState.money >= int(c["cost"]) else Look.SEAL))
+		for mat_id: StringName in c["items"]:
+			var mat := ItemDB.item(mat_id)
+			var need := int(c["items"][mat_id])
+			var have := Inventory.count_of(mat_id)
+			var mi := TextureRect.new()
+			mi.texture = mat.icon
+			mi.custom_minimum_size = Vector2(24, 24)
+			mi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			mi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			price.add_child(mi)
+			price.add_child(Look.hand("%d/%d" % [have, need], 24, Look.INK if have >= need else Look.SEAL))
+		var go := _button(tr("만들기"), func() -> void: _menu_closed.emit(id))
+		go.disabled = not PlayerState.can_craft(id)
+		go.size_flags_horizontal = Control.SIZE_SHRINK_END
+		right.add_child(go)
+		if first == null and not go.disabled:
+			first = go
+	vbox.add_child(_Dashed.new())
+	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(null))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(close)
+	(first if first else close).grab_focus()
+	AudioDirector.play_ui("ui_open")
+	var picked: Variant = await _menu_closed
+	_end(panel)
+	return picked
 
 
 ## 바우의 도구 손보기: 돈과 재료를 내고 도구를 2단계로 만든다(PlayerState.UPGRADES).
@@ -1158,6 +1333,11 @@ func open_menu() -> void:
 			Locale.set_language(code)
 			_menu_closed.emit(null)
 			World.reload_location(), l_row))
+	# 화면: 창 ↔ 전체 화면(웹에서는 버튼을 누를 때만 브라우저가 허락한다)
+	var f_row := _setting_row(vbox, tr("화면"))
+	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	f_row.add_child(_toggle(tr("창"), not full, func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED), f_row))
+	f_row.add_child(_toggle(tr("전체 화면"), full, func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN), f_row))
 	# 소리: 효과음(도구·발소리·UI), 배경음(환경음·음악)
 	for spec in [["sfx", tr("효과음")], ["bg", tr("배경음")]]:
 		var group: String = spec[0]

@@ -67,6 +67,30 @@ static func crop_items() -> Array[ItemData]:
 	return out
 
 
+## 이번 계절에 남은 일정 [[날, 글], …] (오늘 포함, 날짜 순, 많아야 n개).
+func upcoming(n: int = 5) -> Array:
+	var out: Array = []
+	var today := GameClock.day
+	var season := GameClock.season
+	var fest := Festivals.of_season()
+	if not fest.is_empty() and int(fest["day"]) >= today:
+		out.append([int(fest["day"]), tr("%s (%s)") % [Festivals.name_of(fest), Festivals.hours_of(fest)]])
+	for d: int in Requests.POST_DAYS:
+		if d >= today and not (GameClock.year == 1 and season == 0 and d == 1):
+			out.append([d, tr("게시판에 새 부탁")])
+	for it: ItemData in ItemDB.items.values():
+		if it.kind != ItemData.Kind.SEED or it.shop_from_day <= 1 or it.shop_from_day < today:
+			continue
+		var c := ItemDB.crop(it.crop_id)
+		if c and c.seasons.has(season):
+			var one_day := it.shop_until_day == it.shop_from_day
+			out.append([it.shop_from_day, (tr("잡화점에 %s 하루만") if one_day else tr("잡화점에 %s 들어옴")) % tr(it.display_name)])
+	if today <= GameClock.DAYS_PER_SEASON:
+		out.append([GameClock.DAYS_PER_SEASON, tr("계절 마지막 날(다음 날 이 계절 작물이 시들어요)")])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return out.slice(0, n)
+
+
 func _on_shipped(id: StringName, count: int) -> void:
 	var it := ItemDB.item(id)
 	if it == null or it.kind != ItemData.Kind.PRODUCE:

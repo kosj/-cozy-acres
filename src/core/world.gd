@@ -67,6 +67,7 @@ func _ready() -> void:
 	_loading.visible = false
 	layer.add_child(_loading)
 	EventBus.day_ended.connect(_on_day_ended)
+	EventBus.time_changed.connect(_late_night_warning)
 
 
 # ---------------------------------------------------------------- 게임 시작
@@ -88,6 +89,7 @@ func reset_state() -> void:
 	Relationships.reset()
 	Requests.reset()
 	Journal.reset()
+	Festivals.reset()
 	weather = SUNNY
 	tomorrow = SUNNY
 	location = &""
@@ -164,6 +166,21 @@ func current_scene() -> Node:
 
 func is_busy() -> bool:
 	return _busy
+
+
+## 밤이 깊으면 알린다: 자정, 새벽 1시, 1시 30분. 26시(새벽 2시)가 되면 쓰러진다.
+func _late_night_warning(m: int) -> void:
+	var text := ""
+	match m:
+		24 * 60:
+			text = tr("벌써 자정이에요. 새벽 2시가 되기 전에 잠자리에 드세요")
+		25 * 60:
+			text = tr("새벽 1시예요. 졸음이 쏟아져요")
+		25 * 60 + 30:
+			text = tr("눈이 감겨요… 30분 안에 자지 않으면 쓰러져요")
+	if text != "":
+		EventBus.toast.emit(text)
+		AudioDirector.play_ui("ui_notify")
 
 
 func is_raining() -> bool:
@@ -331,7 +348,11 @@ func _roll_weather(day: int) -> StringName:
 		return fixed[day]
 	if GameClock.season == GameClock.Season.WINTER:
 		return SNOW if _rng.randf() < Balance.data.snow_chance else SUNNY
-	return RAIN if _rng.randf() < Balance.data.rain_chance[GameClock.season] else SUNNY
+	# 축제 날은 비가 오지 않는다(난수는 똑같이 뽑아 다른 날 날씨가 바뀌지 않게 한다).
+	var roll := _rng.randf()
+	if Festivals.is_day(GameClock.season, day):
+		return SUNNY
+	return RAIN if roll < Balance.data.rain_chance[GameClock.season] else SUNNY
 
 
 ## 테스트·디버그용: 오늘 날씨를 바로 바꾼다.

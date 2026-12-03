@@ -4,7 +4,8 @@
 
 - 플레이: main에 푸시하면 GitHub Pages로 자동 배포된다.
 - 현재 단계: **M5 한 해 콘텐츠와 다듬기** — 봄·여름·가을·겨울 한 해를 처음부터 끝까지 할 수 있다(작물 12종, 계절 풍경, 겨울 눈).
-  마을 주민 4명(대화 얼굴, 계절 인사, 3·6하트 이야기와 혜택), 마을 게시판 부탁, 바우의 도구 손보기, 농장 일지(목표·출하 도감),
+  마을 주민 4명(대화 얼굴, 계절 인사, 3·6하트 이야기와 혜택), 계절 축제 4개(꽃 축제·수박 잔치·수확 품평회·별빛 축제),
+  마을 게시판 부탁, 바우의 도구 손보기와 스프링클러 만들기, 집 앞 보관 상자(36칸), 농장 일지(목표·출하 도감·이번 계절 일정),
   가방 24칸(칸 바꾸기, 출하 상자에서 가방째 팔기), 작물 먹기, 해 질 녘 금빛·밤 창문 불빛·여름밤 반딧불, 효과음과 환경음,
   게임패드, 웹 엔진 직접 빌드(25MB). 남은 것은 배경 음악(ElevenLabs), 실제 휴대폰 확인, 축제·채집 같은 다음 콘텐츠다.
 - 언어: 한국어, English. 첫 화면에서 고르고, 처음에는 브라우저 언어를 따른다.
@@ -97,7 +98,7 @@ godot --headless --path . res://tests/balance/fidelity_test.tscn   # 시뮬레�
 godot --headless --path . res://tests/tutorial_test.tscn           # "할 일" 안내가 단계마다 넘어가는지, 장소 이동·저장 뒤에도 이어지는지 (25초)
 godot --headless --path . res://tests/i18n_test.tscn               # 화면 글·대사마다 영어가 있는지
 godot --headless --path . res://tests/assets_test.tscn             # 모든 에셋에 라이선스가 적혀 있는지, 글꼴에 모든 글자가 있는지
-godot --headless --path . res://tests/progress_test.tscn           # 게시판 부탁, 도구 손보기, 하트 이야기, 가방·먹기, 농장 일지
+godot --headless --path . res://tests/progress_test.tscn           # 게시판 부탁, 도구 손보기, 하트 이야기, 가방·먹기, 농장 일지, 축제, 보관 상자, 스프링클러
 godot --headless --path . res://tests/fuzz_test.tscn -- --seed=1   # 무작위로 누르며 오류·불변식 검사
 godot --headless --path . res://tests/smoke_test.tscn -- --lang=en # 영어로 한 바퀴
 ```

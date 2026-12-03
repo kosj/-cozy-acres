@@ -86,6 +86,12 @@ jobs:
             godot --headless --path . res://tests/fuzz_test.tscn -- --seed=$seed 2>&1 | tee fuzz_$seed.log
             if grep -q "SCRIPT ERROR" fuzz_$seed.log; then echo "script error with seed $seed"; exit 1; fi
           done
+          # 축제 날(봄 꽃 축제, 겨울 밤 별빛 축제)을 지나가게 시작
+          for start in "0 23" "3 24"; do
+            set -- $start
+            godot --headless --path . res://tests/fuzz_test.tscn -- --seed=7 --season=$1 --day=$2 2>&1 | tee fuzz_fest_$1.log
+            if grep -q "SCRIPT ERROR" fuzz_fest_$1.log; then echo "script error at festival season $1"; exit 1; fi
+          done
 
       - name: Upload balance report
         if: always()

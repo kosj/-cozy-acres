@@ -211,3 +211,17 @@ xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
   가져오기는 손실 압축(WebP 0.82)이라 웹 첫 다운로드에 약 160KB만 더한다.
 - 대화 얼굴(`assets/ui/portraits/<npc>.png`, 384px)은 주민 원화를 VARCO 이미지 편집으로 어깨 위 초상으로 다시 그린 것이다(원본 1024px은 `art_source/varco/portrait_*_raw.png`).
   같은 그림체를 지키도록 원화를 원본으로 넣고, 배경은 크라프트지 색(#E6D0A8) 하나로 했다.
+
+## 보관 상자와 스프링클러 (2차 검수)
+
+```bash
+blender -b --factory-startup --python tools/blender/varco_to_game.py -- --high art_source/varco/prop_storage_chest_raw.glb \
+  --name prop_storage_chest --fit width --size 0.95 --tris 1400 --tex 1024 --out assets/models/props/prop_storage_chest.glb
+blender -b --factory-startup --python tools/blender/varco_to_game.py -- --high art_source/varco/prop_sprinkler_raw.glb \
+  --name prop_sprinkler --fit height --size 0.6 --tris 1400 --tex 1024 --out assets/models/props/prop_sprinkler.glb
+python3 tools/textures/fill_atlas.py assets/models/props/prop_storage_chest.glb assets/models/props/prop_sprinkler.glb
+blender -b --factory-startup --python tools/blender/render_icons.py -- --size 128 --out assets/ui/icons sprinkler=assets/models/props/prop_sprinkler.glb
+```
+
+원화 프롬프트는 다른 소품과 같은 꼬리말(손그림 질감, 3/4 뷰, 밝은 회색 배경)을 썼다. 원화는 `art_source/varco/prop_*_concept.png`.
+축제 장식(깃발 줄, 전구 줄, 꽃잎)은 코드로 만든다(`src/world/festival_decor.gd`). 소품은 작물 모델을 그대로 쓴다.

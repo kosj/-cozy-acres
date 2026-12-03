@@ -255,3 +255,6 @@ msgstr "Tomato seeds"
 
 msgid "수박 씨앗"
 msgstr "Watermelon seeds"
+
+msgid "스프링클러"
+msgstr "Sprinkler"

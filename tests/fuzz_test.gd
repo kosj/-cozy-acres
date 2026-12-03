@@ -38,6 +38,12 @@ func _ready() -> void:
 	Relationships.reset()
 	World.auto_continue = true
 	World.forced_weather = &""
+	# --season=N --day=N: 그 날짜에서 시작(축제·겨울 같은 특별한 날 검사)
+	if args.has("season"):
+		GameClock.season = int(args["season"]) as GameClock.Season
+		SeasonLook.apply(GameClock.season)
+	if args.has("day"):
+		GameClock.day = int(args["day"])
 	Platform.is_touch = true
 	Engine.time_scale = 3.0
 	EventBus.day_started.connect(func(_d: int) -> void:

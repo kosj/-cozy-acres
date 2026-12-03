@@ -325,8 +325,24 @@ func use_tool() -> void:
 			_use_tool_item(item, cell)
 		ItemData.Kind.SEED:
 			_plant(item, cell)
+		ItemData.Kind.PLACEABLE:
+			_place(item, cell)
 		_:
 			EventBus.toast.emit(tr("%s은(는) 출하 상자에 넣어 팔 수 있습니다") % tr(item.display_name))
+
+
+## 스프링클러 놓기: 빈 땅에만. 곡괭이로 다시 주울 수 있다.
+func _place(item: ItemData, cell: Vector2i) -> void:
+	if not grid.can_place_sprinkler(cell):
+		EventBus.toast.emit(tr("빈 땅에만 놓을 수 있어요"))
+		AudioDirector.play_ui("ui_error")
+		return
+	# 씨앗처럼 바로 놓고 줄인 뒤 몸짓을 보여 준다(동작 중에 두 번 놓이지 않게).
+	grid.place_sprinkler(cell)
+	Inventory.remove_at(Inventory.selected, 1)
+	_act(&"sow", -1, func() -> void:
+		EventBus.fx_requested.emit(&"dirt", cell)
+		AudioDirector.play_sfx("sfx_item_drop"))
 
 
 func _ask_eat(item: ItemData) -> void:

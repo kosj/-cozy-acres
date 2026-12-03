@@ -2,7 +2,8 @@ class_name ItemData
 extends Resource
 ## 아이템 정의 하나. data/items/*.tres 로 만든다. 코드를 고치지 않고 아이템을 늘릴 수 있다.
 
-enum Kind { TOOL, SEED, PRODUCE, MATERIAL }
+## PLACEABLE: 밭에 놓는 물건(스프링클러). 놓으면 가방에서 빠지고, 곡괭이로 다시 줍는다.
+enum Kind { TOOL, SEED, PRODUCE, MATERIAL, PLACEABLE }
 enum Tool { NONE, HOE, WATERING_CAN, AXE, PICKAXE }
 
 @export var id: StringName

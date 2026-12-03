@@ -47,7 +47,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------- 일과
 
 func _plan_day() -> void:
-	_steps = data.steps(World.is_raining())
+	_steps = Festivals.npc_steps(data) if Festivals.is_today() else data.steps(World.is_raining())
 	_sync_to_time(GameClock.minutes)
 
 
@@ -172,8 +172,10 @@ func _marker(id: StringName) -> Node3D:
 # ---------------------------------------------------------------- 상호작용
 
 func is_at_counter() -> bool:
+	# 축제 날에는 가게 대신 차양 아래 노점에서 판다.
+	var stall: bool = data.shop_marker != &"" and Festivals.is_on() and _at == Festivals.SPOTS.get(data.id, &"")
 	return (
-		visible and _route.is_empty() and data.shop_marker != &"" and _at == data.shop_marker
+		visible and _route.is_empty() and data.shop_marker != &"" and (_at == data.shop_marker or stall)
 		and GameClock.minutes >= SHOP_OPEN and GameClock.minutes < SHOP_CLOSE
 	)
 
@@ -212,14 +214,39 @@ func interact(player: Node3D) -> void:
 					await _gift(dialogs, item)
 		return
 	var story_waiting := Relationships.pending_event(data.id) > 0 and not Relationships.talked_today.has(data.id)
+	# 축제 날 솔(진행)에게는 놀거리를 고를 수 있다.
+	if data.id == Festivals.HOST and Festivals.is_on() and Relationships.has_met(data.id) and not story_waiting:
+		var fest := Festivals.today()
+		var options := PackedStringArray([tr("이야기하기"), tr(fest["host"])])
+		if can_give:
+			options.append(tr("선물하기"))
+		var line := tr("%s에 와 줘서 고마워요! 무얼 할래요?") % Festivals.name_of(fest)
+		var pick: int = await dialogs.choose(data, line, options)
+		match pick:
+			0:
+				await _talk(dialogs)
+			1:
+				var res := Festivals.play_host(Inventory.selected)
+				for l: String in res["lines"]:
+					await dialogs.show_dialogue(data, l)
+				if res["toast"] != "":
+					AudioDirector.play_ui("ui_quest_done")
+					EventBus.toast.emit(res["toast"])
+			2:
+				if can_give:
+					await _gift(dialogs, item)
+		_hold = TALK_HOLD * 0.5
+		return
 	if data.service == &"tools" and Relationships.has_met(data.id) and not can_give and not story_waiting:
-		var options := PackedStringArray([tr("이야기하기"), tr("도구 손보기")])
+		var options := PackedStringArray([tr("이야기하기"), tr("도구 손보기"), tr("물건 만들기")])
 		var pick: int = await dialogs.choose(data, tr("손볼 도구 있으면 가져와. 나무랑 돌만 있으면 돼."), options)
 		match pick:
 			0:
 				await _talk(dialogs)
 			1:
 				await dialogs.open_upgrades(data)
+			2:
+				await dialogs.open_crafts(data)
 		_hold = TALK_HOLD * 0.5
 		return
 	if can_give:
@@ -238,11 +265,14 @@ func _talk(dialogs: Node) -> void:
 		text = Dialogue.pick(id, "intro")
 	elif Relationships.talked_today.has(id):
 		text = Dialogue.pick(id, "again", GameClock.minutes / 60)
+	elif Festivals.is_on() and not Dialogue.lines(id, "fest_%s" % Festivals.today()["id"]).is_empty():
+		text = Dialogue.pick(id, "fest_%s" % Festivals.today()["id"])
 	else:
 		text = Dialogue.greeting(id, Relationships.hearts(id), World.is_raining())
 	var before := Relationships.hearts_f(id)
 	var first_today := Relationships.has_met(id) and not Relationships.talked_today.has(id)
 	Relationships.talk(id)
+	var fest_note := Festivals.on_first_talk(id) if first_today else ""
 	AudioDirector.play_sfx("vo_npc_hey")
 	# 3·6하트가 되고 그날 처음 말을 걸면 평소 인사 대신 그 사람 이야기와 선물
 	var ev := Relationships.pending_event(id) if first_today else 0
@@ -255,6 +285,9 @@ func _talk(dialogs: Node) -> void:
 		EventBus.toast.emit(got)
 		return
 	await dialogs.show_dialogue(data, text, before)
+	if fest_note != "":
+		AudioDirector.play_ui("ui_quest_done")
+		EventBus.toast.emit(fest_note)
 
 
 func _gift(dialogs: Node, item: ItemData) -> void:

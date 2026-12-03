@@ -156,3 +156,23 @@ sol,ev_h3,마을 살림에서 조금 떼어 낸 지원금이에요. 씨앗값에
 sol,ev_h6,전 주인 어르신이 떠나시던 날 그러셨어요. 저 밭을 다시 일굴 사람이 꼭 올 거라고요.,"On the day the old owner left, he told me someone would surely come to work that field again."
 sol,ev_h6,그 말이 맞았네요. 당신이 와 줘서요.,He was right. Because you came.
 sol,ev_h6,앞으로 게시판 부탁을 들어주면 마을에서 보상을 더 얹어 드릴게요. 이장으로서 하는 약속이에요.,"From now on, the village will add a little extra when you help with board requests. That's a promise from your chief."
+mira,fest_flower,꽃 축제 날엔 가게 대신 노점을 열어요. 꽃 향기 맡으면서 장 보니까 좋죠?,On festival day I run a stall instead of the shop. Isn't shopping nicer with flowers all around?
+bau,fest_flower,젊은 사람들 춤추는 거 구경하는 게 내 축제지. 자네도 한 바퀴 돌고 와.,"Watching the young ones dance is my kind of festival. Go on, take a turn yourself."
+hanul,fest_flower,꽃 축제는 색이 너무 많아서 스케치북이 모자라요! 오늘만 세 권째예요.,The flower festival has so many colors I keep running out of sketchbook! This is my third today.
+sol,fest_flower,어서 와요. 올해도 꽃 축제를 열 수 있어서 다행이에요. 이따 다 같이 춤춰요.,Welcome. I'm glad we could hold the flower festival again. Let's all dance together later.
+mira,fest_melon,수박 잔치엔 다들 하나씩 가져오는 게 전통이에요. 제일 큰 수박 가져온 사람이 박수 받아요!,Everyone brings something to the watermelon feast. Whoever brings the biggest melon gets a round of applause!
+bau,fest_melon,수박 자르는 칼은 내가 갈아 왔어. 쩍 하고 갈라지는 소리가 이 잔치의 맛이지.,I sharpened the melon knife myself. That crack when it splits is the best part of the feast.
+hanul,fest_melon,"수박 속 빨간색, 드디어 진짜로 보면서 그려요! 씨는 까만 점 몇 개면 되겠죠?","I finally get to paint watermelon red from the real thing! A few black dots for the seeds, right?"
+sol,fest_melon,더운 날엔 나눠 먹는 게 최고지요. 잔치에 보탤 작물이 있으면 저한테 주세요.,"Sharing food is best on a hot day. If you have a crop to add to the feast, bring it to me."
+mira,fest_harvest,품평회에 낼 작물은 정했어요? 판매가가 높은 걸수록 심사위원 눈에 잘 띄어요.,"Have you picked a crop for the fair? The pricier it is, the more the judges notice it."
+bau,fest_harvest,젊을 땐 나도 호박으로 상을 탔지. 그때 그 호박이 이만했어. …아니 이만했나.,When I was young I won with a pumpkin. It was this big. …Or maybe this big.
+hanul,fest_harvest,"가을 품평회는 테이블 위가 그림 같아요. 호박, 고구마, 가지… 주황이랑 보라가 나란히!","The harvest fair table looks like a painting. Pumpkins, sweet potatoes, eggplants… orange and purple side by side!"
+sol,fest_harvest,한 해 농사를 자랑하는 날이에요. 작물을 손에 들고 와서 품평회에 내 보세요.,Today we show off a year of farming. Bring a crop in your hands and enter it in the fair.
+mira,fest_stars,"별빛 축제엔 서로 작은 선물을 나눠요. 이건 내 선물, 봄에 심어요!","At the starlight festival we trade little gifts. This one's from me, plant it in spring!"
+bau,fest_stars,"별 보러 나온 게 몇 년 만인지. 자, 이거 받아. 겨울엔 땔감이 최고야.","It's been years since I came out to see the stars. Here, take this. Firewood is the best winter gift."
+hanul,fest_stars,밤하늘은 검은색이 아니에요. 아주 진한 남색이에요. 오늘 그림 판 돈 조금 나눠 드릴게요!,The night sky isn't black. It's a very deep navy. Let me share a bit of what my painting sold for!
+sol,fest_stars,한 해를 마무리하는 별빛 축제예요. 소원 등을 띄우고 싶으면 저한테 말해 주세요.,This is the starlight festival that closes out the year. Tell me if you'd like to float a wish lantern.
+sol,s0_d23,내일은 광장에서 꽃 축제가 열려요. 10시부터니까 꼭 와요.,"Tomorrow the flower festival is held in the plaza. It starts at 10, so be sure to come."
+sol,s1_d19,내일은 수박 잔치예요. 잔치에 보탤 작물이 있으면 가져오세요.,Tomorrow is the watermelon feast. Bring a crop if you have one to share.
+sol,s2_d21,내일은 수확 품평회예요. 제일 자신 있는 작물 하나 골라 두세요.,Tomorrow is the harvest fair. Pick out the crop you're proudest of.
+sol,s3_d24,내일 밤은 별빛 축제예요. 따뜻하게 입고 나오세요.,Tomorrow is the starlight festival. Dress warmly when you come out.

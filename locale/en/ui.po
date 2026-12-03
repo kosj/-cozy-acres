@@ -429,3 +429,168 @@ msgstr "Never mind"
 
 msgid "가방에 출하할 물건이 없어요"
 msgstr "You have nothing to ship"
+
+msgid "꽃 축제"
+msgstr "Flower Festival"
+
+msgid "다 함께 춤추기"
+msgstr "Dance together"
+
+msgid "수박 잔치"
+msgstr "Watermelon Feast"
+
+msgid "잔치에 작물 보태기"
+msgstr "Add a crop to the feast"
+
+msgid "수확 품평회"
+msgstr "Harvest Fair"
+
+msgid "품평회에 작물 내기"
+msgstr "Enter a crop in the fair"
+
+msgid "별빛 축제"
+msgstr "Starlight Festival"
+
+msgid "소원 등 띄우기"
+msgstr "Float a wish lantern"
+
+msgid "1등"
+msgstr "first place"
+
+msgid "2등"
+msgstr "second place"
+
+msgid "3등"
+msgstr "third place"
+
+msgid "%d시~%d시"
+msgstr "%d:00–%d:00"
+
+msgid "오늘은 마을 광장에서 %s 날이에요 (%s)"
+msgstr "Today is the %s in the village plaza (%s)"
+
+msgid "내일은 마을 %s 날이에요"
+msgstr "Tomorrow is the village %s"
+
+msgid "축제는 %s에 열려요."
+msgstr "The festival runs %s."
+
+msgid "올해 놀거리는 벌써 했어요. 남은 축제도 즐기세요!"
+msgstr "You've already joined in this year. Enjoy the rest of the festival!"
+
+msgid "자, 손을 잡고 분수 둘레를 돌아요! 하나, 둘, 셋!"
+msgstr "Come, hold hands and circle the fountain! One, two, three!"
+
+msgid "올봄도 모두 건강하게 지내길 바라요."
+msgstr "May everyone stay well this spring."
+
+msgid "모두와 춤을 췄어요! 주민 모두와 조금 더 가까워졌어요"
+msgstr "You danced with everyone! You feel a little closer to all the villagers"
+
+msgid "등에 소원을 적어 하늘로 띄워요. 무슨 소원을 빌었나요?"
+msgstr "Write a wish on the lantern and let it rise. What did you wish for?"
+
+msgid "올해 소원도, 내년 소원도 꼭 이루어지길."
+msgstr "May this year's wish and next year's both come true."
+
+msgid "소원 등을 띄웠어요! 주민 모두와 조금 더 가까워졌어요"
+msgstr "You floated a wish lantern! You feel a little closer to all the villagers"
+
+msgid "잔치에 보탤 작물을 손에 들고 와 주세요."
+msgstr "Please bring a crop in your hands to add to the feast."
+
+msgid "와, 수박이네요! 오늘 잔치의 주인공이에요."
+msgstr "Wow, a watermelon! It's the star of today's feast."
+
+msgid "고마워요! 잔칫상이 더 풍성해졌어요."
+msgstr "Thank you! The feast table looks even richer now."
+
+msgid "잔치에 %s을(를) 보탰어요! +%sG"
+msgstr "You added %s to the feast! +%sG"
+
+msgid "품평회에 낼 작물을 손에 들고 와 주세요."
+msgstr "Please bring the crop you want to enter in your hands."
+
+msgid "음, 빛깔도 좋고 알도 굵네요…"
+msgstr "Hmm, good color, nice and plump…"
+
+msgid "%s은(는) %s! 축하해요!"
+msgstr "Your %s takes %s! Congratulations!"
+
+msgid "수확 품평회 %s! +%sG"
+msgstr "Harvest Fair %s! +%sG"
+
+msgid "게시판에 새 부탁"
+msgstr "New board requests"
+
+msgid "잡화점에 %s 하루만"
+msgstr "%s at the store, one day only"
+
+msgid "잡화점에 %s 들어옴"
+msgstr "%s arrive at the store"
+
+msgid "계절 마지막 날(다음 날 이 계절 작물이 시들어요)"
+msgstr "Last day of the season (this season's crops wither tomorrow)"
+
+msgid "기력이 얼마 안 남았어요. 작물을 먹거나 일찍 쉬세요"
+msgstr "You're running low on energy. Eat a crop or turn in early"
+
+msgid "밭에 놓으면 아침마다 둘레 네 칸에 물을 줘요"
+msgstr "Place it on the farm to water the four tiles around it every morning"
+
+msgid "벌써 자정이에요. 새벽 2시가 되기 전에 잠자리에 드세요"
+msgstr "It's already midnight. Get to bed before 2 AM"
+
+msgid "새벽 1시예요. 졸음이 쏟아져요"
+msgstr "It's 1 AM. You're getting very sleepy"
+
+msgid "눈이 감겨요… 30분 안에 자지 않으면 쓰러져요"
+msgstr "Your eyes are closing… sleep within 30 minutes or you'll collapse"
+
+msgid "%s에 와 줘서 고마워요! 무얼 할래요?"
+msgstr "Thanks for coming to the %s! What would you like to do?"
+
+msgid "물건 만들기"
+msgstr "Crafting"
+
+msgid "보관 상자"
+msgstr "Storage chest"
+
+msgid "칸을 누르면 상자와 가방 사이로 옮겨요"
+msgstr "Tap a slot to move it between the chest and your bag"
+
+msgid "도구는 가방에 두세요"
+msgstr "Keep your tools in your bag"
+
+msgid "같은 물건 넣기"
+msgstr "Store matching items"
+
+msgid "이번 계절 일정"
+msgstr "This season"
+
+msgid "%s을(를) 하나 만들었어요"
+msgstr "Crafted a %s"
+
+msgid "%s에게 돈과 재료를 주면 만들어 줘요."
+msgstr "%s will make these for coin and materials."
+
+msgid "가진 것 %d"
+msgstr "have %d"
+
+msgid "만들기"
+msgstr "Craft"
+
+msgid "화면"
+msgstr "Display"
+
+msgid "창"
+msgstr "Windowed"
+
+msgid "전체 화면"
+msgstr "Fullscreen"
+
+msgid "빈 땅에만 놓을 수 있어요"
+msgstr "You can only place it on empty ground"
+
+msgid "상자가 가득 찼어요"
+msgstr "The chest is full"

@@ -37,6 +37,9 @@ const DEBRIS_MODELS := {
 var save_key := "farm_grid"
 var cells: Dictionary = {}  # Vector2i -> Dictionary
 var debris: Dictionary = {}  # Vector2i -> StringName
+## 스프링클러를 놓은 칸 → true. 놓인 칸에는 밭이 없다(갈 수도 심을 수도 없다).
+var sprinklers: Dictionary = {}  # Vector2i -> true (스프링클러)
+var _sprinkler_nodes: Dictionary = {}
 var water_cells: Dictionary = {}  # Vector2i -> true (물을 뜰 수 있는 칸)
 
 var _rng := RandomNumberGenerator.new()
@@ -112,6 +115,70 @@ func harvestable(cell: Vector2i) -> bool:
 	return crop != null and crop.is_mature(cells[cell]["age"])
 
 
+# ---------------------------------------------------------------- 스프링클러
+
+## 스프링클러가 물을 주는 칸(둘레 네 칸).
+const SPRINKLER_REACH: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const SPRINKLER_MODEL := "res://assets/models/props/prop_sprinkler.glb"
+
+
+func has_sprinkler(cell: Vector2i) -> bool:
+	return sprinklers.has(cell)
+
+
+## 빈 땅(작물·잔해·물·다른 스프링클러가 없는 밭 안 칸)에만 놓는다.
+func can_place_sprinkler(cell: Vector2i) -> bool:
+	return in_area(cell) and not is_water(cell) and not has_crop(cell) and debris_at(cell) == &"" and not sprinklers.has(cell)
+
+
+func place_sprinkler(cell: Vector2i) -> bool:
+	if not can_place_sprinkler(cell):
+		return false
+	cells.erase(cell)
+	sprinklers[cell] = true
+	_add_sprinkler_visual(cell)
+	_changed(cell)
+	return true
+
+
+## 아침: 스프링클러마다 둘레의 갈린 칸에 물을 준다.
+func run_sprinklers() -> void:
+	for s: Vector2i in sprinklers:
+		for d in SPRINKLER_REACH:
+			var c := s + d
+			if is_tilled(c):
+				cells[c]["watered"] = true
+	_soil_dirty = true
+
+
+func _add_sprinkler_visual(cell: Vector2i) -> void:
+	if _sprinkler_nodes.has(cell):
+		return
+	var node: Node3D
+	if ResourceLoader.exists(SPRINKLER_MODEL):
+		node = (load(SPRINKLER_MODEL) as PackedScene).instantiate()
+	else:
+		var mi := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.08
+		cyl.bottom_radius = 0.12
+		cyl.height = 0.5
+		mi.mesh = cyl
+		mi.position.y = 0.25
+		node = Node3D.new()
+		node.add_child(mi)
+	node.position = Player.cell_center(cell)
+	add_child(node)
+	_sprinkler_nodes[cell] = node
+
+
+func _remove_sprinkler(cell: Vector2i) -> void:
+	sprinklers.erase(cell)
+	if _sprinkler_nodes.has(cell):
+		(_sprinkler_nodes[cell] as Node).queue_free()
+		_sprinkler_nodes.erase(cell)
+
+
 func debris_at(cell: Vector2i) -> StringName:
 	return debris.get(cell, &"")
 
@@ -119,6 +186,8 @@ func debris_at(cell: Vector2i) -> StringName:
 ## 도구를 이 칸에 쓰면 무슨 일이 일어나는지. 빈 값이면 아무 일도 없다.
 ## 물뿌리개는 물 양이 걸려 있어 플레이어 쪽에서 따로 처리한다.
 func tool_action(tool: ItemData.Tool, cell: Vector2i) -> StringName:
+	if sprinklers.has(cell):
+		return &"pickup_sprinkler" if tool == ItemData.Tool.PICKAXE else &""
 	var d := debris_at(cell)
 	if d != &"":
 		var need: ItemData.Tool = DEBRIS[d]["tool"]
@@ -158,6 +227,10 @@ func do_tool_action(action: StringName, cell: Vector2i) -> StringName:
 			_remove_debris(cell)
 			_changed(cell)
 			return drop
+		&"pickup_sprinkler":
+			_remove_sprinkler(cell)
+			_changed(cell)
+			return &"sprinkler"
 		_:
 			return &""
 	_changed(cell)
@@ -214,6 +287,7 @@ func advance_day() -> void:
 		_update_crop_visual(cell)
 	for i in weeds_per_night:
 		_spawn_random_debris(2)
+	run_sprinklers()
 	_soil_dirty = true
 
 
@@ -235,7 +309,10 @@ func to_dict() -> Dictionary:
 	var out_debris := {}
 	for cell: Vector2i in debris:
 		out_debris["%d,%d" % [cell.x, cell.y]] = String(debris[cell])
-	return {"cells": out_cells, "debris": out_debris, "rng_state": _rng.state}
+	var out_spr := []
+	for cell: Vector2i in sprinklers:
+		out_spr.append("%d,%d" % [cell.x, cell.y])
+	return {"cells": out_cells, "debris": out_debris, "sprinklers": out_spr, "rng_state": _rng.state}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -243,6 +320,8 @@ func from_dict(d: Dictionary) -> void:
 		_set_crop_key(cell, "")
 	for cell in debris.keys():
 		_remove_debris(cell)
+	for cell in sprinklers.keys():
+		_remove_sprinkler(cell)
 	cells.clear()
 	var src_cells: Dictionary = d.get("cells", {})
 	for key: String in src_cells:
@@ -253,6 +332,10 @@ func from_dict(d: Dictionary) -> void:
 	var src_debris: Dictionary = d.get("debris", {})
 	for key: String in src_debris:
 		_add_debris(_parse_cell(key), StringName(src_debris[key]))
+	for key: String in d.get("sprinklers", []):
+		var cell := _parse_cell(key)
+		sprinklers[cell] = true
+		_add_sprinkler_visual(cell)
 	if d.has("rng_state"):
 		_rng.state = int(d["rng_state"])
 	_soil_dirty = true
@@ -490,7 +573,7 @@ func _spawn_random_debris(kind_index: int) -> void:
 	var kinds := [&"stone", &"twig", &"weed"]
 	for attempt in 20:
 		var cell := Vector2i(_rng.randi_range(area.position.x, area.end.x - 1), _rng.randi_range(area.position.y, area.end.y - 1))
-		if not debris.has(cell) and not cells.has(cell):
+		if not debris.has(cell) and not cells.has(cell) and not sprinklers.has(cell):
 			_add_debris(cell, kinds[kind_index])
 			return
 

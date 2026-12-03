@@ -26,6 +26,7 @@ func _ready() -> void:
 	_test_heart_events()
 	_test_bag_rules()
 	_test_journal()
+	_test_festivals()
 
 	_farm = load("res://scenes/farm.tscn").instantiate()
 	add_child(_farm)
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_grid = _farm.get_node("FarmGrid")
 	await _test_upgraded_tools()
 	await _test_bag_window()
+	await _test_chest_and_sprinklers()
 	await _test_event_in_town()
 	_finish()
 
@@ -272,6 +274,84 @@ func _cancel_event() -> InputEvent:
 	return e
 
 
+func _test_festivals() -> void:
+	PlayerState.reset()
+	Inventory.reset()
+	Relationships.reset()
+	Festivals.reset()
+	GameClock.year = 1
+	for season in 4:
+		var f := Festivals.of_season(season)
+		_expect(not f.is_empty() and int(f["day"]) >= 2 and int(f["day"]) <= 27, "계절 %d 축제가 있다" % season)
+		for npc: StringName in Festivals.SPOTS:
+			var n := Dialogue.lines(npc, "fest_%s" % f["id"], "ko").size()
+			_expect(n >= 1 and Dialogue.lines(npc, "fest_%s" % f["id"], "en").size() == n, "%s 축제 인사 (%s)" % [npc, f["id"]])
+	# 봄 꽃 축제
+	_set_date(0, 24)
+	GameClock.year = 1
+	GameClock.minutes = 9 * 60
+	_expect(Festivals.is_today() and not Festivals.is_on(), "축제 날 아침 9시는 아직 열리기 전")
+	GameClock.minutes = 12 * 60
+	_expect(Festivals.is_on(), "12시에는 축제 중")
+	var sol := Relationships.npc(&"sol")
+	var steps := Festivals.npc_steps(sol)
+	var at_fest := steps.filter(func(st: Dictionary) -> bool: return st["t"] == 9 * 60 + 30 and st["to"] == Festivals.SPOTS[&"sol"] and not st["inside"])
+	_expect(at_fest.size() == 1 and steps[steps.size() - 1]["inside"] and int(steps[steps.size() - 1]["t"]) == 17 * 60 + 30, "축제 날 솔은 9시 반에 광장에 나왔다가 17시 반에 집에 들어간다")
+	_expect(Journal.upcoming(9).any(func(e: Array) -> bool: return int(e[0]) == 24), "일지 일정에 축제가 있다")
+	var p0 := Relationships.points_of(&"bau")
+	_expect(Festivals.on_first_talk(&"bau") == "" and Relationships.points_of(&"bau") == p0 + Festivals.TALK_BONUS, "축제 날 첫 대화 호감도 +%d" % Festivals.TALK_BONUS)
+	var res := Festivals.play_host(0)
+	_expect(res["toast"] != "" and Festivals.has_played(), "꽃 축제 춤추기")
+	_expect(Relationships.points_of(&"mira") >= Festivals.ALL_BONUS, "춤추면 모두와 가까워진다")
+	_expect(Festivals.play_host(0)["toast"] == "", "놀거리는 한 해에 한 번")
+	# 가을 품평회: 호박은 1등
+	_set_date(2, 22)
+	GameClock.year = 1
+	GameClock.minutes = 12 * 60
+	Inventory.slots[5] = {"id": &"pumpkin", "count": 2}
+	var m0 := PlayerState.money
+	res = Festivals.play_host(5)
+	_expect(PlayerState.money == m0 + 1500 and Inventory.count_at(5) == 1, "품평회에 호박을 내면 1등 1,500G (%d)" % (PlayerState.money - m0))
+	# 여름 수박 잔치: 손에 든 게 없으면 못 한다
+	_set_date(1, 20)
+	GameClock.year = 1
+	GameClock.minutes = 12 * 60
+	Inventory.slots[6] = {}
+	_expect(Festivals.play_host(6)["toast"] == "" and not Festivals.has_played(), "작물이 없으면 잔치에 보탤 수 없다")
+	Inventory.slots[6] = {"id": &"watermelon", "count": 1}
+	m0 = PlayerState.money
+	Festivals.play_host(6)
+	_expect(PlayerState.money == m0 + 500 and Inventory.item_at(6) == null, "수박을 보태면 500G")
+	# 겨울 별빛 축제: 밤에 열리고, 주민이 선물을 준다(한 번)
+	_set_date(3, 25)
+	GameClock.year = 1
+	GameClock.minutes = 12 * 60
+	_expect(not Festivals.is_on(), "별빛 축제는 낮에는 열리지 않는다")
+	GameClock.minutes = 20 * 60
+	_expect(Festivals.is_on(), "별빛 축제는 밤에 열린다")
+	var seeds0 := Inventory.count_of(&"strawberry_seeds")
+	_expect(Festivals.on_first_talk(&"mira") != "" and Inventory.count_of(&"strawberry_seeds") == seeds0 + 5, "미라가 딸기 씨앗을 준다")
+	_expect(Festivals.on_first_talk(&"mira") == "", "선물은 한 번만")
+	# 축제 날은 비가 오지 않는다
+	_set_date(0, 1)
+	GameClock.year = 2
+	var rained := false
+	for i in 200:
+		if World.call("_roll_weather", 24) == World.RAIN:
+			rained = true
+	_expect(not rained, "축제 날에는 비가 오지 않는다")
+	var saved := Festivals.to_dict()
+	Festivals.reset()
+	Festivals.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	_expect(Festivals.played.size() == 3 and Festivals.star_gifts.size() == 1, "축제 기록 저장·불러오기")
+	Festivals.reset()
+	Relationships.reset()
+	Inventory.reset()
+	PlayerState.reset()
+	GameClock.minutes = GameClock.DAY_START_MINUTES
+	_set_date(0, 1)
+
+
 func _test_journal() -> void:
 	PlayerState.reset()
 	Journal.reset()
@@ -383,6 +463,80 @@ func _test_bag_window() -> void:
 	Inventory.reset()
 
 
+## 보관 상자(가방 ↔ 상자)와 스프링클러(만들기, 놓기, 아침 물주기, 줍기, 저장).
+func _test_chest_and_sprinklers() -> void:
+	Inventory.reset()
+	PlayerState.reset()
+	var chest := _farm.get_node("Props/StorageChest")
+	_expect(chest != null, "집 앞에 보관 상자가 있다")
+	Inventory.add_item(&"wood", 30)
+	Inventory.add_item(&"turnip", 4)
+	var wi := Inventory.slots.find_custom(func(sl: Dictionary) -> bool: return not sl.is_empty() and sl["id"] == &"wood")
+	_expect(chest.put_from_bag(wi) and Inventory.count_of(&"wood") == 0, "가방 칸을 통째로 상자에 넣는다")
+	Inventory.add_item(&"wood", 5)
+	_expect(chest.put_matching() >= 1 and Inventory.count_of(&"wood") == 0 and Inventory.count_of(&"turnip") == 4, "같은 물건만 넣기")
+	var ci: int = chest.slots.find_custom(func(sl: Dictionary) -> bool: return not sl.is_empty() and sl["id"] == &"wood")
+	_expect(int(chest.slots[ci]["count"]) == 35, "상자 안 나무 35개")
+	_expect(chest.take_to_bag(ci) and Inventory.count_of(&"wood") == 35 and chest.slots[ci].is_empty(), "상자에서 꺼낸다")
+	chest.put_matching()
+	chest.add(&"stone", 7)
+	var saved: Dictionary = chest.to_dict()
+	chest.from_dict({})
+	_expect(chest.slots.all(func(sl: Dictionary) -> bool: return sl.is_empty()), "빈 저장이면 상자가 빈다")
+	chest.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	_expect(chest.slots.any(func(sl: Dictionary) -> bool: return not sl.is_empty() and sl["id"] == &"stone" and int(sl["count"]) == 7), "상자 저장·불러오기")
+	chest.from_dict({})
+	# 스프링클러 만들기
+	Inventory.reset()
+	PlayerState.money = 1000
+	_expect(not PlayerState.can_craft(&"sprinkler"), "재료가 없으면 못 만든다")
+	Inventory.add_item(&"wood", 10)
+	Inventory.add_item(&"stone", 10)
+	_expect(PlayerState.craft(&"sprinkler") and Inventory.count_of(&"sprinkler") == 1 and PlayerState.money == 750, "스프링클러를 만든다 (250G, 나무·돌 5)")
+	# 놓기: 빈 땅에
+	var row := 10
+	for x in range(3, 9):
+		var c := Vector2i(x, row)
+		if _grid.debris_at(c) != &"":
+			_grid.do_tool_action(&"clear", c)
+		if _grid.is_tilled(c) or _grid.has_sprinkler(c):
+			_grid.cells.erase(c)
+			_grid.call("_remove_sprinkler", c)
+	_teleport(Vector2i(4, row), Vector3.RIGHT)
+	var si := Inventory.slots.find_custom(func(sl: Dictionary) -> bool: return not sl.is_empty() and sl["id"] == &"sprinkler")
+	Inventory.swap(si, 0)
+	Inventory.select(0)
+	await _frames(2)
+	var ghosts := _farm.get("_reach_cursors") as Array
+	_expect(ghosts.filter(func(g: Node3D) -> bool: return g.visible).size() >= 3, "스프링클러를 들면 물 닿는 칸이 보인다")
+	await _use()
+	var spot := Vector2i(5, row)
+	_expect(_grid.has_sprinkler(spot) and Inventory.count_of(&"sprinkler") == 0, "빈 땅에 스프링클러를 놓는다")
+	# 둘레 칸을 갈아 두면 다음 날 아침 젖어 있다
+	for d in FarmGrid.SPRINKLER_REACH:
+		var c: Vector2i = spot + d
+		if _grid.in_area(c) and not _grid.is_tilled(c) and not _grid.has_sprinkler(c):
+			if _grid.debris_at(c) != &"":
+				_grid.do_tool_action(&"clear", c)
+			_grid.do_tool_action(&"till", c)
+	_grid.advance_day()
+	var wet := 0
+	for d in FarmGrid.SPRINKLER_REACH:
+		if _grid.state(spot + d).get("watered", false):
+			wet += 1
+	_expect(wet >= 3, "아침에 둘레 칸이 젖어 있다 (%d)" % wet)
+	_expect(_grid.tool_action(ItemData.Tool.HOE, spot) == &"", "스프링클러 칸은 갈 수 없다")
+	var gs: Dictionary = _grid.to_dict()
+	_grid.from_dict(JSON.parse_string(JSON.stringify(gs)))
+	_expect(_grid.has_sprinkler(spot), "스프링클러 저장·불러오기")
+	# 곡괭이로 다시 줍는다
+	_expect(_grid.tool_action(ItemData.Tool.PICKAXE, spot) == &"pickup_sprinkler", "곡괭이로 주울 수 있다")
+	_grid.do_tool_action(&"pickup_sprinkler", spot)
+	_expect(not _grid.has_sprinkler(spot), "주우면 밭에서 사라진다")
+	Inventory.reset()
+	PlayerState.reset()
+
+
 func _bag_buttons(dialogs: Node) -> Array[Button]:
 	var out: Array[Button] = []
 	for g in dialogs.find_children("*", "GridContainer", true, false):
@@ -419,7 +573,7 @@ func _test_upgraded_tools() -> void:
 	Inventory.select(0)  # 괭이
 	await _frames(2)
 	var ghosts := _farm.get("_reach_cursors") as Array
-	_expect(ghosts.size() == 2 and ghosts.all(func(g: Node3D) -> bool: return g.visible), "손본 괭이를 들면 함께 닿는 칸이 보인다")
+	_expect(ghosts.filter(func(g: Node3D) -> bool: return g.visible).size() == 2, "손본 괭이를 들면 함께 닿는 칸 둘이 보인다")
 	var energy0 := PlayerState.energy
 	await _use()
 	var tilled := [4, 5, 6].filter(func(x: int) -> bool: return _grid.is_tilled(Vector2i(x, row)))

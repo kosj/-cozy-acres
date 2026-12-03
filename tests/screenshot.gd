@@ -3,7 +3,7 @@ extends Node
 ##   xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
 ##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
-##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship|journal]
+##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship|journal|chest|crafts]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
 
 func _ready() -> void:
@@ -46,6 +46,14 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(args.get("out", "user://screenshot.png"))
 		get_tree().quit()
 		return
+	# --day=N(+ --season) 은 장소를 만들기 전에 맞춘다(축제 장식·주민 일과가 날짜를 본다).
+	if args.has("day"):
+		GameClock.day = int(args["day"])
+	if args.has("season"):
+		GameClock.season = int(args["season"]) as GameClock.Season
+	if args.has("time"):
+		var hm0: PackedStringArray = args["time"].split(":")
+		GameClock.minutes = int(hm0[0]) * 60 + int(hm0[1])
 	var farm: Node = load("res://scenes/%s.tscn" % location).instantiate()
 	add_child(farm)
 	await get_tree().process_frame
@@ -132,6 +140,11 @@ func _ready() -> void:
 		var who: Npc = farm.get_node("Npcs/%s" % args["talk"])
 		var dialogs := get_tree().get_first_node_in_group(&"dialogs")
 		dialogs.call("show_dialogue", who.data, Dialogue.pick(who.data.id, "intro"), 1.0)
+	# --interact=npc → 이미 아는 사이로 두고 말을 건다(고르기 창·축제 놀거리 확인용)
+	if args.has("interact"):
+		var who: Npc = farm.get_node("Npcs/%s" % args["interact"])
+		Relationships.met[who.data.id] = true
+		who.interact(farm.get_node("Player"))
 	# --ui=summary|social|confirm|choose|toast → 그 창을 띄운 채 찍는다(UI 모습 확인용).
 	if args.has("ui"):
 		var dialogs := get_tree().get_first_node_in_group(&"dialogs")
@@ -178,6 +191,19 @@ func _ready() -> void:
 					dialogs.call("open_bag", bin)
 				else:
 					dialogs.call("open_bag")
+			"chest", "crafts":
+				var chest := World.current_scene().get_node_or_null("Props/StorageChest")
+				for id in [&"turnip", &"carrot", &"wood", &"stone", &"fiber", &"potato"]:
+					Inventory.add_item(id, 9)
+				chest.call("add", &"wood", 120)
+				chest.call("add", &"stone", 45)
+				chest.call("add", &"strawberry", 14)
+				chest.call("add", &"garlic_seeds", 20)
+				if args["ui"] == "chest":
+					dialogs.call("open_chest", chest)
+				else:
+					PlayerState.money = 600
+					dialogs.call("open_crafts", Relationships.npc(&"bau"))
 			"journal":
 				for id in [&"turnip", &"potato", &"carrot", &"strawberry", &"garlic"]:
 					EventBus.item_shipped.emit(id, 12)
@@ -237,6 +263,8 @@ func _build_demo(farm: Node) -> void:
 		data["cells"]["%d,6" % (2 + x)] = {"tilled": true, "watered": x < 2, "crop": "", "age": 0}
 	for p in [[11, 3, "stone"], [12, 7, "twig"], [9, 9, "weed"], [13, 2, "weed"], [10, 6, "stone"]]:
 		data["debris"]["%d,%d" % [p[0], p[1]]] = p[2]
+	if args.has("sprinklers"):
+		data["sprinklers"] = ["8,3", "5,6"]
 	grid.from_dict(data)
 	var player: Player = farm.get_node("Player")
 	player.global_position = Player.cell_center(Vector2i(5, 7))
