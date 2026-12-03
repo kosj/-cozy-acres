@@ -53,6 +53,9 @@ msgstr "Couldn't load the village. Try again in a moment"
 msgid "마을을 불러오는 중… %d%%"
 msgstr "Loading the village… %d%%"
 
+msgid "연결이 느려 다시 받는 중이에요 (%d번째)"
+msgstr "Slow connection, trying again (attempt %d)"
+
 msgid "마을 가는 길"
 msgstr "To the village"
 

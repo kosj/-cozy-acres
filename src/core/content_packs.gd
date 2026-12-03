@@ -27,7 +27,38 @@ const PACKS := {
 const LOCATION_PACKS := {&"town": &"town"}
 const MANIFEST := "packs.json"
 const CACHE_DIR := "user://packs"
-const MAX_TRIES := 4
+const MAX_TRIES := 6
+## 전체 시간 제한은 두지 않는다. 휴대폰처럼 느린 연결에서는 12MB 를 받는 데 1분이 넘게 걸리기도 해서,
+## 예전처럼 60초에 끊으면 끝나 갈 무렵 처음부터 다시 받기를 되풀이했다. 대신 이만큼(초) 한 바이트도 오지 않으면 다시 받는다.
+const STALL_SECONDS := 25.0
+## 한 프레임에 읽는 최대 크기(HTTPRequest 로 받을 때).
+const CHUNK_BYTES := 1 << 20
+## 웹에서는 묶음 파일을 브라우저 fetch 로 받는다. 스레드 없는 웹의 HTTPRequest 는 프레임마다 조각 하나(약 64KB)만 읽어서
+## 화면이 느린 휴대폰(초당 몇 프레임)에서는 빠른 인터넷에서도 몇십 초가 걸렸다. fetch 는 프레임과 상관없이 받고,
+## 다 받으면 한 번에 PackedByteArray 로 넘겨받는다. 넘겨받기가 안 되는 브라우저면 HTTPRequest 로 돌아간다.
+const JS_FETCH := """(function (url) {
+  const ctl = new AbortController();
+  const s = window.__cozyPack = {done: false, ok: false, got: 0, total: 0, err: '', buf: null, ctl: ctl};
+  fetch(url, {signal: ctl.signal}).then(async (r) => {
+    if (!r.ok) { s.err = 'HTTP ' + r.status; s.done = true; return; }
+    s.total = Number(r.headers.get('Content-Length') || 0);
+    const reader = r.body.getReader();
+    const parts = [];
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      parts.push(value);
+      s.got += value.length;
+    }
+    const out = new Uint8Array(s.got);
+    let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    s.buf = out;
+    s.ok = true;
+    s.done = true;
+  }).catch((e) => { s.err = String(e); s.done = true; });
+  return 'started';
+})(%s)"""
 
 enum State { IDLE, MANIFEST, DOWNLOADING, READY, FAILED }
 
@@ -45,6 +76,12 @@ var _base_url := ""
 var _http: HTTPRequest
 var _queue: Array[StringName] = []
 var _current: StringName = &""
+## 멈춤 감시: 마지막으로 받은 바이트 수와 그때 시각(ms)
+var _last_bytes := -1
+var _last_change_ms := 0
+## 브라우저 fetch 로 받는 중인지, 이 브라우저에서 fetch 받기를 써도 되는지
+var _js_active := false
+var _js_usable := true
 
 
 func _ready() -> void:
@@ -59,8 +96,8 @@ func _ready() -> void:
 		_progress[id] = 1.0 if _state[id] == State.READY else 0.0
 	_http = HTTPRequest.new()
 	_http.use_threads = false
-	_http.download_chunk_size = 262144
-	_http.timeout = 60.0
+	_http.download_chunk_size = CHUNK_BYTES
+	_http.timeout = 0.0
 	add_child(_http)
 	_http.request_completed.connect(_on_request_completed)
 
@@ -77,6 +114,11 @@ func progress(id: StringName) -> float:
 
 func has_failed(id: StringName) -> bool:
 	return _state.get(id, State.READY) == State.FAILED
+
+
+## 지금까지 다시 받은 횟수(0 = 첫 시도). 기다림 화면에 보여 준다.
+func retries(id: StringName) -> int:
+	return int(_tries.get(id, 0))
 
 
 ## 그 장소에 필요한 묶음 id. 없으면 &"".
@@ -148,11 +190,21 @@ func _start_download(id: StringName) -> void:
 	var url := _base_url + file
 	if not sha.is_empty():
 		url += "?v=" + sha.substr(0, 12)
+	if OS.has_feature("web") and _js_usable:
+		_last_bytes = -1
+		_last_change_ms = Time.get_ticks_msec()
+		# eval 은 JS 참/거짓을 정수로 돌려주므로 글자로 확인한다.
+		_js_active = str(JavaScriptBridge.eval(JS_FETCH % JSON.stringify(url), true)) == "started"
+		if _js_active:
+			return
+		_js_usable = false
 	_request(url)
 
 
 ## 본문은 메모리로 받는다(웹에서 download_file 로 바로 쓰면 파일이 남지 않는 경우가 있었다). 마을 묶음은 20MB 정도.
 func _request(url: String) -> void:
+	_last_bytes = -1
+	_last_change_ms = Time.get_ticks_msec()
 	var err := _http.request(url)
 	if err != OK:
 		_retry(_current, "요청 실패 (%s)" % error_string(err))  # notr: 개발자 기록
@@ -172,10 +224,15 @@ func _on_request_completed(result: int, code: int, _headers: PackedStringArray, 
 				_manifest = parsed
 		_start_download(id)
 		return
-	var cached := _cache_path(id)
 	if not ok:
 		_retry(id, "받기 실패 (결과 %d, HTTP %d)" % [result, code])  # notr: 개발자 기록
 		return
+	_receive(id, body)
+
+
+## 다 받은 묶음: 해시를 맞춰 보고 user:// 에 저장한 뒤 얹는다.
+func _receive(id: StringName, body: PackedByteArray) -> void:
+	var cached := _cache_path(id)
 	var sha: String = _manifest.get(String(id), {}).get("sha256", "")
 	if not sha.is_empty():
 		var ctx := HashingContext.new()
@@ -217,15 +274,17 @@ func _finish(id: StringName, path: String, sha: String) -> void:
 
 
 func _retry(id: StringName, reason: String) -> void:
+	_js_abort()
 	_tries[id] = int(_tries.get(id, 0)) + 1
 	push_warning("[ContentPacks] %s: %s (%d/%d)" % [id, reason, _tries[id], MAX_TRIES])
 	if _tries[id] >= MAX_TRIES or not local_dir.is_empty():
 		_fail(id, reason)
 		return
 	_state[id] = State.IDLE
+	_progress[id] = 0.0
 	_current = &""
-	# 1, 2, 4초 … 뒤에 다시
-	await get_tree().create_timer(pow(2.0, _tries[id] - 1), true, false, true).timeout
+	# 1, 2, 4초 … 뒤에 다시(최대 8초)
+	await get_tree().create_timer(minf(pow(2.0, _tries[id] - 1), 8.0), true, false, true).timeout
 	_queue.push_front(id)
 	_next()
 
@@ -239,12 +298,75 @@ func _fail(id: StringName, reason: String) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _current != &"" and _state.get(_current) == State.DOWNLOADING:
+	if _current == &"":
+		return
+	var st: int = _state.get(_current, State.IDLE)
+	if st != State.DOWNLOADING and st != State.MANIFEST:
+		return
+	if _js_active:
+		_poll_js()
+		return
+	var got := _http.get_downloaded_bytes()
+	var now := Time.get_ticks_msec()
+	if got != _last_bytes:
+		_last_bytes = got
+		_last_change_ms = now
+	elif now - _last_change_ms > int(STALL_SECONDS * 1000.0):
+		# 한동안 아무것도 오지 않았다: 끊고 다시 받는다.
+		_http.cancel_request()
+		_retry(_current, "%d초 동안 받지 못함 (%d바이트에서 멈춤)" % [int(STALL_SECONDS), got])  # notr: 개발자 기록
+		return
+	if st == State.DOWNLOADING:
 		var total := _http.get_body_size()
 		if total <= 0:
 			total = int(_manifest.get(String(_current), {}).get("bytes", 0))
 		if total > 0:
-			_progress[_current] = clampf(float(_http.get_downloaded_bytes()) / float(total), 0.0, 0.99)
+			_progress[_current] = clampf(float(got) / float(total), 0.0, 0.99)
+
+
+## 브라우저 fetch 진행을 본다. 다 받으면 바이트를 넘겨받아 _receive 로.
+func _poll_js() -> void:
+	var id := _current
+	var info: Variant = JSON.parse_string(str(JavaScriptBridge.eval(
+		"(function(){const s=window.__cozyPack;return s?JSON.stringify([s.got,s.total,s.done,s.ok,s.err]):'null';})()", true)))
+	if not info is Array:
+		_js_active = false
+		_js_usable = false
+		_retry(id, "브라우저 받기 상태를 읽지 못함")  # notr: 개발자 기록
+		return
+	var got := int(info[0])
+	var total := int(info[1])
+	if total <= 0:
+		total = int(_manifest.get(String(id), {}).get("bytes", 0))
+	if total > 0:
+		_progress[id] = clampf(float(got) / float(total), 0.0, 0.99)
+	var now := Time.get_ticks_msec()
+	if got != _last_bytes:
+		_last_bytes = got
+		_last_change_ms = now
+	if not info[2]:
+		if now - _last_change_ms > int(STALL_SECONDS * 1000.0):
+			_retry(id, "%d초 동안 받지 못함 (%d바이트에서 멈춤)" % [int(STALL_SECONDS), got])  # notr: 개발자 기록
+		return
+	_js_active = false
+	if not info[3]:
+		_retry(id, "받기 실패 (%s)" % str(info[4]))  # notr: 개발자 기록
+		return
+	var body: Variant = JavaScriptBridge.eval("window.__cozyPack.buf", true)
+	JavaScriptBridge.eval("window.__cozyPack = null", true)
+	if not body is PackedByteArray or (body as PackedByteArray).size() != got:
+		# 이 브라우저에서는 바이트 넘겨받기가 안 된다: 다음부터 HTTPRequest 로 받는다.
+		_js_usable = false
+		_retry(id, "브라우저에서 받은 바이트를 넘겨받지 못함")  # notr: 개발자 기록
+		return
+	print("[ContentPacks] %s: 브라우저로 받음 (%.1fMB)" % [id, got / 1e6])
+	_receive(id, body)
+
+
+func _js_abort() -> void:
+	if _js_active:
+		_js_active = false
+		JavaScriptBridge.eval("(function(){const s=window.__cozyPack;if(s){s.ctl.abort();}window.__cozyPack=null;})()", true)
 
 
 # ---------------------------------------------------------------- 도우미

@@ -253,6 +253,8 @@ func _wait_for_pack(to: StringName) -> bool:
 	_loading.visible = true
 	while not ContentPacks.is_ready(pack) and not ContentPacks.has_failed(pack):
 		_loading.text = tr("마을을 불러오는 중… %d%%") % int(ContentPacks.progress(pack) * 100.0)
+		if ContentPacks.retries(pack) > 0:
+			_loading.text += "\n" + tr("연결이 느려 다시 받는 중이에요 (%d번째)") % (ContentPacks.retries(pack) + 1)
 		await get_tree().process_frame
 	_loading.visible = false
 	return ContentPacks.is_ready(pack)

@@ -367,36 +367,40 @@ msgstr ""
 msgid "일"
 msgstr ""
 
-#: src/core/world.gd:178
+#: src/core/world.gd:181
 msgid "벌써 자정이에요. 새벽 2시가 되기 전에 잠자리에 드세요"
 msgstr ""
 
-#: src/core/world.gd:180
+#: src/core/world.gd:183
 msgid "새벽 1시예요. 졸음이 쏟아져요"
 msgstr ""
 
-#: src/core/world.gd:182
+#: src/core/world.gd:185
 msgid "눈이 감겨요… 30분 안에 자지 않으면 쓰러져요"
 msgstr ""
 
-#: src/core/world.gd:215
+#: src/core/world.gd:218
 msgid "비"
 msgstr ""
 
-#: src/core/world.gd:217
+#: src/core/world.gd:220
 msgid "눈"
 msgstr ""
 
-#: src/core/world.gd:218
+#: src/core/world.gd:221
 msgid "맑음"
 msgstr ""
 
-#: src/core/world.gd:234
+#: src/core/world.gd:237
 msgid "마을을 불러오지 못했습니다. 잠시 뒤 다시 가 보세요"
 msgstr ""
 
-#: src/core/world.gd:252
+#: src/core/world.gd:255
 msgid "마을을 불러오는 중… %d%%"
+msgstr ""
+
+#: src/core/world.gd:257
+msgid "연결이 느려 다시 받는 중이에요 (%d번째)"
 msgstr ""
 
 #: src/farming/farm_grid.gd:21 data/items/stone.tres:9

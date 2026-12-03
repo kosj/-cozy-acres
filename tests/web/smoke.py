@@ -81,7 +81,7 @@ async def run(args):
 
         ok_farm = await wait_for("[World] farm", args.timeout)
         print(f"농장 들어옴: {ok_farm} ({time.time() - t0:.1f}초)")
-        ok_town = await wait_for("[ContentPacks] town", 120) if ok_farm else False
+        ok_town = await wait_for("[ContentPacks] town 준비됨", 120) if ok_farm else False
         print(f"마을 묶음 받음: {ok_town} ({time.time() - t0:.1f}초)")
         # 묶음을 받으면 게임이 스스로 농장 길목으로 걸어 들어간다(?walk_town). 마을 씬까지 실제로 떠야 한다.
         ok_enter = await wait_for("[World] town", 60) if ok_town else False

@@ -132,6 +132,8 @@ func _ready() -> void:
 	_refresh_texts()
 	_place_corners.call_deferred()
 	_pan.call_deferred()
+	# 웹: 첫 화면에서부터 마을 에셋 묶음을 뒤에서 받기 시작한다(휴대폰에서 곧장 마을로 가도 덜 기다리게).
+	ContentPacks.ensure_all()
 	# 브라우저 검사용: 주소에 ?autostart 가 있으면 바로 새 게임(tests/web/smoke.py)
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.search", true)).contains("autostart"):
 		_start.call_deferred(true)
