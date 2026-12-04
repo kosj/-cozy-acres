@@ -102,6 +102,7 @@ func refresh() -> void:
 		picture.texture = item.icon if item else null
 		picture.visible = item != null and item.icon != null
 		swatch.visible = item != null and item.icon == null
+		count.add_theme_color_override("font_color", Look.INK)
 		if item == null:
 			count.text = ""
 			continue
@@ -114,6 +115,9 @@ func refresh() -> void:
 			swatch.add_theme_stylebox_override("panel", sb)
 		if item.tool == ItemData.Tool.WATERING_CAN:
 			count.text = str(PlayerState.water)
+			# 비었으면 붉게: 채워야 한다는 표시
+			if PlayerState.water <= 0:
+				count.add_theme_color_override("font_color", Look.SEAL)
 		elif item.is_stackable():
 			count.text = str(Inventory.count_at(i))
 		else:

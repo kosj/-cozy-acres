@@ -156,7 +156,7 @@ func _add_sprinkler_visual(cell: Vector2i) -> void:
 		return
 	var node: Node3D
 	if ResourceLoader.exists(SPRINKLER_MODEL):
-		node = (load(SPRINKLER_MODEL) as PackedScene).instantiate()
+		node = (ResKeep.load_kept(SPRINKLER_MODEL) as PackedScene).instantiate()
 	else:
 		var mi := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()

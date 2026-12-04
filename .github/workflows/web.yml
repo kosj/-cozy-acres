@@ -142,7 +142,8 @@ jobs:
       - name: Pack split test (main pack + town pack are complete)
         # 프로젝트 폴더 밖에서 돌려야 한다(안에서 돌리면 res:// 가 폴더의 파일도 보여서 묶음 검사가 틀린다).
         working-directory: build/web
-        run: godot --headless --main-pack index.pck --script "$GITHUB_WORKSPACE/tests/packs_test.gd" -- --pack-dir="$GITHUB_WORKSPACE/build/web"
+        # --pack-delay: 받는 척 2초. 다 받기 전 길목에 들어선 경우(농장에 머물다가 넘어감)까지 본다.
+        run: godot --headless --main-pack index.pck --script "$GITHUB_WORKSPACE/tests/packs_test.gd" -- --pack-dir="$GITHUB_WORKSPACE/build/web" --pack-delay=2
 
       # 내보낸 빌드를 헤드리스 크롬으로 띄워 농장에 들어가고 마을 묶음을 받는지, 스크립트 오류가 없는지 본다.
       # 줄인 웹 엔진에 필요한 기능이 빠졌으면 여기서 걸린다.

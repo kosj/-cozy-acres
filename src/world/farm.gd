@@ -131,7 +131,7 @@ func _place_chest() -> void:
 
 ## 밭 북쪽과 서쪽에 울타리를 치고, 집과 연못 쪽으로 드나들 틈을 남긴다.
 func _place_fences() -> void:
-	var fence: PackedScene = load("res://assets/models/props/prop_fence_wood_a.glb")
+	var fence: PackedScene = ResKeep.load_kept("res://assets/models/props/prop_fence_wood_a.glb")
 	var area := _grid.area
 	for x in range(area.position.x, area.end.x):
 		if x in [2, 3]:

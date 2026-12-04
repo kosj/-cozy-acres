@@ -39,7 +39,7 @@ extends Resource
 func load_model() -> PackedScene:
 	if model_path.is_empty() or not ResourceLoader.exists(model_path):
 		return null
-	return load(model_path) as PackedScene
+	return ResKeep.load_kept(model_path) as PackedScene
 
 
 ## 선물 반응: &"loved", &"liked", &"disliked", &"neutral"

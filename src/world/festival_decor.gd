@@ -46,7 +46,7 @@ func _ready() -> void:
 		var path: String = "res://assets/models/" + p[0]
 		if not ResourceLoader.exists(path):
 			continue
-		var m := (load(path) as PackedScene).instantiate() as Node3D
+		var m := (ResKeep.load_kept(path) as PackedScene).instantiate() as Node3D
 		m.position = p[1]
 		m.scale = Vector3.ONE * float(p[2])
 		m.rotation.y = rng.randf_range(0.0, TAU)

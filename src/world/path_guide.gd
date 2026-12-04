@@ -1,7 +1,7 @@
 class_name PathGuide
 extends Node3D
 ## 바닥 길 안내: 지금 할 일이 있는 곳까지 걸어갈 길을 땅 위 꺾쇠 화살표로 보여 준다.
-##   - 할 일은 튜토리얼 단계 → 건넬 물건이 있는 게시판 부탁 → 오늘 열린 축제(아직 참여 전) 순서로 고른다(current_goal).
+##   - 할 일은 빈 물뿌리개 채우기 → 튜토리얼 단계 → 건넬 물건이 있는 게시판 부탁 → 오늘 열린 축제(아직 참여 전) 순서로 고른다(current_goal).
 ##   - 튜토리얼 단계는 다른 장소에 있으면 그쪽으로 가는 출입구까지 안내한다. 부탁·축제는 마을 안에서만 안내한다.
 ##   - 길은 장소의 고정 충돌체(건물·울타리·나무·연못·덤불·경계 벽)를 0.5m 칸에 찍은 AStarGrid2D 로 찾는다.
 ##     밭의 돌·나뭇가지는 길을 찾을 때마다 다시 막는다(치우면 바로 열린다).
@@ -87,6 +87,10 @@ func _ready() -> void:
 ## 안내할 곳이 없으면 빈 사전.
 func current_goal() -> Dictionary:
 	var here: StringName = World.location
+	# 빈 물뿌리개를 들고 있으면 무엇보다 먼저 물 뜨는 곳으로.
+	var refill := _refill_goal(here)
+	if not refill.is_empty():
+		return refill
 	var tut := get_tree().get_first_node_in_group(&"tutorial")
 	if tut and tut.call("is_active"):
 		var g := _tutorial_goal(tut.call("current_id"), here)
@@ -104,6 +108,23 @@ func current_goal() -> Dictionary:
 			return {"at": &"town", "pos": host.global_position, "near": 1.4, "why": &"festival"}
 		return _town_goal(&"festival", here, "Markers/FountainSouth", 1.4)
 	return {}
+
+
+## 빈 물뿌리개를 들고 있을 때 물 뜨는 곳: 농장은 가장 가까운 연못 가, 마을은 광장 분수(겨울에 얼면 농장 연못으로).
+## 물이 남아 있거나 다른 것을 들고 있으면 빈 사전.
+func _refill_goal(here: StringName) -> Dictionary:
+	var item := Inventory.selected_item()
+	if item == null or item.tool != ItemData.Tool.WATERING_CAN or PlayerState.water > 0:
+		return {}
+	var grid := _loc.get_node_or_null("FarmGrid") as FarmGrid
+	if grid:
+		var p: Variant = _pond_target(grid)
+		return {} if p == null else {"at": here, "pos": p, "near": 1.6, "why": &"refill"}
+	for n in get_tree().get_nodes_in_group(FountainWater.GROUP):
+		var f := n as FountainWater
+		if f and f.is_flowing() and _loc.is_ancestor_of(f):
+			return {"at": here, "pos": f.global_position, "near": FountainWater.REFILL_REACH - 0.3, "why": &"refill"}
+	return {"at": &"farm", "why": &"refill"} if here != &"farm" else {}
 
 
 func _tutorial_goal(step: StringName, here: StringName) -> Dictionary:

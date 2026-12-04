@@ -131,7 +131,7 @@ msgstr ""
 msgid "수확 품평회 %s! +%sG"
 msgstr ""
 
-#: src/core/forage.gd:97 src/ui/dialogs.gd:188 src/world/player.gd:481 src/world/player.gd:539
+#: src/core/forage.gd:97 src/ui/dialogs.gd:188 src/world/player.gd:591 src/world/player.gd:656
 msgid "가방이 가득 찼습니다"
 msgstr ""
 
@@ -139,7 +139,7 @@ msgstr ""
 msgid "%s을(를) 주웠어요"
 msgstr ""
 
-#: src/core/game_clock.gd:13 src/ui/boot.gd:142
+#: src/core/game_clock.gd:13 src/ui/boot.gd:144
 msgid "봄"
 msgstr ""
 
@@ -155,7 +155,7 @@ msgstr ""
 msgid "겨울"
 msgstr ""
 
-#: src/core/game_clock.gd:115 src/ui/boot.gd:251
+#: src/core/game_clock.gd:115 src/ui/boot.gd:253
 msgid "{year}년차 {season} {day}일"
 msgstr ""
 
@@ -367,40 +367,40 @@ msgstr ""
 msgid "일"
 msgstr ""
 
-#: src/core/world.gd:181
+#: src/core/world.gd:174
 msgid "벌써 자정이에요. 새벽 2시가 되기 전에 잠자리에 드세요"
 msgstr ""
 
-#: src/core/world.gd:183
+#: src/core/world.gd:176
 msgid "새벽 1시예요. 졸음이 쏟아져요"
 msgstr ""
 
-#: src/core/world.gd:185
+#: src/core/world.gd:178
 msgid "눈이 감겨요… 30분 안에 자지 않으면 쓰러져요"
 msgstr ""
 
-#: src/core/world.gd:218
+#: src/core/world.gd:211
 msgid "비"
 msgstr ""
 
-#: src/core/world.gd:220
+#: src/core/world.gd:213
 msgid "눈"
 msgstr ""
 
-#: src/core/world.gd:221
+#: src/core/world.gd:214
 msgid "맑음"
 msgstr ""
 
-#: src/core/world.gd:237
-msgid "마을을 불러오지 못했습니다. 잠시 뒤 다시 가 보세요"
+#: src/core/world.gd:245
+msgid "마을을 받지 못해 다시 받고 있어요. 준비되면 알려 드릴게요"
 msgstr ""
 
-#: src/core/world.gd:255
-msgid "마을을 불러오는 중… %d%%"
+#: src/core/world.gd:247
+msgid "마을을 준비하는 중이에요 (%d%%). 준비되면 알려 드릴게요"
 msgstr ""
 
-#: src/core/world.gd:257
-msgid "연결이 느려 다시 받는 중이에요 (%d번째)"
+#: src/core/world.gd:263
+msgid "마을 준비가 끝났어요. 이제 마을에 갈 수 있어요"
 msgstr ""
 
 #: src/farming/farm_grid.gd:21 data/items/stone.tres:9
@@ -471,35 +471,35 @@ msgstr ""
 msgid "이제 게시판 부탁 보상이 25% 늘어요"
 msgstr ""
 
-#: src/ui/boot.gd:146 src/ui/credits.gd:37 src/ui/dialogs.gd:1381
+#: src/ui/boot.gd:148 src/ui/credits.gd:37 src/ui/dialogs.gd:1381
 msgid "만든 것과 라이선스"
 msgstr ""
 
-#: src/ui/boot.gd:236
+#: src/ui/boot.gd:238
 msgid "저장된 게임을 지우고 새로 시작할까요?"
 msgstr ""
 
-#: src/ui/boot.gd:243
+#: src/ui/boot.gd:245
 msgid "새로 시작"
 msgstr ""
 
-#: src/ui/boot.gd:245 src/ui/dialogs.gd:68
+#: src/ui/boot.gd:247 src/ui/dialogs.gd:68
 msgid "취소"
 msgstr ""
 
-#: src/ui/boot.gd:247
+#: src/ui/boot.gd:249
 msgid "이어 하기"
 msgstr ""
 
-#: src/ui/boot.gd:256
+#: src/ui/boot.gd:258
 msgid "새 게임"
 msgstr ""
 
-#: src/ui/boot.gd:258
+#: src/ui/boot.gd:260
 msgid "시작하기"
 msgstr ""
 
-#: src/ui/boot.gd:284
+#: src/ui/boot.gd:286
 msgid "불러오는 중…"
 msgstr ""
 
@@ -699,7 +699,7 @@ msgstr ""
 msgid "칸을 고른 뒤 다른 칸을 누르면 자리를 바꿔요. 맨 윗줄은 손에 드는 칸이에요."
 msgstr ""
 
-#: src/ui/dialogs.gd:784 src/world/player.gd:373
+#: src/ui/dialogs.gd:784 src/world/player.gd:404
 msgid "먹기"
 msgstr ""
 
@@ -987,12 +987,20 @@ msgstr ""
 msgid "마우스 휠"
 msgstr ""
 
-#: src/ui/hud.gd:28
+#: src/ui/hud.gd:32
 msgid "주민"
 msgstr ""
 
-#: src/ui/hud.gd:41
+#: src/ui/hud.gd:45
 msgid "일지"
+msgstr ""
+
+#: src/ui/hud.gd:185
+msgid "마을 준비 중 %d%%"
+msgstr ""
+
+#: src/ui/hud.gd:187
+msgid "마을을 받지 못했어요"
 msgstr ""
 
 #: src/ui/touch_controls.gd:35 src/ui/touch_controls.gd:52
@@ -1011,7 +1019,7 @@ msgstr ""
 msgid "상점"
 msgstr ""
 
-#: src/ui/touch_controls.gd:47 src/world/player.gd:584
+#: src/ui/touch_controls.gd:47 src/world/player.gd:701
 msgid "잡초 뽑기"
 msgstr ""
 
@@ -1019,7 +1027,7 @@ msgstr ""
 msgid "뽑기"
 msgstr ""
 
-#: src/ui/touch_controls.gd:47 src/world/player.gd:586
+#: src/ui/touch_controls.gd:47 src/world/player.gd:703
 msgid "시든 작물 치우기"
 msgstr ""
 
@@ -1029,6 +1037,14 @@ msgstr ""
 
 #: src/ui/touch_controls.gd:47
 msgid "선물"
+msgstr ""
+
+#: src/ui/touch_controls.gd:47 src/world/player.gd:708 src/world/player.gd:714
+msgid "물 채우기"
+msgstr ""
+
+#: src/ui/touch_controls.gd:47
+msgid "채우기"
 msgstr ""
 
 #: src/ui/touch_controls.gd:73
@@ -1060,7 +1076,7 @@ msgid "물 주기"
 msgstr ""
 
 #: src/ui/tutorial.gd:16
-msgid "2번 칸 물뿌리개를 들고 씨앗 심은 흙에 {use}. 물이 떨어지면 연못에서 채워요."
+msgid "2번 칸 물뿌리개를 들고 씨앗 심은 흙에 {use}. 물이 떨어지면 연못 가에 서서 물뿌리개를 한 번 더 쓰면 가득 차요."
 msgstr ""
 
 #: src/ui/tutorial.gd:17
@@ -1215,39 +1231,55 @@ msgstr ""
 msgid "게시판 (부탁 %d)"
 msgstr ""
 
-#: src/world/player.gd:350
+#: src/world/player.gd:381
 msgid "%s은(는) 출하 상자에 넣어 팔 수 있습니다"
 msgstr ""
 
-#: src/world/player.gd:356
+#: src/world/player.gd:387
 msgid "빈 땅에만 놓을 수 있어요"
 msgstr ""
 
-#: src/world/player.gd:372
+#: src/world/player.gd:403
 msgid "%s을(를) 먹을까요? 기력 +%d"
 msgstr ""
 
-#: src/world/player.gd:373
+#: src/world/player.gd:404
 msgid "그만두기"
 msgstr ""
 
-#: src/world/player.gd:391 src/world/player.gd:434
+#: src/world/player.gd:422 src/world/player.gd:464
 msgid "너무 지쳤습니다. 오늘은 쉬세요"
 msgstr ""
 
-#: src/world/player.gd:424
+#: src/world/player.gd:496
 msgid "물뿌리개를 가득 채웠습니다"
 msgstr ""
 
-#: src/world/player.gd:430
-msgid "물뿌리개가 비었습니다. 연못에서 채우세요"
+#: src/world/player.gd:544
+msgid "물뿌리개가 비었어요. 바닥 화살표를 따라 연못에 가서 채우세요"
 msgstr ""
 
-#: src/world/player.gd:475
+#: src/world/player.gd:544
+msgid "물뿌리개가 비었어요. 연못 가에 서서 물뿌리개를 쓰면 채워져요"
+msgstr ""
+
+#: src/world/player.gd:546
+msgid "물뿌리개가 비었어요. 바닥 화살표를 따라 광장 분수에 가서 채우세요"
+msgstr ""
+
+#: src/world/player.gd:546
+msgid "물뿌리개가 비었어요. 광장 분수 곁에서 물뿌리개를 쓰면 채워져요"
+msgstr ""
+
+#: src/world/player.gd:548
+msgid "물뿌리개가 비었어요. 분수가 얼었으니 농장 연못에서 채우세요"
+msgstr ""
+
+#: src/world/player.gd:585
 msgid "괭이로 간 땅에만 심을 수 있습니다"
 msgstr ""
 
-#: src/world/player.gd:582
+#: src/world/player.gd:699
 msgid "수확"
 msgstr ""
 
@@ -1267,11 +1299,11 @@ msgstr ""
 msgid "상자가 가득 찼어요"
 msgstr ""
 
-#: src/world/town.gd:92
+#: src/world/town.gd:95
 msgid "잡화점\n9시~17시"
 msgstr ""
 
-#: src/world/town.gd:93
+#: src/world/town.gd:96
 msgid "농장 가는 길"
 msgstr ""
 

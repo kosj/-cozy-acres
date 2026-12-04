@@ -22,7 +22,7 @@ func _ready() -> void:
 
 func _build_visual() -> void:
 	if ResourceLoader.exists(MODEL):
-		add_child((load(MODEL) as PackedScene).instantiate())
+		add_child((ResKeep.load_kept(MODEL) as PackedScene).instantiate())
 		return
 	var mi := MeshInstance3D.new()
 	var box := BoxMesh.new()

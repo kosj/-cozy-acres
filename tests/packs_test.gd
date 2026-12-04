@@ -2,7 +2,7 @@ extends SceneTree
 ## 나눈 웹 묶음이 완전한지 확인한다. 내보낸 기본 묶음(index.pck)으로 게임을 띄우고,
 ## 마을 묶음(town.pck)을 로컬 폴더에서 얹은 뒤 농장 → 마을로 가서 건물·소품·주민 모델이 모두 불러와지는지 본다.
 ##   godot --headless --main-pack build/web/index.pck --script <저장소>/tests/packs_test.gd -- --pack-dir=build/web
-## 기다림 화면을 찍으려면(화면 있는 실행): -- --pack-dir=build/web --pack-delay=3 --shot=/tmp/wait.png
+## 받는 중 화면(농장 + 진행률 쪽지)을 찍으려면(화면 있는 실행): -- --pack-dir=build/web --pack-delay=3 --shot=/tmp/wait.png
 ## 기본 묶음에 마을 에셋이 섞여 있거나(나누기 실패), 마을 묶음에 빠진 파일이 있으면 종료 코드 1.
 
 const TOWN_MODELS := [
@@ -34,21 +34,33 @@ func _run() -> void:
 	current_scene = farm
 	for i in 5:
 		await process_frame
-	# 마을로 가면 묶음을 기다렸다가 넘어가야 한다.
+	# 묶음을 다 얹기 전에 마을 길목에 들어서면 화면을 막지 않고 농장에 머문다(진행률 알림).
 	var shot := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			shot = a.trim_prefix("--shot=")
-	if shot.is_empty():
-		await world.travel(&"town", &"from_farm")
-	else:
-		world.travel(&"town", &"from_farm")
-		await create_timer(1.5, true).timeout
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(shot)
-		print("saved ", shot)
+	if not cp.is_ready(&"town"):
+		# 길목에 들어선다: 농장에 머물다가, 다 받았을 때 아직 길목에 서 있으면 바로 마을로 넘어간다.
+		var player: Node3D = farm.get_node("Player")
+		player.global_position = (farm.get_node("ToTown") as Node3D).global_position
+		for i in 3:
+			await physics_frame
+		await process_frame
+		_expect(world.location == &"farm" and not world.is_busy() and not paused, "묶음이 덜 왔으면 화면을 막지 않고 농장에 머문다")
+		if not shot.is_empty():
+			await create_timer(1.0, true).timeout
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(shot)
+			print("saved ", shot)
+		var waited := 0.0
+		while world.location != &"town" and waited < 30.0:
+			await create_timer(0.1, true).timeout
+			waited += 0.1
+		_expect(world.location == &"town", "다 받았을 때 길목에 서 있으면 바로 마을로 넘어간다")
 		while world.is_busy():
 			await process_frame
+	else:
+		await world.travel(&"town", &"from_farm")
 	for i in 10:
 		await process_frame
 	_expect(cp.is_ready(&"town"), "마을 묶음을 얹었다")

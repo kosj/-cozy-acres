@@ -193,7 +193,7 @@ func _process(_delta: float) -> void:
 
 func _model(path: String) -> PackedScene:
 	var full := MODELS + path
-	return load(full) as PackedScene if ResourceLoader.exists(full) else null
+	return ResKeep.load_kept(full) as PackedScene if ResourceLoader.exists(full) else null
 
 
 func _spawn_building(b: Dictionary) -> void:

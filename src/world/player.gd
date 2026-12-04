@@ -356,8 +356,15 @@ func use_tool() -> void:
 		_ask_eat(item)
 		return
 	if grid == null:
-		# 밭이 없는 곳: 도구는 휘두르기만 하고 아무 일도 없다.
+		# 밭이 없는 곳: 물뿌리개는 분수 곁에서 채울 수 있고, 다른 도구는 휘두르기만 하고 아무 일도 없다.
 		if item.kind == ItemData.Kind.TOOL:
+			if item.tool == ItemData.Tool.WATERING_CAN:
+				var spot: Variant = _water_near()
+				if spot != null and PlayerState.water < PlayerState.max_water:
+					_refill(spot)
+					return
+				if PlayerState.water <= 0:
+					_empty_can_notice()
 			var anim := &"water" if item.tool == ItemData.Tool.WATERING_CAN else &"swing"
 			_act(anim, item.tool, func() -> void: pass)
 		return
@@ -441,18 +448,17 @@ func _apply_tool_action(tool: int, action: StringName, cell: Vector2i, debris_ki
 
 func _use_watering_can(cell: Vector2i) -> void:
 	var tool := ItemData.Tool.WATERING_CAN
-	if grid.is_water(cell):
-		_act(&"water", tool, func() -> void:
-			PlayerState.refill_water()
-			EventBus.fx_requested.emit(&"water", cell)
-			EventBus.toast.emit(tr("물뿌리개를 가득 채웠습니다"))
-			AudioDirector.play_sfx("sfx_water_refill"))
-		return
-	if not grid.can_water(cell):
+	# 겨눈 칸이 물이면 채운다. 물을 줄 칸이 아니거나 물뿌리개가 비었을 때 바로 옆이 물이어도 채운다
+	# (연못 가에 서기만 하면 칸을 정확히 겨누지 않아도 된다).
+	var spot: Variant = _water_near()
+	if grid.is_water(cell) or (spot != null and PlayerState.water < PlayerState.max_water and (PlayerState.water <= 0 or not grid.can_water(cell))):
+		_refill(cell if grid.is_water(cell) else spot)
 		return
 	if PlayerState.water <= 0:
-		EventBus.toast.emit(tr("물뿌리개가 비었습니다. 연못에서 채우세요"))
+		_empty_can_notice()
 		AudioDirector.play_sfx("sfx_water_empty")
+		return
+	if not grid.can_water(cell):
 		return
 	if not PlayerState.use_energy(Balance.data.tool_energy):
 		EventBus.toast.emit(tr("너무 지쳤습니다. 오늘은 쉬세요"))
@@ -462,12 +468,92 @@ func _use_watering_can(cell: Vector2i) -> void:
 	for c in reach_cells(cell, PlayerState.reach(&"watering_can")):
 		if (c == cell or grid.can_water(c)) and PlayerState.use_water():
 			targets.append(c)
+	var emptied := PlayerState.water <= 0
 	_act(&"water", tool, func() -> void:
 		for c in targets:
 			grid.water(c)
 			EventBus.fx_requested.emit(&"water", c)
 		AudioDirector.play_sfx("sfx_water_pour")
-		EventBus.tool_used.emit(tool, cell, true))
+		EventBus.tool_used.emit(tool, cell, true)
+		# 방금 마지막 물을 썼으면 어디서 채우는지 바로 알려 준다(바닥 길 안내도 물가로 바뀐다).
+		if emptied:
+			_empty_can_notice())
+
+
+## 물뿌리개 채우기: spot 은 물 칸(Vector2i) 또는 분수 위치(Vector3).
+func _refill(spot: Variant) -> void:
+	if spot is Vector2i:
+		_face_cell(spot)
+	elif spot is Vector3:
+		var to: Vector3 = spot - global_position
+		to.y = 0.0
+		if to.length() > 0.05:
+			facing = to.normalized()
+	_act(&"water", ItemData.Tool.WATERING_CAN, func() -> void:
+		PlayerState.refill_water()
+		if spot is Vector2i:
+			EventBus.fx_requested.emit(&"water", spot)
+		EventBus.toast.emit(tr("물뿌리개를 가득 채웠습니다"))
+		AudioDirector.play_sfx("sfx_water_refill"))
+
+
+## 물을 뜰 수 있는 곳: 농장에서는 겨눈 칸이 물이면 그 칸, 아니면 몸 둘레 8칸 중 바라보는 쪽에 가장 가까운 물 칸.
+## 마을에서는 곁에 있는 흐르는 분수 위치(Vector3). 없으면 null.
+func _water_near() -> Variant:
+	if grid:
+		if grid.is_water(target_cell):
+			return target_cell
+		var me := current_cell()
+		var best: Variant = null
+		var best_dot := -2.0
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				var c := me + Vector2i(dx, dz)
+				if grid.is_water(c):
+					var to := cell_center(c) - global_position
+					to.y = 0.0
+					var d := facing.dot(to.normalized()) if to.length() > 0.01 else 1.0
+					if d > best_dot:
+						best_dot = d
+						best = c
+		return best
+	for n in get_tree().get_nodes_in_group(FountainWater.GROUP):
+		var f := n as FountainWater
+		if f == null or not f.is_flowing() or not f.is_visible_in_tree():
+			continue
+		var to := f.global_position - global_position
+		to.y = 0.0
+		if to.length() <= FountainWater.REFILL_REACH:
+			return f.global_position
+	return null
+
+
+## 물뿌리개를 들고 있고 덜 찼는데 곁에 물이 있으면 그곳(_water_near), 아니면 null. "물 채우기" 안내에 쓴다.
+func refill_spot() -> Variant:
+	var item := Inventory.selected_item()
+	if item == null or item.tool != ItemData.Tool.WATERING_CAN or PlayerState.water >= PlayerState.max_water:
+		return null
+	return _water_near()
+
+
+## 물뿌리개가 비었을 때: 지금 있는 곳에서 어디로 가서 채우는지 알려 준다.
+func _empty_can_notice() -> void:
+	var guide := PathGuide.is_enabled()
+	var text := ""
+	if grid:
+		text = tr("물뿌리개가 비었어요. 바닥 화살표를 따라 연못에 가서 채우세요") if guide else tr("물뿌리개가 비었어요. 연못 가에 서서 물뿌리개를 쓰면 채워져요")
+	elif _fountain_flowing():
+		text = tr("물뿌리개가 비었어요. 바닥 화살표를 따라 광장 분수에 가서 채우세요") if guide else tr("물뿌리개가 비었어요. 광장 분수 곁에서 물뿌리개를 쓰면 채워져요")
+	else:
+		text = tr("물뿌리개가 비었어요. 분수가 얼었으니 농장 연못에서 채우세요")
+	EventBus.toast.emit(text)
+
+
+func _fountain_flowing() -> bool:
+	for n in get_tree().get_nodes_in_group(FountainWater.GROUP):
+		if (n as FountainWater).is_flowing():
+			return true
+	return false
 
 
 ## 겨눈 칸부터 플레이어에서 멀어지는 방향으로 n칸. 손본 도구가 닿는 칸들.
@@ -527,10 +613,17 @@ func interact() -> void:
 			_face_cell(cell)
 			_act(&"pull", -1, _apply_tool_action.bind(-1, &"clear_dead", cell, &""))
 			return
+	var spot: Variant = refill_spot()
+	if spot != null and PlayerState.water <= 0:
+		_refill(spot)
+		return
 	var obj := _interactable_candidate()
 	if obj:
 		_face_cell(Vector2i(floori(obj.global_position.x), floori(obj.global_position.z)))
 		obj.interact(self)
+		return
+	if spot != null:
+		_refill(spot)
 
 
 ## 대상 칸이 다 자란 작물이면 그 칸, 아니면 몸 주변 8칸 중 바라보는 쪽에 가장 가까운 다 자란 작물.
@@ -609,9 +702,16 @@ func _update_prompt() -> void:
 		elif grid.is_dead(target_cell):
 			text = tr("시든 작물 치우기")
 	if text.is_empty():
-		var obj := _interactable_candidate()
-		if obj:
-			text = obj.get_prompt(self)
+		var spot: Variant = refill_spot()
+		# 빈 물뿌리개로 물가에 왔으면 채우기가 먼저(분수 곁에 선 주민보다). 조금이라도 남았으면 주민·물건이 먼저.
+		if spot != null and PlayerState.water <= 0:
+			text = tr("물 채우기")
+		else:
+			var obj := _interactable_candidate()
+			if obj:
+				text = obj.get_prompt(self)
+			elif spot != null:
+				text = tr("물 채우기")
 	if text != _prompt:
 		_prompt = text
 		EventBus.prompt_changed.emit(text)

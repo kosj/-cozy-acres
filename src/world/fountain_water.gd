@@ -25,6 +25,11 @@ const STREAM_PHASE := -2.0
 const STREAM_TOP := 1.84
 const STREAM_BEND := 0.14
 
+## 물뿌리개를 채울 수 있는 물가 무리(플레이어·길 안내가 찾는다)와, 분수 가운데에서 이만큼(m) 안이면 채울 수 있는 거리.
+## 분수 충돌 반지름 1.75m + 몸 0.3m + 팔 0.6m 쯤.
+const GROUP := &"water_source"
+const REFILL_REACH := 2.7
+
 var _surfaces: Array[ShaderMaterial] = []
 var _streams: Array[Node3D] = []
 var _jet: CPUParticles3D
@@ -33,6 +38,7 @@ var _splash: CPUParticles3D
 
 func _ready() -> void:
 	name = "FountainWater"
+	add_to_group(GROUP)
 	_surfaces.append(_surface(BASIN_Y, BASIN_R, PEDESTAL_R, STREAM_R + STREAM_BEND * 0.6, STREAMS))
 	_surfaces.append(_surface(BOWL_Y, BOWL_R, 0.13, 0.0, 1))
 	var length := STREAM_TOP - BASIN_Y

@@ -3,7 +3,7 @@ extends Node
 ##   xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
 ##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
-##       [--step=튜토리얼 단계 id] [--deliver]
+##       [--step=튜토리얼 단계 id] [--deliver] [--emptycan]
 ##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship|journal|chest|crafts]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
 
@@ -81,6 +81,14 @@ func _ready() -> void:
 			GameClock.day = d
 			Requests.on_new_day()
 		Inventory.add_item(Requests.active[0]["item"], int(Requests.active[0]["count"]))
+	# --emptycan → 빈 물뿌리개를 든다(물 채우기 길 안내 확인용)
+	if args.has("emptycan"):
+		for i in Inventory.HOTBAR_SIZE:
+			var it := Inventory.item_at(i)
+			if it and it.tool == ItemData.Tool.WATERING_CAN:
+				Inventory.select(i)
+		PlayerState.water = 0
+		PlayerState.water_changed.emit(0, PlayerState.max_water)
 	if args.has("clean"):
 		for t in get_tree().get_nodes_in_group(&"tutorial"):
 			t.set("finished", true)

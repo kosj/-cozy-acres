@@ -17,6 +17,10 @@ var _menu: Button
 var _bag: Button
 var _journal: Button
 var _pause: Button
+## 웹에서 마을 에셋을 뒤에서 받는 동안 일력 아래에 작게 보이는 진행률 쪽지
+var _pack_chip: PanelContainer
+var _pack_label: Label
+var _pack_t := 0.0
 
 
 func _ready() -> void:
@@ -82,6 +86,14 @@ func _ready() -> void:
 	_toast.z_index = 9  # 창(z 8) 위에도 보이게
 	add_child(_toast)
 
+	_pack_chip = PanelContainer.new()
+	_pack_chip.theme_type_variation = &"SlipPanel"
+	_pack_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pack_label = Look.body("", Look.SIZE_S, Look.INK_SOFT)
+	_pack_chip.add_child(_pack_label)
+	_pack_chip.visible = false
+	add_child(_pack_chip)
+
 	EventBus.prompt_changed.connect(_on_prompt_changed)
 	EventBus.toast.connect(_show_toast)
 	EventBus.input_mode_changed.connect(func(_t: bool) -> void:
@@ -95,7 +107,11 @@ func _ready() -> void:
 	_layout.call_deferred()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_pack_t -= delta
+	if _pack_t <= 0.0:
+		_pack_t = 0.25
+		_update_pack_chip()
 	# 터치 "도구" 버튼은 액션 상태만 바꾸므로 여기서 눌림을 확인한다.
 	if _dialogs_open():
 		return
@@ -161,6 +177,27 @@ func _open_social() -> void:
 		dialogs.call("open_social")
 
 
+## 마을 묶음을 받는 중이면(웹) "마을 준비 중 37%"를 일력 아래에 띄운다. 다 받으면 사라진다.
+func _update_pack_chip() -> void:
+	var pack := ContentPacks.pack_for_location(&"town")
+	var show := pack != &"" and not ContentPacks.is_ready(pack) and World.location != &"town"
+	if show:
+		var text := tr("마을 준비 중 %d%%") % int(ContentPacks.progress(pack) * 100.0)
+		if ContentPacks.has_failed(pack):
+			text = tr("마을을 받지 못했어요")
+		if _pack_label.text != text:
+			_pack_label.text = text
+			_place_pack_chip()
+	if show != _pack_chip.visible:
+		_pack_chip.visible = show
+		_place_pack_chip()
+
+
+func _place_pack_chip() -> void:
+	_pack_chip.reset_size()
+	_pack_chip.position = Vector2(_calendar.position.x + _calendar.size.x - _pack_chip.size.x, _calendar.position.y + _calendar.size.y + 8.0)
+
+
 ## 화면 크기와 입력 방식에 맞춰 자리를 잡는다.
 ## 세로 화면 + 터치일 때는 핫바가 조이스틱·버튼과 겹치므로 그 위로 올린다.
 func _layout() -> void:
@@ -178,6 +215,7 @@ func _layout() -> void:
 	_hotbar.position = Vector2((view.x - _hotbar.size.x) * 0.5, view.y - _hotbar.size.y - MARGIN - lift)
 	_place_prompt()
 	_place_toast()
+	_place_pack_chip()
 
 
 func _place_prompt() -> void:

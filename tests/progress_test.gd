@@ -354,6 +354,7 @@ func _test_guide_farm() -> void:
 	var exit: Node3D = _farm.get_node("ToTown")
 	_expect((st["target"] as Vector3).distance_to(exit.global_position) < 0.1, "마을 가기 단계면 마을로 나가는 길목까지 안내한다")
 	_expect(st["chevrons"] > 0 and st["length"] > 20.0, "길목까지 길이 이어진다 (%.1fm)" % st["length"])
+	await _test_refill_farm(guide)
 	# 끄기
 	PathGuide._enabled = false
 	await _seconds(0.6)
@@ -366,6 +367,59 @@ func _test_guide_farm() -> void:
 	Requests.reset()
 	await _seconds(0.6)
 	_expect(guide.current_goal().is_empty() or guide.current_goal().get("why") == &"festival", "할 일이 없으면 안내하지 않는다")
+
+
+func _slot_of(id: StringName) -> int:
+	for i in Inventory.HOTBAR_SIZE:
+		var it := Inventory.item_at(i)
+		if it and it.id == id:
+			return i
+	return -1
+
+
+func _empty_can() -> void:
+	PlayerState.water = 0
+	PlayerState.water_changed.emit(0, PlayerState.max_water)
+
+
+## 물 채우기: 빈 물뿌리개를 들면 연못으로 안내하고, 연못 가에서는 '물 채우기' 안내와 함께 행동·도구 어느 쪽으로도 가득 찬다.
+func _test_refill_farm(guide: PathGuide) -> void:
+	var farm_script := preload("res://src/world/farm.gd")
+	var pond: Vector3 = farm_script.POND_CENTER
+	var radius: float = farm_script.POND_RADIUS
+	Inventory.select(_slot_of(&"watering_can"))
+	_empty_can()
+	_teleport(Vector2i(2, -3), Vector3.BACK)
+	await _seconds(0.9)
+	var st := guide.debug_state()
+	_expect(st["goal"].get("why") == &"refill", "빈 물뿌리개를 들면 무엇보다 먼저 연못으로 안내한다 (%s)" % st["goal"].get("why"))
+	_expect(st["chevrons"] > 0 and (st["target"] as Vector3).distance_to(pond) < radius + 1.0, "화살표가 연못까지 이어진다")
+	# 다른 것을 들면 연못 안내는 사라진다
+	Inventory.select(_slot_of(&"hoe"))
+	await _seconds(0.6)
+	_expect(guide.debug_state()["goal"].get("why") != &"refill", "물뿌리개를 내려놓으면 연못 안내를 하지 않는다")
+	Inventory.select(_slot_of(&"watering_can"))
+	# 연못 가: 안내 글 + 행동 버튼으로 채우기
+	_player.global_position = pond + Vector3(radius + 0.5, 0, 0)
+	_player.velocity = Vector3.ZERO
+	_player.facing = Vector3.LEFT
+	await _seconds(0.5)
+	_expect(_player.refill_spot() != null, "연못 가에서는 물을 뜰 수 있다")
+	_expect(_player._prompt == "물 채우기", "연못 가에서 '물 채우기' 안내가 뜬다 (%s)" % _player._prompt)
+	_expect(guide.debug_state()["chevrons"] == 0, "연못 가에 닿으면 화살표가 사라진다")
+	_player.interact()
+	await _frames(2)
+	while _player.is_busy():
+		await get_tree().process_frame
+	_expect(PlayerState.water == PlayerState.max_water, "행동 버튼으로 물뿌리개가 가득 찬다 (%d)" % PlayerState.water)
+	# 연못을 등지고(물 줄 칸이 아닌 곳을 겨눠도) 비었으면 도구 쓰기로도 채워진다
+	_empty_can()
+	_player.facing = Vector3.RIGHT
+	_player._update_facing_cell(true)
+	_player._update_target()
+	await _use()
+	_expect(PlayerState.water == PlayerState.max_water, "연못 바로 곁이면 칸을 정확히 겨누지 않아도 채워진다 (%d)" % PlayerState.water)
+	_expect(_player.refill_spot() == null, "가득 차면 '물 채우기' 안내가 없다")
 
 
 func _test_guide_town() -> void:
@@ -382,6 +436,21 @@ func _test_guide_town() -> void:
 	_expect(st["goal"].get("why") == &"request", "건넬 물건이 있으면 게시판으로 안내한다 (%s)" % st["goal"].get("why"))
 	_expect((st["target"] as Vector3).distance_to(board.global_position) < 0.1 and st["chevrons"] > 0, "게시판까지 화살표가 이어진다")
 	Requests.reset()
+	# 마을에서 물뿌리개가 비면 광장 분수로 안내하고, 분수 곁에서 쓰면 가득 찬다
+	if fountain and fountain.is_flowing():
+		Inventory.select(_slot_of(&"watering_can"))
+		_empty_can()
+		_player.global_position = Vector3(0, 0, -18)
+		await _seconds(1.2)
+		st = guide.debug_state()
+		_expect(st["goal"].get("why") == &"refill" and (st["target"] as Vector3).distance_to(fountain.global_position) < 0.1 and st["chevrons"] > 0, "마을에서 빈 물뿌리개를 들면 분수로 안내한다 (%s)" % st["goal"].get("why"))
+		_player.global_position = fountain.global_position + Vector3(0, 0, 2.3)
+		_player.velocity = Vector3.ZERO
+		_player.facing = Vector3.FORWARD
+		await _seconds(0.5)
+		_expect(_player._prompt == "물 채우기", "분수 곁에서 '물 채우기' 안내가 뜬다 (%s)" % _player._prompt)
+		await _use()
+		_expect(PlayerState.water == PlayerState.max_water, "분수 곁에서 물뿌리개를 쓰면 가득 찬다 (%d)" % PlayerState.water)
 
 
 func _seconds(t: float) -> void:

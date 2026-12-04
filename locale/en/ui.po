@@ -64,6 +64,9 @@ msgstr "Clear"
 msgid "선물"
 msgstr "Gift"
 
+msgid "채우기"
+msgstr "Fill"
+
 msgid "사용"
 msgstr "Use"
 
@@ -116,8 +119,8 @@ msgstr "Hold the turnip seeds (slot 5) and {use} on tilled soil."
 msgid "물 주기"
 msgstr "Water the seeds"
 
-msgid "2번 칸 물뿌리개를 들고 씨앗 심은 흙에 {use}. 물이 떨어지면 연못에서 채워요."
-msgstr "Hold the watering can (slot 2) and {use} on planted soil. Refill it at the pond when it runs dry."
+msgid "2번 칸 물뿌리개를 들고 씨앗 심은 흙에 {use}. 물이 떨어지면 연못 가에 서서 물뿌리개를 한 번 더 쓰면 가득 차요."
+msgstr "Hold the watering can (slot 2) and {use} on planted soil. When it runs dry, stand at the pond's edge and use the can again to fill it."
 
 msgid "씨앗 모두 심기"
 msgstr "Plant all your seeds"

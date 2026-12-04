@@ -42,8 +42,8 @@ var _needs_day_start := true
 var _busy := false
 var _rng := RandomNumberGenerator.new()
 var _fade: ColorRect
-## 묶음을 받는 동안 어두운 화면 가운데 보이는 글자
-var _loading: Label
+## 묶음이 다 오기 전에 출입구에 들어섰던 장소(준비되면 알려 주거나, 아직 길목에 서 있으면 바로 넘어간다)
+var _asked_for: Dictionary = {}  # 장소 id -> 출발점 이름
 
 
 func _ready() -> void:
@@ -58,14 +58,7 @@ func _ready() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_fade)
-	_loading = Label.new()
-	_loading.set_anchors_preset(Control.PRESET_CENTER)
-	_loading.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_loading.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Look.style_hand(_loading, Look.SIZE_XL, Look.PAGE)
-	_loading.visible = false
-	layer.add_child(_loading)
+	ContentPacks.pack_ready.connect(_on_pack_ready)
 	EventBus.day_ended.connect(_on_day_ended)
 	EventBus.time_changed.connect(_late_night_warning)
 
@@ -137,7 +130,7 @@ func begin_game() -> void:
 		tomorrow = _roll_weather(2)
 	_needs_day_start = true
 	_pending_spawn = &"wake"
-	var next: Node = (load(LOCATIONS[&"farm"]) as PackedScene).instantiate()
+	var next: Node = (ResKeep.load_kept(LOCATIONS[&"farm"]) as PackedScene).instantiate()
 	var old := get_tree().current_scene
 	get_tree().root.add_child(next)
 	get_tree().current_scene = next
@@ -224,19 +217,19 @@ func weather_name(w: StringName = &"") -> String:
 # ---------------------------------------------------------------- 장소 이동
 
 ## 출입구(LocationExit)가 부른다. 화면을 어둡게 하고 장소를 바꾼 뒤 다시 밝힌다.
+## 그 장소의 에셋 묶음(웹의 마을)이 아직 다 오지 않았으면 화면을 막고 기다리지 않는다: 진행률만 알려 주고
+## 농장에서 계속 놀게 둔 뒤, 다 오면 알려 준다(그때까지 길목에 서 있으면 바로 넘어간다).
 func travel(to: StringName, spawn: StringName) -> void:
 	if _busy or not LOCATIONS.has(to) or not GameClock.running:
+		return
+	var pack := ContentPacks.pack_for_location(to)
+	if pack != &"" and not ContentPacks.is_ready(pack):
+		_not_ready_yet(to, spawn, pack)
 		return
 	_busy = true
 	get_tree().paused = true
 	EventBus.prompt_changed.emit("")
 	await _fade_to(1.0)
-	if not await _wait_for_pack(to):
-		get_tree().paused = false
-		await _fade_to(0.0)
-		EventBus.toast.emit(tr("마을을 불러오지 못했습니다. 잠시 뒤 다시 가 보세요"))
-		_busy = false
-		return
 	_swap(to, spawn)
 	await get_tree().process_frame
 	get_tree().paused = false
@@ -244,20 +237,43 @@ func travel(to: StringName, spawn: StringName) -> void:
 	_busy = false
 
 
-## 그 장소에 필요한 에셋 묶음을 다 받을 때까지 진행률을 보여 주며 기다린다. 실패하면 false.
-func _wait_for_pack(to: StringName) -> bool:
-	var pack := ContentPacks.pack_for_location(to)
-	if pack == &"" or ContentPacks.is_ready(pack):
-		return true
+func _not_ready_yet(to: StringName, spawn: StringName, pack: StringName) -> void:
+	var failed := ContentPacks.has_failed(pack)
 	ContentPacks.ensure(pack)
-	_loading.visible = true
-	while not ContentPacks.is_ready(pack) and not ContentPacks.has_failed(pack):
-		_loading.text = tr("마을을 불러오는 중… %d%%") % int(ContentPacks.progress(pack) * 100.0)
-		if ContentPacks.retries(pack) > 0:
-			_loading.text += "\n" + tr("연결이 느려 다시 받는 중이에요 (%d번째)") % (ContentPacks.retries(pack) + 1)
-		await get_tree().process_frame
-	_loading.visible = false
-	return ContentPacks.is_ready(pack)
+	_asked_for[to] = spawn
+	if failed:
+		EventBus.toast.emit(tr("마을을 받지 못해 다시 받고 있어요. 준비되면 알려 드릴게요"))
+	else:
+		EventBus.toast.emit(tr("마을을 준비하는 중이에요 (%d%%). 준비되면 알려 드릴게요") % int(ContentPacks.progress(pack) * 100.0))
+
+
+## 묶음이 다 왔다: 기다리던 장소가 있으면 알려 주고, 아직 그 길목에 서 있으면 바로 넘어간다.
+func _on_pack_ready(pack: StringName) -> void:
+	for to: StringName in _asked_for.keys():
+		if ContentPacks.pack_for_location(to) != pack:
+			continue
+		var spawn: StringName = _asked_for[to]
+		_asked_for.erase(to)
+		if not GameClock.running or location == to:
+			continue
+		var exit := _exit_with_player(to)
+		if exit and not _busy:
+			travel(to, spawn)
+		else:
+			EventBus.toast.emit(tr("마을 준비가 끝났어요. 이제 마을에 갈 수 있어요"))
+
+
+## 플레이어가 지금 들어서 있는, to 로 가는 출입구
+func _exit_with_player(to: StringName) -> LocationExit:
+	if not is_instance_valid(_current):
+		return null
+	var player := _current.get_node_or_null("Player") as Node3D
+	if player == null:
+		return null
+	for c in _current.get_children():
+		if c is LocationExit and c.to == to and (c as LocationExit).overlaps_body(player):
+			return c
+	return null
 
 
 func _swap(to: StringName, spawn: StringName) -> void:
@@ -271,7 +287,8 @@ func _swap(to: StringName, spawn: StringName) -> void:
 		_current.queue_free()
 	_current = null
 	_pending_spawn = spawn
-	var next: Node = (load(LOCATIONS[to]) as PackedScene).instantiate()
+	# 장소 씬은 한 번 읽으면 붙잡아 둔다(오갈 때마다 다시 읽지 않게).
+	var next: Node = (ResKeep.load_kept(LOCATIONS[to]) as PackedScene).instantiate()
 	parent.add_child(next)
 	if was_current:
 		get_tree().current_scene = next
