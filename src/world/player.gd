@@ -60,6 +60,11 @@ var _mouse_cell_valid := false
 ## 발소리: 걸은 거리를 모아 한 걸음 길이가 되면 바닥 종류에 맞는 소리를 낸다.
 var _step_dist := 0.0
 var _step_variant := 0
+## 몸은 물리(초당 60번)로 움직이지만, 그림(Visual)과 카메라는 그 사이를 이어 화면 주사율대로 부드럽게 따라간다.
+## 휴대폰처럼 프레임이 들쭉날쭉하거나 120Hz 화면이면, 그대로 두면 걸을 때 캐릭터가 덜컥덜컥 움직인다.
+var _phys_prev := Vector3.ZERO
+var _phys_now := Vector3.ZERO
+var _yaw_target := 0.0
 var _mouse_cell := Vector2i.ZERO
 
 
@@ -112,6 +117,7 @@ func face_direction(dir: Vector3) -> void:
 		return
 	facing = dir.normalized()
 	_visual.rotation.y = atan2(facing.x, facing.z)
+	_yaw_target = _visual.rotation.y
 	_update_facing_cell(true)
 
 
@@ -168,6 +174,7 @@ func debug_action_length(anim: StringName, tool: int) -> float:
 
 func _process(delta: float) -> void:
 	_busy = maxf(_busy - delta, 0.0)
+	_smooth_visual(delta)
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if _busy > 0.0:
 		pass  # 한 번 하는 동작이 재생 중
@@ -214,12 +221,29 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
+	_phys_prev = global_position
 	move_and_slide()
+	_phys_now = global_position
 	_footsteps(delta)
-
-	var target_yaw := atan2(facing.x, facing.z)
-	_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 1.0 - exp(-turn_sharpness * delta))
+	_yaw_target = atan2(facing.x, facing.z)
 	_update_facing_cell()
+
+
+## 그림을 지난 물리 자리와 지금 물리 자리 사이(이번 프레임 몫)에 두고, 도는 것도 프레임마다 부드럽게 한다.
+func _smooth_visual(delta: float) -> void:
+	if global_position.distance_squared_to(_phys_now) > 0.0001:
+		# 물리 밖에서 옮겨졌다(처음 놓기, 순간 이동): 이어 붙이지 않고 바로 그 자리
+		_phys_prev = global_position
+		_phys_now = global_position
+	_visual.position = view_position() - global_position
+	_visual.rotation.y = lerp_angle(_visual.rotation.y, _yaw_target, 1.0 - exp(-turn_sharpness * delta))
+
+
+## 화면에 보이는 자리(물리 사이를 이은 자리). 카메라가 이 점을 따라간다.
+func view_position() -> Vector3:
+	if global_position.distance_squared_to(_phys_now) > 0.0001:
+		return global_position
+	return _phys_prev.lerp(_phys_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
 
 
 # ---------------------------------------------------------------- 발소리

@@ -31,6 +31,8 @@ func _ready() -> void:
 	_make_bounds()
 	# 지금 할 일이 있는 곳까지 땅 위 화살표로 길을 보여 준다.
 	add_child(PathGuide.new())
+	# 처음 보일 그림의 셰이더를 화면이 밝아지는 동안 미리 그려 둔다(웹·휴대폰에서 "처음"마다 멈추지 않게).
+	add_child(Warmup.new())
 	World.weather_changed.connect(func(_w: StringName) -> void: _play_audio())
 	EventBus.time_changed.connect(func(_m: int) -> void: _play_audio())
 	_play_audio()

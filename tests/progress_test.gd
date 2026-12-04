@@ -370,6 +370,8 @@ func _test_guide_farm() -> void:
 
 func _test_guide_town() -> void:
 	var town := World.current_scene()
+	var fountain := town.find_child("FountainWater", true, false) as FountainWater
+	_expect(fountain != null and fountain.is_flowing() == (GameClock.season != GameClock.Season.WINTER), "광장 분수에 물이 흐른다(겨울에는 언다)")
 	var guide: PathGuide = town.get_node("PathGuide")
 	Requests.active.append({"npc": &"mira", "item": &"turnip", "count": 1, "reward": 100, "points": 150, "due": GameClock.total_days() + 5, "line": 0})
 	Inventory.add_item(&"turnip", 1)

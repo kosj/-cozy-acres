@@ -107,6 +107,7 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 		var worst_right := 0.0
 		var lowest := INF
 		var closest := INF
+		var leg_gap := INF
 		for anim_name in ["idle", "walk", "run"]:
 			var a := anim.get_animation(anim_name)
 			for i in 16:
@@ -121,11 +122,20 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 				if tool != ItemData.Tool.WATERING_CAN:
 					var head := _bone(sk, vis, "Head") + Vector3(0, 0.14, 0.02)
 					closest = minf(closest, Geometry3D.get_closest_point_to_segment(head, grip, tip).distance_to(head))
+				else:
+					# 통 가운데(손잡이 아래)에서 오른쪽 넓적다리·정강이까지
+					var body := grip + Vector3(0, -0.17, 0)
+					for seg in [["RightUpLeg", "RightLeg"], ["RightLeg", "RightFoot"]]:
+						var la := _bone(sk, vis, seg[0])
+						var lb := _bone(sk, vis, seg[1])
+						leg_gap = minf(leg_gap, Geometry3D.get_closest_point_to_segment(body, la, lb).distance_to(body))
 		_expect(rig.is_shown(tool), "%s 도구가 손에 보인다" % label)
 		_expect(worst_right <= 0.07, "%s 오른손이 자루에 붙어 있다 (가장 멀 때 %.3fm)" % [label, worst_right])
 		_expect(lowest >= 0.15, "%s 도구가 땅에 끌리지 않는다 (가장 낮을 때 %.2fm)" % [label, lowest])
 		if tool != ItemData.Tool.WATERING_CAN:
 			_expect(closest >= 0.17, "%s 자루가 머리를 뚫지 않는다 (가장 가까울 때 %.2fm)" % [label, closest])
+		else:
+			_expect(leg_gap >= 0.16, "%s 걷고 뛸 때 다리가 통을 지나가지 않는다 (가장 가까울 때 %.2fm)" % [label, leg_gap])
 	anim.speed_scale = 1.0
 	player.debug_carry(-1)
 	await get_tree().process_frame

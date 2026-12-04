@@ -31,7 +31,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _target:
 		var w := 1.0 - exp(-follow_sharpness * delta)
-		global_position = global_position.lerp(_target.global_position, w)
+		global_position = global_position.lerp(_follow_point(), w)
+
+
+## 플레이어는 물리 사이를 이은 화면 자리를 따라간다(걸을 때 덜컥거리지 않게).
+func _follow_point() -> Vector3:
+	return _target.call("view_position") if _target.has_method("view_position") else _target.global_position
 
 
 func _unhandled_input(event: InputEvent) -> void:

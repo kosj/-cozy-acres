@@ -82,6 +82,9 @@ func _build() -> void:
 			body.add_child(_placeholder_box(p["box"] if p["box"] != Vector3.ZERO else Vector3.ONE, Color(0.6, 0.52, 0.44)))
 		elif String(p["model"]).contains("lamp_post"):
 			_add_lamp_glow(body)
+		elif String(p["model"]).contains("fountain"):
+			# 흐르는 물(물낯·물줄기·물방울). 겨울에는 언다.
+			body.add_child(FountainWater.new())
 	for t: Vector3 in TREE_SPOTS:
 		spawn_tree($Props, TREE, t, rng)
 	_dress()
