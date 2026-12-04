@@ -84,7 +84,7 @@ func _ready() -> void:
 		_rig.name = "ToolRig"
 		_visual.add_child(_rig)
 		_rig.setup(skel)
-		# 핫바에서 고른 도구를 손에 들고 다닌다(어깨에 메거나 옆에 들고).
+		# 핫바에서 고른 도구를 손에 들고 다닌다(세워 들거나 옆에 들고).
 		EventBus.hotbar_selected.connect(_sync_carry.unbind(1))
 		Inventory.changed.connect(_sync_carry)
 		_sync_carry(true)

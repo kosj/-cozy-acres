@@ -9,7 +9,7 @@ var CELL := 260
 var _zoom := 1.0
 const CASES := [
 	["idle", -1], ["walk", -1], ["run", -1],
-	# 도구를 들고 다니는 모습(어깨에 멘 괭이·도끼, 옆에 든 물뿌리개)
+	# 도구를 들고 다니는 모습(손에 세워 든 괭이·도끼, 옆에 든 물뿌리개)
 	["idle", ItemData.Tool.HOE], ["walk", ItemData.Tool.HOE], ["run", ItemData.Tool.HOE],
 	["run", ItemData.Tool.AXE], ["run", ItemData.Tool.WATERING_CAN],
 	["swing", ItemData.Tool.HOE], ["swing", ItemData.Tool.AXE], ["swing", ItemData.Tool.PICKAXE],

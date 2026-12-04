@@ -7,7 +7,8 @@ extends Node3D
 ## - 발은 대기 자세 자리에서 4cm 넘게 미끄러지지 않는다(다리 IK)
 ## - 도구 날이 머리를 뚫지 않는다(머리 뼈에서 18cm 넘게 떨어져 있다)
 ## - 자루가 얼굴 앞이나 머리를 지나가지 않는다(머리 가운데에서 자루 선분까지 17cm 넘게)
-## - 도구를 들고 서 있거나 걷고 뛰는 동안: 오른손이 자루에 붙어 있고, 어깨에 멘 도구는 머리를 뚫거나 땅에 끌리지 않는다
+## - 도구를 들고 서 있거나 걷고 뛰는 동안: 오른손이 자루에 붙어 있고, 세워 든 도구는 머리를 뚫거나 땅에 끌리지 않으며
+##   날이 손보다 높이, 몸 오른쪽 바깥에 있다(게임 카메라에서 손에 쥔 도구로 보이게)
 ## 눈으로 보는 검수표는 tests/anim_sheet.gd.
 
 const CASES := [
@@ -108,6 +109,8 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 		var lowest := INF
 		var closest := INF
 		var leg_gap := INF
+		var rise := INF
+		var outmost := -INF
 		for anim_name in ["idle", "walk", "run"]:
 			var a := anim.get_animation(anim_name)
 			for i in 16:
@@ -122,6 +125,8 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 				if tool != ItemData.Tool.WATERING_CAN:
 					var head := _bone(sk, vis, "Head") + Vector3(0, 0.14, 0.02)
 					closest = minf(closest, Geometry3D.get_closest_point_to_segment(head, grip, tip).distance_to(head))
+					rise = minf(rise, tip.y - grip.y)
+					outmost = maxf(outmost, tip.x)
 				else:
 					# 통 가운데(손잡이 아래)에서 오른쪽 넓적다리·정강이까지
 					var body := grip + Vector3(0, -0.17, 0)
@@ -134,6 +139,8 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 		_expect(lowest >= 0.15, "%s 도구가 땅에 끌리지 않는다 (가장 낮을 때 %.2fm)" % [label, lowest])
 		if tool != ItemData.Tool.WATERING_CAN:
 			_expect(closest >= 0.17, "%s 자루가 머리를 뚫지 않는다 (가장 가까울 때 %.2fm)" % [label, closest])
+			_expect(rise >= 0.4, "%s 날이 손보다 위에 있게 세워 든다 (가장 낮을 때 손보다 %.2fm 위)" % [label, rise])
+			_expect(outmost <= -0.2, "%s 날이 몸 오른쪽 바깥에 있다 (가장 안쪽일 때 x %.2f)" % [label, outmost])
 		else:
 			_expect(leg_gap >= 0.16, "%s 걷고 뛸 때 다리가 통을 지나가지 않는다 (가장 가까울 때 %.2fm)" % [label, leg_gap])
 	anim.speed_scale = 1.0
