@@ -153,6 +153,13 @@ func enter(scene: Node, id: StringName) -> void:
 	# 브라우저 검사용: 주소에 ?walk_town 이 있으면 묶음을 받은 뒤 농장 길목으로 걸어 들어가 마을에 간다(tests/web/smoke.py).
 	if id == &"farm" and OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.search", true)).contains("walk_town"):
 		_walk_to_town.call_deferred()
+	# 끊김 재기(?probe=초 또는 -- --probe=초): 봇이 놀며 프레임 시간을 잰다(src/core/perf_probe.gd).
+	if get_node_or_null("PerfProbe") == null:
+		var probe_seconds := PerfProbe.requested_seconds()
+		if probe_seconds > 0.0:
+			var probe := PerfProbe.new()
+			probe.seconds = probe_seconds
+			add_child(probe)
 	if _needs_day_start:
 		_needs_day_start = false
 		GameClock.start_day()

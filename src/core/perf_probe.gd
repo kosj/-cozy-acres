@@ -1,0 +1,237 @@
+class_name PerfProbe
+extends Node
+## 끊김 재기(진짜 기기용). 주소에 ?autostart&probe=150 을 붙여 열면(웹) 또는 -- --probe=150(PC) 으로 띄우면
+## 봇이 그 초 동안 걷고, 도구를 쓰고, 마을을 오가며(시계 6배) 놀고, 프레임마다 걸린 시간을 잰다.
+## 오래 걸린 프레임에는 그때 일어난 일(EventBus 신호, 봇 행동)과 그 프레임에 처음 화면에 들어온 그림을 붙인다.
+## 처음 화면에 들어온 그림과 겹치는 끊김은 대개 셰이더를 처음 컴파일하는 것이다(WebGL·휴대폰).
+## 끝나면 콘솔에 [Probe] 줄을 찍고, 웹이면 window.__cozyProbe 에 JSON 으로도 남긴다. 소리는 끈다.
+## 화면이 어두운 이동 중 프레임은 따로 센다(플레이어에게 보이지 않는 끊김).
+
+const LONG_MS := 50.0
+const MOVES := [&"move_left", &"move_right", &"move_up", &"move_down"]
+
+var seconds := 150.0
+var _rng := RandomNumberGenerator.new()
+var _t := 0.0
+var _last := 0
+var _frames: PackedFloat32Array = []
+var _spikes: Array[Dictionary] = []
+var _tags: PackedStringArray = []
+var _held: StringName = &""
+var _hold_left := 0.0
+var _cooldown := 0.0
+var _next_travel := 30.0
+## 아직 화면에 들어온 적 없는 그림(장소가 바뀌면 다시 모은다), 이미 본 그림 종류
+var _unseen: Array[VisualInstance3D] = []
+var _seen_kinds := {}
+var _scene: Node
+var _new_now: PackedStringArray = []
+var _done := false
+
+
+## 주소나 명령줄에 probe 가 있으면 초 수, 없으면 0
+static func requested_seconds() -> float:
+	if OS.has_feature("web"):
+		var q := str(JavaScriptBridge.eval("window.location.search", true))
+		var m := RegEx.create_from_string("probe(?:=(\\d+))?").search(q)
+		if m:
+			return float(m.get_string(1)) if not m.get_string(1).is_empty() else 150.0
+		return 0.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--probe"):
+			var v := a.trim_prefix("--probe").trim_prefix("=")
+			return float(v) if not v.is_empty() else 150.0
+	return 0.0
+
+
+func _ready() -> void:
+	name = "PerfProbe"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 1 << 30
+	_rng.seed = 3
+	AudioServer.set_bus_mute(0, true)
+	for s in EventBus.get_signal_list():
+		var sig: String = s["name"]
+		EventBus.connect(sig, _on_event.bind(sig))
+	GameClock.game_minutes_per_second = GameClock.default_speed() * 6.0
+	_last = Time.get_ticks_usec()
+	print("[Probe] 시작: %.0f초" % seconds)
+
+
+func _on_event(a: Variant = null, b: Variant = null, c: Variant = null, d: Variant = null) -> void:
+	for v in [d, c, b, a]:
+		if v is String:
+			_tags.append(v)
+			return
+
+
+func _process(delta: float) -> void:
+	if _done:
+		return
+	var now := Time.get_ticks_usec()
+	var ms := (now - _last) / 1000.0
+	_last = now
+	_watch_new()
+	_frames.append(ms)
+	if ms >= LONG_MS and _frames.size() > 3:
+		_spikes.append({"t": snappedf(_t, 0.01), "ms": snappedf(ms, 0.1), "loc": String(World.location),
+			"clock": "%02d:%02d" % [GameClock.minutes / 60, GameClock.minutes % 60],
+			"dark": World.is_busy(), "tags": ",".join(_tags), "new": ",".join(_new_now.slice(0, 6)), "new_n": _new_now.size()})
+	_tags = PackedStringArray()
+	_new_now = PackedStringArray()
+	_t += delta
+	if _t >= seconds:
+		_finish()
+		return
+	_bot(delta)
+
+
+## 이번 프레임에 처음 화면(카메라 시야)에 들어온 그림 종류를 모은다.
+func _watch_new() -> void:
+	var scene := World.current_scene()
+	if scene != _scene:
+		_scene = scene
+		_unseen.clear()
+		if is_instance_valid(scene):
+			for n in scene.find_children("*", "VisualInstance3D", true, false):
+				_unseen.append(n)
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or _unseen.is_empty():
+		return
+	var planes := cam.get_frustum()
+	var i := 0
+	while i < _unseen.size():
+		var v := _unseen[i]
+		if not is_instance_valid(v):
+			_unseen.remove_at(i)
+			continue
+		if v.is_visible_in_tree() and _in_view(v.get_global_transform() * v.get_aabb(), planes):
+			var kind := _kind(v)
+			if not _seen_kinds.has(kind):
+				_seen_kinds[kind] = true
+				_new_now.append(kind)
+			_unseen.remove_at(i)
+			continue
+		i += 1
+
+
+static func _in_view(box: AABB, planes: Array[Plane]) -> bool:
+	for p in planes:
+		# 상자 꼭짓점 중 평면 안쪽(법선 반대)에 있는 것이 하나도 없으면 밖이다.
+		var c := box.get_center()
+		var e := box.size * 0.5
+		var r := absf(p.normal.x) * e.x + absf(p.normal.y) * e.y + absf(p.normal.z) * e.z
+		if p.distance_to(c) > r:
+			return false
+	return true
+
+
+## 그림 종류: 메시(또는 재질) 이름. 같은 재질을 쓰는 것끼리는 셰이더를 함께 쓴다.
+static func _kind(v: VisualInstance3D) -> String:
+	var mesh: Mesh = null
+	if v is MeshInstance3D:
+		mesh = (v as MeshInstance3D).mesh
+	elif v is MultiMeshInstance3D and (v as MultiMeshInstance3D).multimesh:
+		mesh = (v as MultiMeshInstance3D).multimesh.mesh
+	elif v is CPUParticles3D:
+		mesh = (v as CPUParticles3D).mesh
+	var label := v.get_class()
+	if mesh:
+		var mat: Material = null
+		if v is GeometryInstance3D:
+			mat = (v as GeometryInstance3D).material_override
+		if mat == null and mesh.get_surface_count() > 0:
+			mat = mesh.surface_get_material(0)
+		label += ":" + (mat.resource_path.get_file() if mat and not mat.resource_path.is_empty() else (mat.get_class() if mat else "-"))
+		label += ":" + (mesh.resource_path.get_file() if not mesh.resource_path.is_empty() else String(v.name))
+	else:
+		label += ":" + String(v.name)
+	return label
+
+
+func _bot(delta: float) -> void:
+	if World.is_busy() or get_tree().paused and not _dialog_open():
+		return
+	if _dialog_open():
+		var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+		if dialogs.get("_talk_label") != null:
+			dialogs.call("_advance")
+		else:
+			dialogs.emit_signal(&"_chosen", -1)
+			dialogs.emit_signal(&"_closed", false)
+			dialogs.emit_signal(&"_menu_closed", null)
+		return
+	var scene := World.current_scene()
+	var player := scene.get_node_or_null("Player") as Player if is_instance_valid(scene) else null
+	if player == null:
+		return
+	var pack := ContentPacks.pack_for_location(&"town")
+	var town_ok := pack == &"" or ContentPacks.is_ready(pack)
+	if _t >= _next_travel and (World.location != &"farm" or town_ok):
+		_next_travel = _t + _rng.randf_range(30.0, 40.0)
+		_tags.append("bot:travel")
+		World.travel(&"town" if World.location == &"farm" else &"farm", &"from_farm" if World.location == &"farm" else &"from_town")
+		return
+	if _held != &"":
+		_hold_left -= delta
+		if _hold_left <= 0.0:
+			Input.action_release(_held)
+			_held = &""
+	_cooldown -= delta
+	if _cooldown > 0.0:
+		return
+	_cooldown = _rng.randf_range(0.4, 1.2)
+	var r := _rng.randf()
+	if r < 0.55:
+		if _held != &"":
+			Input.action_release(_held)
+		_held = MOVES[_rng.randi_range(0, 3)]
+		_hold_left = _rng.randf_range(0.6, 2.2)
+		Input.action_press(_held)
+		var loc := scene as Location
+		if loc and not loc.bounds.grow(-3.0).has_point(Vector2(player.global_position.x, player.global_position.z)):
+			var c := loc.bounds.get_center()
+			player.global_position = Vector3(c.x, 0.05, c.y)
+	elif r < 0.7:
+		Inventory.select(_rng.randi_range(0, 4))
+	elif r < 0.9:
+		player.use_tool()
+		_tags.append("bot:use")
+	else:
+		player.interact()
+		_tags.append("bot:interact")
+
+
+func _dialog_open() -> bool:
+	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+	return dialogs != null and dialogs.call("is_open")
+
+
+func _finish() -> void:
+	_done = true
+	if _held != &"":
+		Input.action_release(_held)
+	var v := _frames.duplicate()
+	v.sort()
+	var n := v.size()
+	var playing := _spikes.filter(func(s: Dictionary) -> bool: return not s["dark"])
+	var with_new := playing.filter(func(s: Dictionary) -> bool: return s["new_n"] > 0)
+	var summary := {
+		"seconds": seconds, "frames": n, "fps": n / maxf(_t, 0.001),
+		"median_ms": v[n / 2], "p95_ms": v[int(n * 0.95)], "p99_ms": v[int(n * 0.99)], "max_ms": v[n - 1],
+		"long": _spikes.size(), "long_playing": playing.size(), "long_with_new": with_new.size(),
+		"kinds_seen": _seen_kinds.size(), "renderer": RenderingServer.get_video_adapter_name(),
+		"spikes": _spikes,
+	}
+	print("[Probe] 끝: 프레임 %d개(%.0ffps), 중앙 %.1fms, 99%% %.1fms, 최대 %.0fms, %.0fms 넘은 프레임 %d개(플레이 중 %d, 그중 처음 보인 그림과 겹침 %d)" % [
+		n, summary["fps"], summary["median_ms"], summary["p99_ms"], summary["max_ms"], LONG_MS, _spikes.size(), playing.size(), with_new.size()])
+	var top := playing.duplicate()
+	top.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["ms"] > b["ms"])
+	for s: Dictionary in top.slice(0, 25):
+		print("[Probe] %6.0fms %6.1fs %s %s 신호[%s] 처음보임(%d)[%s]" % [s["ms"], s["t"], s["loc"], s["clock"], s["tags"], s["new_n"], s["new"]])
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.__cozyProbe = %s;" % JSON.stringify(JSON.stringify(summary)), true)
+	AudioServer.set_bus_mute(0, false)
+	GameClock.game_minutes_per_second = GameClock.default_speed()
+	if not OS.has_feature("web") and DisplayServer.get_name() == "headless":
+		get_tree().quit(0)
