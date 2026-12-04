@@ -24,6 +24,8 @@ var _petals: CPUParticles2D
 
 
 func _ready() -> void:
+	# 첫 화면에 머무는 동안 소리 파일을 조금씩 미리 읽어 둔다(게임 중 처음 나는 소리에 멈칫하지 않게).
+	AudioDirector.preload_all()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	clip_contents = true
 	# 배경 그림이 화면을 꽉 채운다(넘치는 쪽은 잘림). 조금 크게 두고 천천히 움직인다.

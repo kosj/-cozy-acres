@@ -52,6 +52,7 @@ func run(strategy: Dictionary, seed_value: int = 7) -> Array[Dictionary]:
 	if rules["start_crop"] != &"":
 		seeds[rules["start_crop"]] = rules["start_seeds"]
 	var log: Array[Dictionary] = []
+	var kinds := {}  # 거둔 작물 종류
 	var energy_budget := int(rules["max_energy"] * strategy["energy_use"])
 	var tool: int = rules["tool_energy"]
 	var day_seconds: float = 20.0 * 60.0 * float(rules["seconds_per_game_minute"])
@@ -72,9 +73,11 @@ func run(strategy: Dictionary, seed_value: int = 7) -> Array[Dictionary]:
 			if p["age"] >= c["days"]:
 				var count := 1.0 + float(c["extra"])  # 덤은 기대값으로 센다
 				pending_income += int(round(c["sell"] * count))
+				kinds[p["crop"]] = true
 				seconds += action_seconds["harvest"]
 				if c["regrow"] > 0:
 					p["age"] = c["days"] - c["regrow"]
+					p["harvested"] = true
 					still.append(p)
 				else:
 					tilled += 1
@@ -96,8 +99,10 @@ func run(strategy: Dictionary, seed_value: int = 7) -> Array[Dictionary]:
 					money -= cost
 					spent += cost
 					seeds[id] = int(seeds.get(id, 0)) + int(order[id])
+		var choices := -1
 		if shop_day:
 			seconds += overhead_seconds["shop"]
+			choices = viable_choices(day)
 			var pick := _choose(strategy, day)
 			if not pick.is_empty():
 				var cap := mini(int(rules["field_tiles"]), _sustainable_tiles(energy_budget, tool))
@@ -165,12 +170,42 @@ func run(strategy: Dictionary, seed_value: int = 7) -> Array[Dictionary]:
 		log.append({
 			"day": day, "money": money, "spent_today": spent - spent_before, "earned": earned, "planted": plots.size(), "watered": watered,
 			"energy_used": energy, "seconds_used": int(seconds), "binding": binding, "rain": rain,
+			"income_today": pending_income, "kinds": kinds.size(), "choices": choices, "energy_budget": energy_budget,
+			"day_seconds": int(day_seconds),
 		})
 	# 마지막 날 밤에 출하한 값까지 더한 시즌 합계
 	log[-1]["season_total"] = earned + pending_income
 	log[-1]["money_end"] = money + pending_income
 	log[-1]["profit"] = earned + pending_income - spent
+	# 계절이 끝나 한 번도 거두지 못하고 시든 작물의 씨앗값(다시 자라는 작물이 한 번이라도 열렸으면 뺀다)
+	var lost := 0
+	for p in plots:
+		if not p.get("harvested", false):
+			lost += int(_crop(p["crop"])["seed"])
+	log[-1]["withered_seed_value"] = lost
+	log[-1]["spent_total"] = spent
 	return log
+
+
+## 그날 살 만한 씨앗 수: 남은 기간 동안 칸·날 당 이익이 가장 좋은 것의 80% 이상인 작물(손해 보는 것은 빼고).
+## 1이면 정답이 하나뿐인 날, 많을수록 고를 거리가 있는 날.
+func viable_choices(day: int) -> int:
+	var scores: Array[float] = []
+	for c in crops:
+		if day < int(c["from_day"]) or day > int(c["to_day"]):
+			continue
+		var remaining: int = rules["season_days"] - day + 1
+		var harvests := _harvests(c, remaining)
+		if harvests == 0:
+			continue
+		var occupied: float = float(c["days"]) + float(maxi(harvests - 1, 0) * int(c["regrow"]))
+		var score := (harvests * float(c["sell"]) * (1.0 + float(c["extra"])) - float(c["seed"])) / maxf(occupied, 1.0)
+		if score > 0.0:
+			scores.append(score)
+	if scores.is_empty():
+		return 0
+	var best: float = scores.max()
+	return scores.filter(func(s: float) -> bool: return s >= best * 0.8).size()
 
 
 ## 오늘 살 작물. cheapest: 가장 싼 씨앗. best: 남은 기간 동안 칸·날 당 이익이 가장 큰 씨앗.
@@ -264,11 +299,16 @@ static func from_reference() -> FarmSim:
 	return sim
 
 
-## 우리 게임: data/crops, data/items, data/balance 의 실제 값.
+## 우리 게임: data/crops, data/items, data/balance 의 실제 값(1년차 봄).
 static func from_ours() -> FarmSim:
+	return from_ours_season(GameClock.Season.SPRING, Balance.data.start_money, true)
+
+
+## 우리 게임의 한 계절(봄·여름·가을). 1년차 봄이면 처음 받은 씨앗과 정해 둔 첫 주 날씨로 시작한다.
+static func from_ours_season(season: int, start_money: int, first_spring: bool) -> FarmSim:
 	var sim := FarmSim.new()
 	var b := Balance.data
-	for it: ItemData in ItemDB.shop_items(GameClock.Season.SPRING, 99):
+	for it: ItemData in ItemDB.shop_items(season, 99):
 		if it.kind != ItemData.Kind.SEED:
 			continue
 		var c := ItemDB.crop(it.crop_id)
@@ -277,15 +317,16 @@ static func from_ours() -> FarmSim:
 			"id": c.id, "seed": it.buy_price, "sell": product.sell_price * c.harvest_count, "days": c.total_days(),
 			"regrow": c.regrow_days, "extra": c.extra_chance, "from_day": it.shop_from_day, "to_day": it.shop_until_day,
 		})
-	sim.rules["start_money"] = b.start_money
-	var start: Dictionary = b.start_seeds
-	for id: StringName in start:
-		sim.rules["start_crop"] = ItemDB.item(id).crop_id
-		sim.rules["start_seeds"] = int(start[id])
+	sim.rules["start_money"] = start_money
+	if first_spring:
+		var start: Dictionary = b.start_seeds
+		for id: StringName in start:
+			sim.rules["start_crop"] = ItemDB.item(id).crop_id
+			sim.rules["start_seeds"] = int(start[id])
 	sim.rules["max_energy"] = b.max_energy
 	sim.rules["tool_energy"] = b.tool_energy
 	sim.rules["water_capacity"] = b.water_capacity
 	sim.rules["seconds_per_game_minute"] = b.seconds_per_game_minute
-	sim.rules["rain_chance"] = b.rain_chance[0]
-	sim.rules["fixed_weather"] = b.first_spring_weather
+	sim.rules["rain_chance"] = b.rain_chance[season]
+	sim.rules["fixed_weather"] = b.first_spring_weather if first_spring else {}
 	return sim

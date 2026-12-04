@@ -99,6 +99,8 @@ docs/          아트 바이블, 공정 문서, 미리보기
 godot --headless --path . res://tests/smoke_test.tscn              # 농사 한 바퀴, 저장, 시간, 마을 오가기, 대화·선물, 비, 봄 28일→여름
 godot --headless --path . res://tests/balance/balance_test.tscn    # 난이도 곡선을 기준 게임과 비교 (1초)
 godot --headless --path . res://tests/balance/fidelity_test.tscn   # 시뮬레이터 = 실제 게임 규칙인지 (30초)
+godot --headless --path . res://tests/balance/play_metrics.tscn -- --md=docs/play-metrics.md  # 난이도 곡선·재미 지표 점검표 (1초)
+godot --headless --path . res://tests/hitch_probe.tscn             # 봇이 놀며 CPU 쪽 끊김 찾기 (150초)
 godot --headless --path . res://tests/tutorial_test.tscn           # "할 일" 안내가 단계마다 넘어가는지, 장소 이동·저장 뒤에도 이어지는지 (25초)
 godot --headless --path . res://tests/i18n_test.tscn               # 화면 글·대사마다 영어가 있는지
 godot --headless --path . res://tests/assets_test.tscn             # 모든 에셋에 라이선스가 적혀 있는지, 글꼴에 모든 글자가 있는지
@@ -117,6 +119,7 @@ CI(`.github/workflows/web.yml`)가 푸시마다 모든 테스트 → 웹 내보�
 - [3D 에셋 공정](docs/asset-pipeline.md): VARCO → Blender 자동 변환 → 검수 → 폴리싱 → Godot
 - [사운드 공정](docs/audio-pipeline.md): ElevenLabs 목록, 생성 순서, 음량 맞추기
 - [밸런스](docs/balance.md): 기준 게임 수치와 출처, 난이도 곡선, 자동 검사 구조, 수치 바꾸는 법
+- [난이도 곡선·재미 지표](docs/play-metrics.md): 봇 1년 플레이로 잰 점검표(첫 수확, 하루 일 부담, 목표 간격, 고를 거리, 돈 쓸 곳 등)
 - [UI 디자인](docs/ui-design.md): "농부의 서류철" 방향, 색·글꼴·모양 원칙, UI 키트(`src/ui/kit`)와 테마 만드는 법
 - [언어](docs/localization.md): 한국어·영어, 글 더하는 법, 번역 검사
 - [웹 로딩 분할](docs/web-loading.md): 첫 다운로드와 마을 묶음

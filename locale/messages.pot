@@ -139,7 +139,7 @@ msgstr ""
 msgid "%s을(를) 주웠어요"
 msgstr ""
 
-#: src/core/game_clock.gd:13 src/ui/boot.gd:144
+#: src/core/game_clock.gd:13 src/ui/boot.gd:146
 msgid "봄"
 msgstr ""
 
@@ -155,7 +155,7 @@ msgstr ""
 msgid "겨울"
 msgstr ""
 
-#: src/core/game_clock.gd:115 src/ui/boot.gd:253
+#: src/core/game_clock.gd:115 src/ui/boot.gd:255
 msgid "{year}년차 {season} {day}일"
 msgstr ""
 
@@ -367,39 +367,39 @@ msgstr ""
 msgid "일"
 msgstr ""
 
-#: src/core/world.gd:174
+#: src/core/world.gd:186
 msgid "벌써 자정이에요. 새벽 2시가 되기 전에 잠자리에 드세요"
 msgstr ""
 
-#: src/core/world.gd:176
+#: src/core/world.gd:188
 msgid "새벽 1시예요. 졸음이 쏟아져요"
 msgstr ""
 
-#: src/core/world.gd:178
+#: src/core/world.gd:190
 msgid "눈이 감겨요… 30분 안에 자지 않으면 쓰러져요"
 msgstr ""
 
-#: src/core/world.gd:211
+#: src/core/world.gd:223
 msgid "비"
 msgstr ""
 
-#: src/core/world.gd:213
+#: src/core/world.gd:225
 msgid "눈"
 msgstr ""
 
-#: src/core/world.gd:214
+#: src/core/world.gd:226
 msgid "맑음"
 msgstr ""
 
-#: src/core/world.gd:245
+#: src/core/world.gd:259
 msgid "마을을 받지 못해 다시 받고 있어요. 준비되면 알려 드릴게요"
 msgstr ""
 
-#: src/core/world.gd:247
+#: src/core/world.gd:261
 msgid "마을을 준비하는 중이에요 (%d%%). 준비되면 알려 드릴게요"
 msgstr ""
 
-#: src/core/world.gd:263
+#: src/core/world.gd:277
 msgid "마을 준비가 끝났어요. 이제 마을에 갈 수 있어요"
 msgstr ""
 
@@ -471,35 +471,35 @@ msgstr ""
 msgid "이제 게시판 부탁 보상이 25% 늘어요"
 msgstr ""
 
-#: src/ui/boot.gd:148 src/ui/credits.gd:37 src/ui/dialogs.gd:1381
+#: src/ui/boot.gd:150 src/ui/credits.gd:37 src/ui/dialogs.gd:1381
 msgid "만든 것과 라이선스"
 msgstr ""
 
-#: src/ui/boot.gd:238
+#: src/ui/boot.gd:240
 msgid "저장된 게임을 지우고 새로 시작할까요?"
 msgstr ""
 
-#: src/ui/boot.gd:245
+#: src/ui/boot.gd:247
 msgid "새로 시작"
 msgstr ""
 
-#: src/ui/boot.gd:247 src/ui/dialogs.gd:68
+#: src/ui/boot.gd:249 src/ui/dialogs.gd:68
 msgid "취소"
 msgstr ""
 
-#: src/ui/boot.gd:249
+#: src/ui/boot.gd:251
 msgid "이어 하기"
 msgstr ""
 
-#: src/ui/boot.gd:258
+#: src/ui/boot.gd:260
 msgid "새 게임"
 msgstr ""
 
-#: src/ui/boot.gd:260
+#: src/ui/boot.gd:262
 msgid "시작하기"
 msgstr ""
 
-#: src/ui/boot.gd:286
+#: src/ui/boot.gd:288
 msgid "불러오는 중…"
 msgstr ""
 

@@ -44,6 +44,10 @@ jobs:
       - name: Fidelity test (simulator vs real game)
         run: godot --headless --path . res://tests/balance/fidelity_test.tscn
 
+      # 난이도 곡선·재미 지표(기록용, 실패 판정 없음). 표는 산출물 balance-report 에 들어간다.
+      - name: Play metrics (difficulty curve, pacing)
+        run: godot --headless --path . res://tests/balance/play_metrics.tscn -- --md=$GITHUB_WORKSPACE/play_metrics.md --csv=$GITHUB_WORKSPACE/play_metrics.csv
+
       - name: Content test (data, dialogue, icons, UI text)
         run: godot --headless --path . res://tests/content_test.tscn
 
@@ -100,7 +104,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: balance-report
-          path: balance_report.csv
+          path: |
+            balance_report.csv
+            play_metrics.md
+            play_metrics.csv
           if-no-files-found: ignore
 
       # 줄인 웹 엔진(web_engine.yml 이 만들어 캐시에 둔다). 없으면 공식 템플릿으로 빌드한다.

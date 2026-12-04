@@ -24,6 +24,8 @@ var _amb_id := ""
 var _sfx: Array[AudioStreamPlayer] = []
 var _ui: AudioStreamPlayer
 var _sfx_next := 0
+## 미리 불러 둘 소리 id(첫 화면에서 조금씩). 처음 나는 소리마다 파일을 읽느라 멈칫하지 않게 한다.
+var _preload: Array = []
 
 
 ## 메뉴의 소리 묶음: 효과음(효과·UI), 배경음(음악·환경음). 버스 기본 크기(default_bus_layout)에 곱한다.
@@ -47,6 +49,19 @@ func _ready() -> void:
 	for i in SFX_VOICES:
 		_sfx.append(_make_player(&"SFX"))
 	_ui = _make_player(&"UI")
+
+
+## 목록의 소리를 모두 조금씩 미리 불러 둔다(한 프레임에 3ms 까지). 아직 받지 않은 묶음의 소리는 건너뛴다.
+func preload_all() -> void:
+	_preload = _paths.keys().filter(func(id: String) -> bool: return not _cache.has(id))
+
+
+func _process(_delta: float) -> void:
+	if _preload.is_empty():
+		return
+	var start := Time.get_ticks_usec()
+	while not _preload.is_empty() and Time.get_ticks_usec() - start < 3000:
+		_stream(_preload.pop_back())
 
 
 func unlock() -> void:

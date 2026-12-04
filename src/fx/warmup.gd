@@ -8,6 +8,8 @@ extends Node3D
 ## 몇 프레임 그려 두면 그 뒤로는 멈추지 않는다.
 ##   - 정해 둔 것: 도구 4개, 흙(마른·젖은), 새싹·어린 작물, 효과 알갱이 6가지, 길 안내 화살표·고리, 튀어 오르는 물건 그림
 ##   - 장소에서 지금 숨겨져 있는 것: 숨긴 메시·파티클·멀티메시(비·눈·반딧불이, 낮의 가로등 불빛 등)
+##   - 장소에 있지만 처음 화면 밖에 있는 것: sweep() 이 화면이 어두운 동안 장소 전체를 위에서 내려다보며 그린다
+##     (마을 반대편 건물, 걸어 들어올 주민, 그림자 그리기용 셰이더까지).
 ## Location 이 장소마다 하나 붙이고, 몇 프레임 뒤 스스로 사라진다.
 
 ## 카메라 앞 거리(m), 그릴 때 크기, 그려 두는 프레임 수, 숨긴 것 중 최대 몇 개까지
@@ -15,6 +17,9 @@ const AHEAD := 3.0
 const SCALE := 0.04
 const FRAMES := 3
 const MAX_HIDDEN := 160
+## 장소 전체 훑기: 그리는 프레임 수, 내려다보는 높이(m). 그림자 거리(낮은 화질 24m) 안에 땅이 들어오게 낮게 둔다.
+const SWEEP_FRAMES := 2
+const SWEEP_HEIGHT := 16.0
 
 var _loc: Node3D
 var _count := 0
@@ -44,6 +49,37 @@ func _run() -> void:
 	queue_free()
 
 
+## 화면이 완전히 어두운 동안 장소 전체를 위에서 내려다보는 카메라로 몇 프레임 그린 뒤 원래 카메라로 돌린다.
+## 처음 카메라 밖에 있던 것까지 셰이더를 미리 컴파일해, 걸어가다 처음 보이는 순간 멈추지 않게 한다.
+## World 가 장소를 바꾼 뒤 화면을 밝히기 전에 기다린다.
+static func sweep(loc: Node) -> void:
+	var place := loc as Location
+	if place == null or not place.is_inside_tree():
+		return
+	var vp := place.get_viewport()
+	var old := vp.get_camera_3d()
+	var b: Rect2 = place.bounds
+	var aspect := maxf(float(vp.get_visible_rect().size.x) / maxf(vp.get_visible_rect().size.y, 1.0), 0.1)
+	var cam := Camera3D.new()
+	cam.name = "WarmupSweep"
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	# 화면 세로 = 장소의 z 길이, 가로 = x 길이(가로세로 비율에 맞춰 넉넉히)
+	cam.size = maxf(b.size.y, b.size.x / aspect) + 4.0
+	cam.near = 0.05
+	cam.far = SWEEP_HEIGHT + 8.0
+	place.add_child(cam)
+	var c := b.get_center()
+	cam.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(c.x, SWEEP_HEIGHT, c.y))
+	cam.current = true
+	# 지금 프레임부터 SWEEP_FRAMES 프레임이 이 카메라로 그려진다.
+	for i in SWEEP_FRAMES:
+		await place.get_tree().process_frame
+	if is_instance_valid(old):
+		old.current = true
+	cam.queue_free()
+
+
 func _place(cam: Camera3D) -> void:
 	global_transform = Transform3D(cam.global_basis, cam.global_position - cam.global_basis.z * AHEAD)
 
@@ -60,9 +96,11 @@ func _add(n: Node3D) -> void:
 	n.position = _slot()
 	var size := _size_of(n)
 	n.scale = Vector3.ONE * (SCALE / maxf(size, 0.001))
-	if n is GeometryInstance3D:
-		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		(n as GeometryInstance3D).extra_cull_margin = 16.0
+	# 그림자도 드리워 그림자 그리기용 셰이더까지 컴파일한다(몇 픽셀짜리라 보이지 않는다).
+	for g in [n] + n.find_children("*", "GeometryInstance3D", true, false):
+		if g is GeometryInstance3D:
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			(g as GeometryInstance3D).extra_cull_margin = 16.0
 	add_child(n)
 
 
@@ -71,6 +109,19 @@ func _add_known() -> void:
 		_add((ToolRig.TOOLS[tool]["model"] as PackedScene).instantiate() as Node3D)
 	for crop in [FarmGrid.SPROUT, FarmGrid.YOUNG]:
 		_add(crop.instantiate() as Node3D)
+	# 밭의 작물은 바람 셰이더로 그린다(다 자란 모델은 작물마다). 처음 심거나 처음 다 자랄 때 멈추지 않게.
+	var young := FarmGrid.YOUNG.instantiate() as Node3D
+	WindMaterial.apply(young, 0.025, 0.2)
+	_add(young)
+	for c: CropData in ItemDB.crops.values():
+		if c.model:
+			var m := c.model.instantiate() as Node3D
+			WindMaterial.apply(m, 0.025, 0.4)
+			_add(m)
+	# 나중에 놓는 것: 스프링클러, 보관 상자
+	for path in [FarmGrid.SPRINKLER_MODEL, "res://assets/models/props/prop_storage_chest.glb"]:
+		if ResourceLoader.exists(path):
+			_add((ResKeep.load_kept(path) as PackedScene).instantiate() as Node3D)
 	# 흙(마른·젖은) — 밭 칸은 멀티메시로 그린다
 	for wet in [0.0, 1.0]:
 		var box := BoxMesh.new()

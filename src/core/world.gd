@@ -130,12 +130,17 @@ func begin_game() -> void:
 		tomorrow = _roll_weather(2)
 	_needs_day_start = true
 	_pending_spawn = &"wake"
+	# 첫 장소도 어두운 화면에서 셰이더를 미리 컴파일한 뒤 밝힌다.
+	_fade.color.a = 1.0
 	var next: Node = (ResKeep.load_kept(LOCATIONS[&"farm"]) as PackedScene).instantiate()
 	var old := get_tree().current_scene
 	get_tree().root.add_child(next)
 	get_tree().current_scene = next
 	if old:
 		old.queue_free()
+	await get_tree().process_frame
+	await Warmup.sweep(next)
+	await _fade_to(0.0)
 
 
 ## 장소 씬이 _ready 끝에서 부른다.
@@ -239,6 +244,8 @@ func travel(to: StringName, spawn: StringName) -> void:
 	await _fade_to(1.0)
 	_swap(to, spawn)
 	await get_tree().process_frame
+	# 화면이 어두운 동안 장소 전체를 한 번 훑어 그려 셰이더를 미리 컴파일한다(걷다가 처음 보이는 순간 멈추지 않게).
+	await Warmup.sweep(_current)
 	get_tree().paused = false
 	await _fade_to(0.0)
 	_busy = false
@@ -347,6 +354,7 @@ func _on_day_ended(_finished_day: int) -> void:
 		await _fade_to(1.0)
 		_swap(&"farm", &"wake")
 		await get_tree().process_frame
+		await Warmup.sweep(_current)
 		get_tree().paused = false
 		_fade.color.a = 0.0
 	var farm := _current
