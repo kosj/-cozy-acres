@@ -37,8 +37,32 @@ func _ready() -> void:
 
 
 ## 밸런스 수치에 맞는 시간 속도(게임 분/현실 초).
+## 하루 길이 설정(메뉴): Balance.seconds_per_game_minute(0.7초, 하루 14분)에 곱하는 빠르기.
+## 기본 "보통"은 하루 10분. 밭일·마을 다녀오기를 다 해도 하루의 절반쯤이라(tests/balance/day_budget) 14분은 빈 시간이 길었다.
+const DAY_LENGTHS := {"long": 1.0, "normal": 1.4, "short": 2.0}
+const DEFAULT_DAY_LENGTH := "normal"
+
+
+static func day_length() -> String:
+	var v := str(Settings.read("day_length", DEFAULT_DAY_LENGTH))
+	return v if DAY_LENGTHS.has(v) else DEFAULT_DAY_LENGTH
+
+
+## 하루 길이를 바꾼다(바로 적용).
+func set_day_length(key: String) -> void:
+	if not DAY_LENGTHS.has(key):
+		return
+	Settings.write("day_length", key)
+	game_minutes_per_second = default_speed()
+
+
+## 하루(6시~26시)가 현실 몇 분인지
+static func day_minutes(key: String) -> float:
+	return 20.0 * 60.0 * Balance.data.seconds_per_game_minute / float(DAY_LENGTHS[key]) / 60.0
+
+
 func default_speed() -> float:
-	return 1.0 / maxf(Balance.data.seconds_per_game_minute, 0.01)
+	return float(DAY_LENGTHS[day_length()]) / maxf(Balance.data.seconds_per_game_minute, 0.01)
 
 
 func _process(delta: float) -> void:

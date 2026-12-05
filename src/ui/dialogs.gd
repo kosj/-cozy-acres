@@ -1455,6 +1455,12 @@ func open_menu() -> void:
 	var g_row := _setting_row(vbox, tr("길 안내"))
 	g_row.add_child(_toggle(tr("켬"), PathGuide.is_enabled(), func() -> void: PathGuide.set_enabled(true), g_row))
 	g_row.add_child(_toggle(tr("끔"), not PathGuide.is_enabled(), func() -> void: PathGuide.set_enabled(false), g_row))
+	# 하루 길이: 6시~26시가 현실 몇 분인지(GameClock.DAY_LENGTHS)
+	var d_row := _setting_row(vbox, tr("하루 길이"))
+	for spec in [["long", tr("길게")], ["normal", tr("보통")], ["short", tr("짧게")]]:
+		var key: String = spec[0]
+		var label := tr("%s %d분") % [spec[1], roundi(GameClock.day_minutes(key))]
+		d_row.add_child(_toggle(label, GameClock.day_length() == key, func() -> void: GameClock.set_day_length(key), d_row))
 	# 소리: 효과음(도구·발소리·UI), 배경음(환경음·음악)
 	for spec in [["sfx", tr("효과음")], ["bg", tr("배경음")]]:
 		var group: String = spec[0]

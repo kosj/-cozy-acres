@@ -165,6 +165,15 @@ func _test_clock() -> void:
 	await _seconds(0.2)
 	GameClock.game_minutes_per_second = GameClock.default_speed()
 	_expect(GameClock.day == day0 + 1, "26:00에 다음 날로 넘어감 (%d → %d)" % [day0, GameClock.day])
+	# 하루 길이 설정: 기본은 보통(10분), 길게 14분·짧게 7분이고 바로 적용된다.
+	var had: Variant = Settings.read("day_length", null)
+	_expect(is_equal_approx(GameClock.day_minutes("long"), 14.0) and roundi(GameClock.day_minutes("normal")) == 10 and roundi(GameClock.day_minutes("short")) == 7, "하루 길이 14·10·7분")
+	GameClock.set_day_length("long")
+	_expect(is_equal_approx(GameClock.game_minutes_per_second, 1.0 / Balance.data.seconds_per_game_minute), "길게면 게임 1분 = 0.7초")
+	GameClock.set_day_length("normal")
+	_expect(is_equal_approx(GameClock.game_minutes_per_second, 1.4 / Balance.data.seconds_per_game_minute), "보통이면 1.4배 빠르다")
+	if had != null:
+		GameClock.set_day_length(str(had))
 	_expect(PlayerState.energy == PlayerState.max_energy / 2, "쓰러지면 기력이 절반만 찬다 (%d)" % PlayerState.energy)
 	_expect(SaveGame.has_save(0), "하루가 끝나면 자동 저장됨")
 

@@ -646,3 +646,15 @@ msgstr "You've saved up quite a bit. Bau can rebuild the old greenhouse north of
 
 msgid "나무와 돌이 모였네요. 바우에게 가면 스프링클러를 만들어 줘요"
 msgstr "You've gathered wood and stone. Bau can make you a sprinkler"
+
+msgid "하루 길이"
+msgstr "Day length"
+
+msgid "길게"
+msgstr "Long"
+
+msgid "짧게"
+msgstr "Short"
+
+msgid "%s %d분"
+msgstr "%s %d min"

@@ -337,7 +337,8 @@ static func from_ours_season(season: int, start_money: int, first_spring: bool, 
 	sim.rules["max_energy"] = b.max_energy
 	sim.rules["tool_energy"] = b.tool_energy
 	sim.rules["water_capacity"] = b.water_capacity
-	sim.rules["seconds_per_game_minute"] = b.seconds_per_game_minute
+	# 실제 게임의 기본 하루 길이(메뉴 "하루 길이" 보통)
+	sim.rules["seconds_per_game_minute"] = b.seconds_per_game_minute / float(GameClock.DAY_LENGTHS[GameClock.DEFAULT_DAY_LENGTH])
 	sim.rules["rain_chance"] = b.rain_chance[season]
 	sim.rules["fixed_weather"] = b.first_spring_weather if first_spring else {}
 	return sim

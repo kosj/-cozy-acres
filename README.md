@@ -105,6 +105,7 @@ godot --headless --path . res://tests/balance/balance_test.tscn    # 난이도 �
 godot --headless --path . res://tests/balance/fidelity_test.tscn   # 시뮬레이터 = 실제 게임 규칙인지 (30초)
 godot --headless --path . res://tests/balance/play_metrics.tscn -- --md=docs/play-metrics.md  # 난이도 곡선·재미 지표 점검표 (1초)
 godot --headless --path . res://tests/hitch_probe.tscn             # 봇이 놀며 CPU 쪽 끊김 찾기 (150초)
+godot --headless --path . res://tests/balance/day_budget.tscn      # 하루 일(밭·채집·마을)이 하루 길이의 몇 %인지 (10초)
 godot --headless --path . res://tests/tutorial_test.tscn           # "할 일" 안내가 단계마다 넘어가는지, 장소 이동·저장 뒤에도 이어지는지 (25초)
 godot --headless --path . res://tests/i18n_test.tscn               # 화면 글·대사마다 영어가 있는지
 godot --headless --path . res://tests/assets_test.tscn             # 모든 에셋에 라이선스가 적혀 있는지, 글꼴에 모든 글자가 있는지

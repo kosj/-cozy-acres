@@ -45,6 +45,9 @@ jobs:
         run: godot --headless --path . res://tests/balance/fidelity_test.tscn
 
       # 난이도 곡선·재미 지표(기록용, 실패 판정 없음). 표는 산출물 balance-report 에 들어간다.
+      - name: Day budget (how much of a day the routine takes)
+        run: godot --headless --path . res://tests/balance/day_budget.tscn
+
       - name: Play metrics (difficulty curve, pacing)
         run: godot --headless --path . res://tests/balance/play_metrics.tscn -- --md=$GITHUB_WORKSPACE/play_metrics.md --csv=$GITHUB_WORKSPACE/play_metrics.csv
 
