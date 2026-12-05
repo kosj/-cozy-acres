@@ -95,9 +95,16 @@ func _year(st: Dictionary) -> Dictionary:
 	for s in [GameClock.Season.SPRING, GameClock.Season.SUMMER, GameClock.Season.FALL, GameClock.Season.WINTER]:
 		var sim: FarmSim
 		if s == GameClock.Season.WINTER:
+			# 가을까지 못 맡겼어도 겨울 1일에 돈이 되면 맡긴다(3일부터 심는다).
+			var first_day := 1
+			if ordered == 0 and money >= gh_cost + GREENHOUSE_RESERVE:
+				ordered = s * SEASON_DAYS + 1
+				money -= gh_cost
+				first_day = 1 + int(Buildings.LIST[Buildings.GREENHOUSE]["days"])
 			if ordered == 0:
 				break
 			sim = FarmSim.from_ours_greenhouse_winter(money)
+			sim.rules["first_day"] = first_day
 		else:
 			sim = FarmSim.from_ours_season(s, money, s == GameClock.Season.SPRING)
 		var log := sim.run(st, 7 + s)

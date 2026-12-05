@@ -88,7 +88,9 @@ func run(strategy: Dictionary, seed_value: int = 7) -> Array[Dictionary]:
 		# 씨앗 사기: 기력이 매일 물을 줄 수 있는 칸 수와 땅 안에서, 돈(재투자 비율)만큼 산다.
 		var money_short := false
 		var spent_before := spent
-		var shop_day: bool = (day - 1) % int(strategy["shop_every"]) == 0
+		# first_day: 그날부터 심을 수 있다(계절 중간에 다 지은 온실 등)
+		var first_day := int(rules.get("first_day", 1))
+		var shop_day: bool = day >= first_day and (day - first_day) % int(strategy["shop_every"]) == 0
 		if strategy.has("plan"):
 			# 정해진 장보기 목록(재현 검사용): {날: {작물: 개수}}
 			shop_day = false
