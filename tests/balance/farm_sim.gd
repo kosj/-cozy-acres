@@ -305,10 +305,19 @@ static func from_ours() -> FarmSim:
 
 
 ## 우리 게임의 한 계절(봄·여름·가을). 1년차 봄이면 처음 받은 씨앗과 정해 둔 첫 주 날씨로 시작한다.
-static func from_ours_season(season: int, start_money: int, first_spring: bool) -> FarmSim:
+## 우리 게임의 겨울 온실: 잡화점이 파는 온실 씨앗(봄·여름·가을, 하루만 파는 것 빼고)을 온실 밭(48칸)에 심는다.
+## 지붕이 있어 비가 물을 주지 않는다.
+static func from_ours_greenhouse_winter(start_money: int) -> FarmSim:
+	var sim := from_ours_season(GameClock.Season.WINTER, start_money, false, ItemDB.greenhouse_seeds())
+	sim.rules["field_tiles"] = Greenhouse.CELLS.size.x * Greenhouse.CELLS.size.y
+	sim.rules["rain_chance"] = 0.0
+	return sim
+
+
+static func from_ours_season(season: int, start_money: int, first_spring: bool, seeds: Array[ItemData] = []) -> FarmSim:
 	var sim := FarmSim.new()
 	var b := Balance.data
-	for it: ItemData in ItemDB.shop_items(season, 99):
+	for it: ItemData in (seeds if not seeds.is_empty() else ItemDB.shop_items(season, 99)):
 		if it.kind != ItemData.Kind.SEED:
 			continue
 		var c := ItemDB.crop(it.crop_id)

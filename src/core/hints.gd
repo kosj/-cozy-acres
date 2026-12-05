@@ -8,7 +8,8 @@ const TEXTS := {
 	&"chest": "집 앞 보관 상자에 물건을 맡겨 둘 수 있어요",
 	&"summer": "여름이에요! 봄 작물은 시들었어요. 잡화점에 여름 씨앗이 들어왔어요",
 	&"fall": "가을이에요! 잡화점에 가을 씨앗이 들어왔어요",
-	&"winter": "겨울에는 작물이 자라지 않아요. 채집하고, 도구를 손보고, 주민과 지내 보세요",
+	&"winter": "겨울에는 바깥 밭이 쉬어요. 온실이 있으면 겨울에도 농사지을 수 있어요. 채집하고, 주민과 지내 보세요",
+	&"greenhouse": "돈이 꽤 모였네요. 바우에게 맡기면 농장 북쪽 낡은 온실을 다시 세워 줘요(사계절 농사)",
 	&"sprinkler": "나무와 돌이 모였네요. 바우에게 가면 스프링클러를 만들어 줘요",
 }
 
@@ -20,6 +21,7 @@ func _ready() -> void:
 	add_to_group(SaveGame.SAVEABLE_GROUP)
 	EventBus.season_changed.connect(_on_season)
 	Inventory.changed.connect(_on_inventory)
+	EventBus.money_changed.connect(_on_money)
 
 
 func reset() -> void:
@@ -44,6 +46,13 @@ func _on_season(season: int) -> void:
 			show(&"fall")
 		GameClock.Season.WINTER:
 			show(&"winter")
+
+
+## 온실 값의 절반이 모이면 한 번 알려 준다(지을 목표가 생기게).
+func _on_money(amount: int) -> void:
+	if not shown.has(&"greenhouse") and not Buildings.is_built(Buildings.GREENHOUSE) and not Buildings.is_pending(Buildings.GREENHOUSE) \
+			and amount >= int(Buildings.LIST[Buildings.GREENHOUSE]["cost"]) / 2:
+		show(&"greenhouse")
 
 
 func _on_inventory() -> void:

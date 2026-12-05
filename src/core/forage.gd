@@ -66,7 +66,9 @@ func on_new_day() -> void:
 			order[i] = order[j]
 			order[j] = t
 		var placed := {}
-		for k in mini(int(PER_DAY.get(loc, 3)), order.size()):
+		# 하늘과 10하트(숲 지도)면 장소마다 둘씩 더
+		var count := int(PER_DAY.get(loc, 3)) + (2 if Relationships.has_perk(&"forage_plus") else 0)
+		for k in mini(count, order.size()):
 			placed[str(order[k])] = pool[_rng.randi() % pool.size()]
 		today[loc] = placed
 	changed.emit()

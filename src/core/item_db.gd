@@ -41,11 +41,30 @@ func shop_items(season: int = -1, day: int = 99) -> Array[ItemData]:
 	return out
 
 
-## 가게에서 실제로 받는 값. 미라와 3하트가 되면 단골 할인(Relationships 혜택 shop_discount).
+## 가게에서 실제로 받는 값. 씨앗은 미라와 3하트가 되면 단골 할인 10%, 10하트면 20%(Relationships 혜택).
 func shop_price(it: ItemData) -> int:
-	if Relationships.has_perk(&"shop_discount"):
-		return maxi(1, roundi(it.buy_price * (1.0 - Relationships.SHOP_DISCOUNT)))
+	if it.kind == ItemData.Kind.SEED:
+		var off := Relationships.seed_discount()
+		if off > 0.0:
+			return maxi(1, roundi(it.buy_price * (1.0 - off)))
 	return it.buy_price
+
+
+## 오늘 잡화점이 파는 것. 겨울에 온실이 있으면 온실에 심을 씨앗(봄·여름·가을 씨앗, 하루만 파는 것은 빼고)을 판다.
+func shop_stock(season: int, day: int) -> Array[ItemData]:
+	var out := shop_items(season, day)
+	if season == GameClock.Season.WINTER and Buildings.is_built(Buildings.GREENHOUSE):
+		out.append_array(greenhouse_seeds())
+		out.sort_custom(func(a: ItemData, b: ItemData) -> bool: return a.buy_price < b.buy_price)
+	return out
+
+
+func greenhouse_seeds() -> Array[ItemData]:
+	var out: Array[ItemData] = []
+	for it: ItemData in items.values():
+		if it.kind == ItemData.Kind.SEED and it.buy_price > 0 and it.shop_from_day <= 1 and crop(it.crop_id) != null:
+			out.append(it)
+	return out
 
 
 func _load_dir(path: String) -> Array[Resource]:

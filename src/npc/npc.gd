@@ -238,7 +238,7 @@ func interact(player: Node3D) -> void:
 		_hold = TALK_HOLD * 0.5
 		return
 	if data.service == &"tools" and Relationships.has_met(data.id) and not can_give and not story_waiting:
-		var options := PackedStringArray([tr("이야기하기"), tr("도구 손보기"), tr("물건 만들기")])
+		var options := PackedStringArray([tr("이야기하기"), tr("도구 손보기"), tr("물건 만들기"), tr("건물 짓기")])
 		var pick: int = await dialogs.choose(data, tr("손볼 도구 있으면 가져와. 나무랑 돌만 있으면 돼."), options)
 		match pick:
 			0:
@@ -247,6 +247,8 @@ func interact(player: Node3D) -> void:
 				await dialogs.open_upgrades(data)
 			2:
 				await dialogs.open_crafts(data)
+			3:
+				await dialogs.open_buildings(data)
 		_hold = TALK_HOLD * 0.5
 		return
 	if can_give:

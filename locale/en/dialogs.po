@@ -16,8 +16,8 @@ msgstr "General Store"
 msgid "이번 계절에 파는 씨앗이 없어요."
 msgstr "No seeds for sale this season."
 
-msgid "씨앗"
-msgstr "Seeds"
+msgid "물건"
+msgstr "Item"
 
 msgid "자라는 날"
 msgstr "Grows in"
@@ -142,8 +142,8 @@ msgstr "Tool Upgrades"
 msgid "%s에게 돈과 재료를 맡기면 바로 손봐 줘요."
 msgstr "Leave coin and materials with %s and your tool is upgraded on the spot."
 
-msgid "손봤어요"
-msgstr "Upgraded"
+msgid "다 손봤어요"
+msgstr "Fully upgraded"
 
 msgid "맡기기"
 msgstr "Upgrade"

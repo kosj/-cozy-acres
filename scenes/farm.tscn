@@ -89,7 +89,7 @@ music = "mus_spring_day_a"
 ambience = "amb_farm_day"
 ambience_morning = "amb_farm_morning"
 bounds = Rect2(-18, -14, 42, 42)
-paths = Array[Vector4]([Vector4(-5.4, -4.3, -5.4, -2.2), Vector4(-5.4, -2.2, 2.5, -2.2), Vector4(2.5, -2.2, 2.5, -0.4), Vector4(8.5, 12.3, 8.5, 29)])
+paths = Array[Vector4]([Vector4(-5.4, -4.3, -5.4, -2.2), Vector4(-5.4, -2.2, 2.5, -2.2), Vector4(2.5, -2.2, 2.5, -0.4), Vector4(8.5, 12.3, 8.5, 29), Vector4(2.5, -2.2, 9, -2.2), Vector4(9, -2.2, 9, -3.6)])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env")
@@ -179,7 +179,7 @@ script = ExtResource("16_rain")
 
 [node name="GrassField" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("13_grass")
-exclude_rects = Array[Rect2]([Rect2(-0.6, -0.6, 17.2, 13.2), Rect2(-9, -12, 8, 8.2), Rect2(-2.2, -4, 2, 2), Rect2(-6.6, -4.6, 2.4, 3.6), Rect2(-6.6, -3.3, 10.4, 2.2), Rect2(1.3, -3.3, 2.4, 3.2), Rect2(7.1, 12, 2.8, 18)])
+exclude_rects = Array[Rect2]([Rect2(-0.6, -0.6, 17.2, 13.2), Rect2(-9, -12, 8, 8.2), Rect2(-2.2, -4, 2, 2), Rect2(-6.6, -4.6, 2.4, 3.6), Rect2(-6.6, -3.3, 10.4, 2.2), Rect2(1.3, -3.3, 2.4, 3.2), Rect2(7.1, 12, 2.8, 18), Rect2(3, -3, 6.8, 1.6), Rect2(8.2, -3.9, 1.6, 1.8)])
 exclude_circles = Array[Vector3]([Vector3(-6, 7, 3), Vector3(-12, 2, 0.7), Vector3(-13, -6, 0.7), Vector3(19, -3, 0.7), Vector3(18, 14, 0.7), Vector3(4, 16, 0.7), Vector3(-10, 14, 0.7), Vector3(12, 20, 0.7), Vector3(15, 23, 0.7), Vector3(4, 23, 0.7), Vector3(-4, 19, 0.7), Vector3(7, 19, 0.6)])
 
 [node name="Fx" type="Node3D" parent="."]

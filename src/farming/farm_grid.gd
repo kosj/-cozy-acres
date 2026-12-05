@@ -12,6 +12,8 @@ signal cell_changed(cell: Vector2i)
 
 ## 농사지을 수 있는 칸 범위 (x, z).
 @export var area := Rect2i(0, 0, 16, 12)
+## 온실 안 밭(다 지었을 때만, Greenhouse 가 정한다). 계절과 상관없이 심고, 계절이 바뀌어도 시들지 않으며, 비를 맞지 않는다.
+var greenhouse := Rect2i()
 @export var initial_debris := 30
 @export var weeds_per_night := 1
 @export var debris_seed := 20261202
@@ -76,7 +78,11 @@ func _process(_delta: float) -> void:
 # ---------------------------------------------------------------- 조회
 
 func in_area(cell: Vector2i) -> bool:
-	return area.has_point(cell)
+	return area.has_point(cell) or in_greenhouse(cell)
+
+
+func in_greenhouse(cell: Vector2i) -> bool:
+	return greenhouse.has_area() and greenhouse.has_point(cell)
 
 
 func is_water(cell: Vector2i) -> bool:
@@ -105,7 +111,7 @@ func can_water(cell: Vector2i) -> bool:
 
 func can_plant(cell: Vector2i, crop_id: StringName) -> bool:
 	var crop := ItemDB.crop(crop_id)
-	return crop != null and is_tilled(cell) and not has_crop(cell) and crop.seasons.has(GameClock.season)
+	return crop != null and is_tilled(cell) and not has_crop(cell) and (crop.seasons.has(GameClock.season) or in_greenhouse(cell))
 
 
 func harvestable(cell: Vector2i) -> bool:
@@ -215,7 +221,7 @@ func do_tool_action(action: StringName, cell: Vector2i) -> StringName:
 	match action:
 		&"till":
 			# 비 오는 날 간 땅은 바로 젖는다.
-			cells[cell] = {"tilled": true, "watered": World.is_raining(), "crop": &"", "age": 0, "dead": false}
+			cells[cell] = {"tilled": true, "watered": World.is_raining() and not in_greenhouse(cell), "crop": &"", "age": 0, "dead": false}
 		&"clear_dead":
 			cells[cell]["crop"] = &""
 			cells[cell]["age"] = 0
@@ -279,7 +285,7 @@ func advance_day() -> void:
 		var c: Dictionary = cells[cell]
 		if c["crop"] != &"" and not c.get("dead", false):
 			var crop := ItemDB.crop(c["crop"])
-			if crop == null or not crop.seasons.has(GameClock.season):
+			if crop == null or not (crop.seasons.has(GameClock.season) or in_greenhouse(cell)):
 				c["dead"] = true
 			elif c["watered"]:
 				c["age"] += 1
@@ -291,10 +297,10 @@ func advance_day() -> void:
 	_soil_dirty = true
 
 
-## 비 오는 아침: 갈린 땅이 모두 젖는다.
+## 비 오는 아침: 갈린 땅이 모두 젖는다(온실 안은 지붕이 있어 젖지 않는다).
 func water_all() -> void:
 	for cell: Vector2i in cells:
-		if cells[cell]["tilled"]:
+		if cells[cell]["tilled"] and not in_greenhouse(cell):
 			cells[cell]["watered"] = true
 	_soil_dirty = true
 

@@ -8,14 +8,23 @@ signal tools_changed
 ## 이 비율 아래로 떨어지면 알린다
 const LOW_ENERGY := 0.2
 
-## 바우(목수)가 손봐 주는 도구. 한 번 손보면 2단계가 된다.
-## reach: 겨눈 칸부터 같은 방향으로 몇 칸에 닿는지. half_energy: 잔해 치울 때 기력 절반.
+## 바우(목수)가 손봐 주는 도구. 한 번 손보면 2단계, 한 번 더 손보면 3단계(UPGRADES_3)가 된다.
+## reach: 겨눈 칸부터 같은 방향으로 몇 칸에 닿는지. half_energy: 잔해 치울 때 기력 절반. no_energy: 기력이 안 든다.
 const UPGRADES := {
 	&"hoe": {"cost": 600, "mat": &"wood", "count": 10, "reach": 3, "text": "한 번에 세 칸을 갈아요"},
 	&"watering_can": {"cost": 800, "mat": &"stone", "count": 10, "reach": 3, "water": 2, "text": "세 칸에 물을 주고, 물을 두 배로 담아요"},
 	&"axe": {"cost": 400, "mat": &"stone", "count": 6, "half_energy": true, "text": "나뭇가지를 치울 때 기력이 절반만 들어요"},
 	&"pickaxe": {"cost": 400, "mat": &"wood", "count": 6, "half_energy": true, "text": "돌을 깰 때 기력이 절반만 들어요"},
 }
+## 두 번째 손보기(2단계 → 3단계). 여름 이후 쌓이는 돈을 쓸 곳.
+const UPGRADES_3 := {
+	&"hoe": {"cost": 3000, "mat": &"wood", "count": 20, "reach": 5, "text": "한 번에 다섯 칸을 갈아요"},
+	&"watering_can": {"cost": 4000, "mat": &"stone", "count": 20, "reach": 5, "water": 3, "text": "다섯 칸에 물을 주고, 물을 세 배로 담아요"},
+	&"axe": {"cost": 2000, "mat": &"stone", "count": 15, "half_energy": true, "no_energy": true, "text": "나뭇가지를 치울 때 기력이 들지 않아요"},
+	&"pickaxe": {"cost": 2000, "mat": &"wood", "count": 15, "half_energy": true, "no_energy": true, "text": "돌을 깰 때 기력이 들지 않아요"},
+}
+## 도구 단계의 끝
+const MAX_TOOL_LEVEL := 3
 
 ## 수치(시작 돈, 최대 기력, 물뿌리개 용량)는 Balance.data 에서 읽는다.
 
@@ -27,7 +36,7 @@ var water: int = 0
 var max_energy: int:
 	get: return Balance.data.max_energy
 var max_water: int:
-	get: return Balance.data.water_capacity * (int(UPGRADES[&"watering_can"]["water"]) if tool_level(&"watering_can") >= 2 else 1)
+	get: return Balance.data.water_capacity * int(upgrade_spec(&"watering_can", tool_level(&"watering_can")).get("water", 1))
 ## 도구 id → 단계. 없으면 1.
 var tool_levels: Dictionary = {}
 
@@ -158,39 +167,62 @@ func tool_level(id: StringName) -> int:
 	return int(tool_levels.get(id, 1))
 
 
+## 그 단계 도구의 성능(1단계면 빈 사전)
+func upgrade_spec(id: StringName, level: int) -> Dictionary:
+	match level:
+		2:
+			return UPGRADES.get(id, {})
+		3:
+			return UPGRADES_3.get(id, {})
+	return {}
+
+
+## 다음에 손볼 내용(다 손봤으면 빈 사전)
+func next_upgrade(id: StringName) -> Dictionary:
+	return upgrade_spec(id, tool_level(id) + 1)
+
+
 ## 이 도구가 한 번에 닿는 칸 수(겨눈 칸 포함).
 func reach(id: StringName) -> int:
-	if tool_level(id) >= 2:
-		return int(UPGRADES.get(id, {}).get("reach", 1))
-	return 1
+	return int(upgrade_spec(id, tool_level(id)).get("reach", 1))
 
 
 func half_energy(id: StringName) -> bool:
-	return tool_level(id) >= 2 and UPGRADES.get(id, {}).get("half_energy", false)
+	return upgrade_spec(id, tool_level(id)).get("half_energy", false)
+
+
+func no_energy(id: StringName) -> bool:
+	return upgrade_spec(id, tool_level(id)).get("no_energy", false)
+
+
+## 다음 손보기 값. 바우와 10하트면 절반(혜택 tool_half_price).
+func upgrade_cost(id: StringName) -> int:
+	var cost := int(next_upgrade(id).get("cost", 0))
+	return cost / 2 if Relationships.has_perk(&"tool_half_price") else cost
 
 
 func can_upgrade(id: StringName) -> bool:
-	if not UPGRADES.has(id) or tool_level(id) >= 2:
+	var u := next_upgrade(id)
+	if u.is_empty():
 		return false
-	var u: Dictionary = UPGRADES[id]
-	return money >= int(u["cost"]) and Inventory.count_of(u["mat"]) >= materials_needed(id)
+	return money >= upgrade_cost(id) and Inventory.count_of(u["mat"]) >= materials_needed(id)
 
 
 ## 손볼 때 낼 재료 수. 바우와 6하트가 되면 바우가 재료를 댄다(혜택 free_materials).
 func materials_needed(id: StringName) -> int:
 	if Relationships.has_perk(&"free_materials"):
 		return 0
-	return int(UPGRADES[id]["count"])
+	return int(next_upgrade(id).get("count", 0))
 
 
 func upgrade_tool(id: StringName) -> bool:
 	if not can_upgrade(id):
 		return false
-	var u: Dictionary = UPGRADES[id]
+	var u := next_upgrade(id)
 	if materials_needed(id) > 0:
 		Inventory.remove_item(u["mat"], materials_needed(id))
-	add_money(-int(u["cost"]))
-	tool_levels[id] = 2
+	add_money(-upgrade_cost(id))
+	tool_levels[id] = tool_level(id) + 1
 	if id == &"watering_can":
 		water = max_water
 	tools_changed.emit()

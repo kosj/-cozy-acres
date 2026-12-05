@@ -37,6 +37,8 @@ static var _enabled := true
 var _loc: Node3D
 var _player: Node3D
 var _astar: AStarGrid2D
+## 칸 찍기를 다시 시작하면 늘린다(앞서 돌던 찍기는 그만둔다).
+var _grid_gen := 0
 var _bounds := Rect2()
 var _ready_grid := false
 ## 고정 충돌체로 막힌 칸(밭 돌·나뭇가지는 따로)
@@ -266,22 +268,31 @@ func _exit_to(at: StringName) -> Variant:
 
 # ---------------------------------------------------------------- 길 찾기 칸
 
+## 장소의 막힌 곳이 바뀌었을 때(온실을 다 지었을 때 등) 칸을 다시 찍는다.
+func rebuild() -> void:
+	_build_grid.call_deferred()
+
+
 func _build_grid() -> void:
 	if not is_inside_tree():
 		return
+	_grid_gen += 1
+	var gen := _grid_gen
 	await get_tree().physics_frame
-	if not is_inside_tree():
+	if not is_inside_tree() or gen != _grid_gen:
 		return
+	# 새 칸은 따로 찍고 다 찍은 뒤 바꿔 끼운다(다시 찍는 동안에도 앞의 칸으로 길을 찾는다).
+	var solid := {}
 	var w := ceili(_bounds.size.x / CELL)
 	var h := ceili(_bounds.size.y / CELL)
-	_astar = AStarGrid2D.new()
-	_astar.region = Rect2i(0, 0, w, h)
-	_astar.cell_size = Vector2(CELL, CELL)
-	_astar.offset = _bounds.position + Vector2(CELL, CELL) * 0.5
-	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_astar.update()
+	var astar := AStarGrid2D.new()
+	astar.region = Rect2i(0, 0, w, h)
+	astar.cell_size = Vector2(CELL, CELL)
+	astar.offset = _bounds.position + Vector2(CELL, CELL) * 0.5
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.update()
 	# 마을 사람(움직이는 몸)과 밭의 돌·나뭇가지(날마다 바뀜)는 빼고 찍는다.
 	var exclude: Array[RID] = []
 	for holder in ["FarmGrid", "Npcs", "Player"]:
@@ -298,17 +309,21 @@ func _build_grid() -> void:
 	var done := 0
 	for y in h:
 		for x in w:
-			var p := _astar.get_point_position(Vector2i(x, y))
+			var p := astar.get_point_position(Vector2i(x, y))
 			q.transform = Transform3D(Basis(), Vector3(p.x, 0.5, p.y))
 			if not space.intersect_shape(q, 1).is_empty():
-				_astar.set_point_solid(Vector2i(x, y), true)
-				_static_solid[Vector2i(x, y)] = true
+				astar.set_point_solid(Vector2i(x, y), true)
+				solid[Vector2i(x, y)] = true
 			done += 1
 			if done % BUILD_PER_FRAME == 0:
 				await get_tree().physics_frame
-				if not is_inside_tree():
+				if not is_inside_tree() or gen != _grid_gen:
 					return
 				space = get_world_3d().direct_space_state
+	_astar = astar
+	_static_solid = solid
+	_dynamic_solid.clear()
+	_update_dynamic_solid()
 	_ready_grid = true
 	_repath_t = 0.0
 

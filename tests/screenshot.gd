@@ -3,7 +3,7 @@ extends Node
 ##   xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
 ##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
-##       [--step=튜토리얼 단계 id] [--deliver] [--emptycan]
+##       [--step=튜토리얼 단계 id] [--deliver] [--emptycan] [--greenhouse=built|pending]
 ##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship|journal|chest|crafts]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
 
@@ -81,6 +81,23 @@ func _ready() -> void:
 			GameClock.day = d
 			Requests.on_new_day()
 		Inventory.add_item(Requests.active[0]["item"], int(Requests.active[0]["count"]))
+	# --greenhouse=built|pending → 온실을 다 지은(짓는 중인) 상태로
+	if args.has("greenhouse"):
+		if args["greenhouse"] == "pending":
+			Buildings.pending[Buildings.GREENHOUSE] = 2
+			Buildings.changed.emit()
+		else:
+			Buildings.debug_build(Buildings.GREENHOUSE)
+			# 온실 안에 여러 계절 작물(다 자란 것, 자라는 것)
+			var grid: FarmGrid = farm.get_node("FarmGrid")
+			var kinds := [&"tomato", &"strawberry", &"pumpkin", &"cauliflower", &"corn", &"carrot"]
+			for z in range(Greenhouse.CELLS.position.y, Greenhouse.CELLS.end.y - 1):
+				for x in range(Greenhouse.CELLS.position.x, Greenhouse.CELLS.end.x):
+					var crop := ItemDB.crop(kinds[(z - Greenhouse.CELLS.position.y) % kinds.size()])
+					var cell := Vector2i(x, z)
+					grid.cells[cell] = {"tilled": true, "watered": x % 3 != 0, "crop": crop.id, "age": crop.total_days() if x % 2 == 0 else x - 4, "dead": false}
+					grid._update_crop_visual(cell)
+			grid._soil_dirty = true
 	# --emptycan → 빈 물뿌리개를 든다(물 채우기 길 안내 확인용)
 	if args.has("emptycan"):
 		for i in Inventory.HOTBAR_SIZE:
@@ -237,6 +254,23 @@ func _ready() -> void:
 				Inventory.add_item(&"stone", 4)
 				PlayerState.tool_levels[&"axe"] = 2
 				dialogs.call("open_upgrades", Relationships.npc(&"bau"))
+			"buildings":
+				PlayerState.money = 16000
+				Inventory.add_item(&"wood", 40)
+				Inventory.add_item(&"stone", 12)
+				dialogs.call("open_buildings", Relationships.npc(&"bau"))
+			"upgrades3":
+				PlayerState.money = 3500
+				Inventory.add_item(&"wood", 25)
+				for id in [&"hoe", &"watering_can", &"axe"]:
+					PlayerState.tool_levels[id] = 2
+				PlayerState.tool_levels[&"pickaxe"] = 3
+				dialogs.call("open_upgrades", Relationships.npc(&"bau"))
+			"winter_shop":
+				GameClock.season = GameClock.Season.WINTER
+				Buildings.debug_build(Buildings.GREENHOUSE)
+				PlayerState.money = 3000
+				dialogs.call("open_shop")
 			"toast":
 				EventBus.toast.emit(tr("돈이 모자랍니다"))
 				EventBus.prompt_changed.emit(tr("출하 상자"))

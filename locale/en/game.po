@@ -306,3 +306,78 @@ msgstr "Winter Strawberry"
 
 msgid "솔방울"
 msgstr "Pinecone"
+
+msgid "온실"
+msgstr "Greenhouse"
+
+msgid "농장의 낡은 온실을 다시 세워요. 안에서는 계절과 상관없이 심을 수 있고, 겨울에도 작물이 자라요"
+msgstr "Rebuild the farm's old greenhouse. Inside, you can plant in any season, and crops keep growing through winter"
+
+msgid "바우가 %s을(를) 다 지었어요!"
+msgstr "Bau finished building the %s!"
+
+msgid "주민 한 명과 10하트"
+msgstr "Reach 10 hearts with a villager"
+
+msgid "도구 네 가지 모두 한 번 더 손보기"
+msgstr "Upgrade all four tools a second time"
+
+msgid "온실 다시 세우기"
+msgstr "Rebuild the greenhouse"
+
+msgid "겨울에 온실에서 작물 거두기"
+msgstr "Harvest a crop in the greenhouse in winter"
+
+msgid "한 번에 다섯 칸을 갈아요"
+msgstr "Tills five tiles at once"
+
+msgid "다섯 칸에 물을 주고, 물을 세 배로 담아요"
+msgstr "Waters five tiles and holds three times as much water"
+
+msgid "나뭇가지를 치울 때 기력이 들지 않아요"
+msgstr "Clearing branches costs no energy"
+
+msgid "돌을 깰 때 기력이 들지 않아요"
+msgstr "Breaking rocks costs no energy"
+
+msgid "건물 짓기"
+msgstr "Build"
+
+msgid "가게의 동업자가 됐어요! 이제 미라의 가게 씨앗이 20% 싸요"
+msgstr "You're the shop's partner now! Seeds at Mira's store are 20% off"
+
+msgid "바우의 공구함을 물려받았어요. 이제 도구 손보기 값이 절반이에요"
+msgstr "You inherited Bau's toolbox. Tool upgrades now cost half"
+
+msgid "하늘의 숲 지도를 받았어요. 이제 날마다 채집물을 더 찾아요"
+msgstr "You got Haneul's forest map. You'll find more forage every day"
+
+msgid "온실에 심을 씨앗을 팔아요. 바깥 밭은 겨울에 쉬어요."
+msgstr "Seeds for your greenhouse are on sale. The outdoor field rests in winter."
+
+msgid "겨울에는 바깥 밭에 심을 씨앗이 없어요. 온실이 있으면 온실에 심을 씨앗을 팔아요."
+msgstr "There are no seeds for the outdoor field in winter. With a greenhouse, I'll sell seeds to plant inside."
+
+msgid "%s에게 돈과 재료를 맡기면 며칠 뒤 다 지어 줘요."
+msgstr "Leave money and materials with %s, and it'll be built in a few days."
+
+msgid "다 지었어요"
+msgstr "Built"
+
+msgid "짓는 중 (%d밤 남음)"
+msgstr "Building (%d nights left)"
+
+msgid "나무와 돌은 잡화점에서도 팔아요."
+msgstr "Wood and stone are also sold at the general store."
+
+msgid "바우가 %s을(를) 짓기 시작했어요. %d밤 뒤면 다 지어요"
+msgstr "Bau started building the %s. It'll be done in %d nights"
+
+msgid "%s 한 번 더"
+msgstr "%s, once more"
+
+msgid "바우가 온실을 짓고 있어요. %d밤 뒤면 다 지어요"
+msgstr "Bau is building the greenhouse. It'll be done in %d nights"
+
+msgid "유리가 다 깨진 낡은 온실이에요. 목수 바우에게 %sG와 나무·돌을 맡기면 다시 세워 줄 거예요"
+msgstr "An old greenhouse with every pane broken. Leave %sG plus wood and stone with Bau the carpenter, and he'll rebuild it"

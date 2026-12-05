@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/balance/play_metrics.tscn -- [--md=docs/play-metrics.md] [--csv=/tmp/play.csv]
 ##
 ## 재미는 숫자로 바로 잴 수 없어서, 사람 플레이 테스트에서 재미를 깎는 것으로 알려진 증상을 숫자로 바꿔 본다.
-## 봇 세 명(느긋함·보통·효율, FarmSim)이 실제 게임 수치로 1년(봄·여름·가을 농사, 겨울은 농사 없음)을 보내고,
+## 봇 세 명(느긋함·보통·효율, FarmSim)이 실제 게임 수치로 1년(봄·여름·가을 농사, 온실을 지었으면 겨울에도 온실 농사)을 보내고,
 ## 주민과 어울리는 방식 두 가지(다정함·가끔)를 게임 규칙대로 셈한다. 그 결과로:
 ##   1. 첫 수확까지 날 수(시작이 지루한가)
 ##   2. 하루 농사일이 하루 시간의 몇 %인가(바쁘기만 한가, 할 일이 없는가) — 주마다 곡선으로
@@ -14,7 +14,7 @@ extends Node
 ##   7. 실수 관용(물을 깜박하고 계절 끝을 생각하지 않는 봇이 잃는 씨앗값)
 ##   8. 쉬어 가는 날(비 오는 날 수)
 ##   9. 성장 체감(계절마다 수익이 느는가)
-##  10. 돈 쓸 곳(한 해 끝에 남는 돈이 살 것보다 너무 많은가)
+##  10. 돈 쓸 곳(한 해 끝에 남는 돈이 한 번 사는 것들 — 도구 손보기 두 번, 온실 — 보다 너무 많은가)
 ## 각 항목을 목표 구간과 비교해 통과·주의·벗어남으로 매긴다. 목표 구간은 근거와 함께 BANDS 에 적어 둔다.
 ## 실패 판정은 하지 않는다(기록용). 사람 플레이 테스트를 대신하지 않고, 어디를 먼저 볼지 알려 준다.
 
@@ -30,10 +30,10 @@ const BANDS := {
 	"forgiveness": [0.0, 0.15, 0.0, 0.3, "느긋한 봇이 계절 끝에 시들어 잃는 씨앗값이 쓴 돈의 15% 아래"],
 	"rain_days": [3, 7, 2, 9, "계절마다 비 오는 날(물 안 줘도 되는 날)이 3~7일"],
 	"growth": [1.0, 99.0, 0.8, 99.0, "보통 봇의 계절 순이익이 봄 → 여름 → 가을로 줄지 않는다"],
-	"money_sink": [0.0, 3.0, 0.0, 6.0, "한 해 끝에 남은 돈이 한 번 사는 것(도구 손보기 2,200G) 합의 3배 아래"],
+	"money_sink": [0.0, 3.0, 0.0, 6.0, "한 해 끝에 남은 돈이 한 번 사는 것(도구 손보기 두 번, 온실, 재료값) 합의 3배 아래"],
 }
-## 돈으로 사는 것 중 한 번만 사는 것(도구 손보기)
-const ONE_TIME_SINKS := 2200
+## 봇이 온실을 맡기는 때: 온실 값 + 재료값 + 이만큼 남을 때(씨앗 살 돈)
+const GREENHOUSE_RESERVE := 2000
 ## 한 사람과 어울리는 방식: 일주일에 마을 가는 날, 그날 말 거는 사람 수, 사람마다 주에 주는 좋아하는 선물, 부탁 들어주는 비율
 const SOCIAL := {
 	"다정함": {"town_days": 7, "gifts": 2, "requests": 1.0},
@@ -82,16 +82,26 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- 경제(1년)
 
-## 봄·여름·가을을 이어서 돌린다(남은 돈을 다음 계절로). 겨울은 농사가 없어 돈이 그대로다.
+## 봄·여름·가을을 이어서 돌린다(남은 돈을 다음 계절로). 온실 값이 모이면(GREENHOUSE_RESERVE 남기고) 그날 맡기고
+## 계절이 끝날 때 값을 낸다. 가을까지 맡겼으면 겨울에 온실 농사를 짓고, 아니면 겨울은 돈이 그대로다.
 func _year(st: Dictionary) -> Dictionary:
 	var money: int = Balance.data.start_money
 	var rows: Array[Dictionary] = []
 	var seasons: Array[Dictionary] = []
 	var cum := 0
 	var kinds := 0
-	for s in [GameClock.Season.SPRING, GameClock.Season.SUMMER, GameClock.Season.FALL]:
-		var sim := FarmSim.from_ours_season(s, money, s == GameClock.Season.SPRING)
+	var gh_cost := greenhouse_cost()
+	var ordered := 0
+	for s in [GameClock.Season.SPRING, GameClock.Season.SUMMER, GameClock.Season.FALL, GameClock.Season.WINTER]:
+		var sim: FarmSim
+		if s == GameClock.Season.WINTER:
+			if ordered == 0:
+				break
+			sim = FarmSim.from_ours_greenhouse_winter(money)
+		else:
+			sim = FarmSim.from_ours_season(s, money, s == GameClock.Season.SPRING)
 		var log := sim.run(st, 7 + s)
+		var pay := 0
 		for r: Dictionary in log:
 			var row := r.duplicate()
 			row["season"] = s
@@ -102,14 +112,36 @@ func _year(st: Dictionary) -> Dictionary:
 			row["time_ratio"] = float(r["seconds_used"]) / maxf(float(r["day_seconds"]), 1.0)
 			row["energy_ratio"] = float(r["energy_used"]) / maxf(float(Balance.data.max_energy), 1.0)
 			row["cash_morning"] = int(r["money"]) + int(r["spent_today"])
+			if ordered == 0 and s != GameClock.Season.WINTER and int(row["cash_morning"]) >= gh_cost + GREENHOUSE_RESERVE:
+				ordered = int(row["gday"])
+				pay = gh_cost
 			rows.append(row)
 		var last: Dictionary = log[-1]
 		kinds += int(last["kinds"])
 		seasons.append({"season": s, "profit": last["profit"], "total": last["season_total"], "spent": last["spent_total"],
-			"withered": last["withered_seed_value"], "money_end": last["money_end"],
+			"withered": last["withered_seed_value"], "money_end": int(last["money_end"]) - pay,
 			"rain": log.filter(func(r: Dictionary) -> bool: return r["rain"]).size()})
-		money = last["money_end"]
-	return {"rows": rows, "seasons": seasons, "money_end": money}
+		money = int(last["money_end"]) - pay
+	return {"rows": rows, "seasons": seasons, "money_end": money, "greenhouse_day": ordered}
+
+
+## 온실 값: 돈 + 재료(잡화점 값으로)
+static func greenhouse_cost() -> int:
+	var b: Dictionary = Buildings.LIST[Buildings.GREENHOUSE]
+	var total := int(b["cost"])
+	for mat: StringName in b["items"]:
+		total += int(b["items"][mat]) * ItemDB.item(mat).buy_price
+	return total
+
+
+## 한 번만 사는 것 모두: 도구 손보기 두 번(돈 + 재료) + 온실
+static func one_time_sinks() -> int:
+	var total := greenhouse_cost()
+	for table: Dictionary in [PlayerState.UPGRADES, PlayerState.UPGRADES_3]:
+		for id: StringName in table:
+			var u: Dictionary = table[id]
+			total += int(u["cost"]) + int(u["count"]) * ItemDB.item(u["mat"]).buy_price
+	return total
 
 
 # ---------------------------------------------------------------- 사람과 어울리기
@@ -149,7 +181,7 @@ func _social(style: Dictionary) -> Dictionary:
 				pts[who] += Requests.POINTS
 		for id in npcs:
 			var h := int(pts[id]) / b.points_per_heart
-			for mark in [2, 3, 6]:
+			for mark in [2] + Relationships.EVENT_HEARTS:
 				if h >= mark and not reached[id].has(mark):
 					reached[id][mark] = gday
 	return reached
@@ -196,6 +228,14 @@ func milestones(e: Dictionary, social_reached: Dictionary, calendar: Array[Dicti
 		for r: Dictionary in rows:
 			if m[1].call(r):
 				out.append({"gday": r["gday"], "what": m[0]})
+				break
+	if int(e.get("greenhouse_day", 0)) > 0:
+		var d: int = e["greenhouse_day"]
+		out.append({"gday": d, "what": "온실 맡김"})
+		out.append({"gday": d + int(Buildings.LIST[Buildings.GREENHOUSE]["days"]), "what": "온실 완성"})
+		for r: Dictionary in rows:
+			if int(r["season"]) == GameClock.Season.WINTER and int(r["income_today"]) > 0:
+				out.append({"gday": r["gday"], "what": "일지: 겨울 온실 첫 수확"})
 				break
 	var all2 := 0
 	for id: StringName in social_reached:
@@ -292,7 +332,7 @@ func _score(econ: Dictionary, social: Dictionary, calendar: Array[Dictionary], r
 		"쓴 돈의 %d%% (%s G, 스타듀 봄 %d%%)" % [roundi(lost_share * 100.0), _g(lost), roundi(ref_lost * 100.0)]))
 	# 8. 비 오는 날(농사 계절 평균)
 	var rain := 0.0
-	for s: Dictionary in normal["seasons"]:
+	for s: Dictionary in normal["seasons"].slice(0, 3):
 		rain += int(s["rain"])
 	rain /= 3.0
 	cards.append(_card("rain_days", "계절마다 비 오는 날", rain, "평균 %.1f일" % rain))
@@ -301,8 +341,10 @@ func _score(econ: Dictionary, social: Dictionary, calendar: Array[Dictionary], r
 	var growth := minf(float(ps[1]) / maxf(float(ps[0]), 1.0), float(ps[2]) / maxf(float(ps[1]), 1.0))
 	cards.append(_card("growth", "계절마다 수익이 느는가(보통)", growth, "봄 %s → 여름 %s → 가을 %s G" % [_g(ps[0]), _g(ps[1]), _g(ps[2])]))
 	# 10. 돈 쓸 곳
-	var leftover := float(efficient["money_end"]) / float(ONE_TIME_SINKS)
-	cards.append(_card("money_sink", "한 해 끝에 남는 돈 ÷ 한 번 사는 것", leftover, "효율 봇 %s G = %.1f배" % [_g(efficient["money_end"]), leftover]))
+	var sinks := one_time_sinks()
+	var leftover := float(efficient["money_end"]) / float(sinks)
+	cards.append(_card("money_sink", "한 해 끝에 남는 돈 ÷ 한 번 사는 것", leftover,
+		"효율 봇 %s G = %.1f배, 보통 봇 %.1f배 (한 번 사는 것 %s G)" % [_g(efficient["money_end"]), leftover, float(normal["money_end"]) / float(sinks), _g(sinks)]))
 	return cards
 
 
@@ -379,18 +421,20 @@ func _report(econ: Dictionary, social: Dictionary, calendar: Array[Dictionary], 
 	_line("")
 	_line("## 계절별 순이익(G)")
 	_line("")
-	_line("| 봇 | 봄 | 여름 | 가을 | 한 해 끝 돈 | 비 온 날(봄·여름·가을) |")
-	_line("| --- | --- | --- | --- | --- | --- |")
+	_line("| 봇 | 봄 | 여름 | 가을 | 겨울(온실) | 온실 맡긴 날 | 한 해 끝 돈 | 비 온 날(봄·여름·가을) |")
+	_line("| --- | --- | --- | --- | --- | --- | --- | --- |")
 	for name: String in econ:
 		var ss: Array = econ[name]["seasons"]
-		_line("| %s | %s | %s | %s | %s | %s |" % [NAMES[name], _g(ss[0]["profit"]), _g(ss[1]["profit"]), _g(ss[2]["profit"]), _g(econ[name]["money_end"]),
-			"·".join(ss.map(func(s: Dictionary) -> String: return str(s["rain"])))])
+		var gd: int = econ[name]["greenhouse_day"]
+		_line("| %s | %s | %s | %s | %s | %s | %s | %s |" % [NAMES[name], _g(ss[0]["profit"]), _g(ss[1]["profit"]), _g(ss[2]["profit"]),
+			_g(ss[3]["profit"]) if ss.size() > 3 else "-", _date(gd) if gd > 0 else "못 지음", _g(econ[name]["money_end"]),
+			"·".join(ss.slice(0, 3).map(func(s: Dictionary) -> String: return str(s["rain"])))])
 	_line("")
 	_line("## 주마다 하루 농사일 비율(하루 현실 시간 중 농사에 드는 몫)")
 	_line("")
 	var header := "| 봇 |"
 	var rule := "| --- |"
-	for w in 12:
+	for w in 16:
 		header += " %s%d |" % [GameClock.SEASON_NAMES[w / 4], w % 4 + 1]
 		rule += " --- |"
 	_line(header)
@@ -398,8 +442,11 @@ func _report(econ: Dictionary, social: Dictionary, calendar: Array[Dictionary], 
 	for name: String in econ:
 		var rows: Array = econ[name]["rows"]
 		var line := "| %s |" % NAMES[name]
-		for w in 12:
+		for w in 16:
 			var week := rows.slice(w * 7, w * 7 + 7)
+			if week.is_empty():
+				line += " - |"
+				continue
 			var avg := 0.0
 			for r: Dictionary in week:
 				avg += float(r["time_ratio"])
@@ -427,8 +474,10 @@ func _report(econ: Dictionary, social: Dictionary, calendar: Array[Dictionary], 
 		var parts := PackedStringArray()
 		for id: StringName in social[style]:
 			var r: Dictionary = social[style][id]
-			parts.append("%s 3하트 %s · 6하트 %s" % [tr(Relationships.npc(id).display_name),
-				_date(r[3]) if r.has(3) else "-", _date(r[6]) if r.has(6) else "못 됨"])
+			var marks := PackedStringArray()
+			for h: int in Relationships.EVENT_HEARTS:
+				marks.append("%d하트 %s" % [h, _date(r[h]) if r.has(h) else "못 됨"])
+			parts.append("%s %s" % [tr(Relationships.npc(id).display_name), " · ".join(marks)])
 		_line("- %s(%s): %s" % [style, "매일 마을, 주마다 좋아하는 선물 둘, 부탁 모두" if style == "다정함" else "주 3일 마을, 선물 하나, 부탁 절반", "; ".join(parts)])
 	_line("")
 	_line("## 한계")
@@ -442,8 +491,12 @@ func _report(econ: Dictionary, social: Dictionary, calendar: Array[Dictionary], 
 		var rows: Array = econ[name]["rows"]
 		var weekly: Array = []
 		var income: Array = []
-		for w in 12:
+		for w in 16:
 			var week := rows.slice(w * 7, w * 7 + 7)
+			if week.is_empty():
+				weekly.append(0.0)
+				income.append(income[-1] if not income.is_empty() else 0)
+				continue
 			var avg := 0.0
 			for r: Dictionary in week:
 				avg += float(r["time_ratio"])

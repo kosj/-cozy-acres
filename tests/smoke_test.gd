@@ -190,9 +190,13 @@ func _test_town() -> void:
 	var sol: Npc = town.get_node("Npcs/sol")
 	_expect(mira.visible and mira.is_at_counter(), "10시에 미라가 계산대에 있다")
 	_expect(sol.visible, "10시에 솔이 밖에 나와 있다")
-	_expect(ItemDB.shop_items(GameClock.season, 10).size() == 5, "봄 10일 가게에서 씨앗 5종 (%d)" % ItemDB.shop_items(GameClock.season, 10).size())
-	_expect(ItemDB.shop_items(GameClock.season, 13).size() == 6, "딸기 씨앗은 13일에 들어온다")
-	_expect(ItemDB.shop_items(GameClock.season, 14).size() == 5, "딸기 씨앗은 13일 하루만 판다")
+	var seeds_on := func(day: int) -> int:
+		return ItemDB.shop_items(GameClock.season, day).filter(func(it: ItemData) -> bool: return it.kind == ItemData.Kind.SEED).size()
+	_expect(seeds_on.call(10) == 5, "봄 10일 가게에서 씨앗 5종 (%d)" % seeds_on.call(10))
+	_expect(seeds_on.call(13) == 6, "딸기 씨앗은 13일에 들어온다")
+	_expect(seeds_on.call(14) == 5, "딸기 씨앗은 13일 하루만 판다")
+	_expect(ItemDB.shop_items(GameClock.season, 10).any(func(it: ItemData) -> bool: return it.id == &"wood")
+		and ItemDB.shop_items(GameClock.season, 10).any(func(it: ItemData) -> bool: return it.id == &"stone"), "가게에서 나무와 돌도 판다")
 
 	var dialogs: Node = town.get_tree().get_first_node_in_group(&"dialogs")
 	# 대화: 처음 만나면 소개 대사, 호감도 +20

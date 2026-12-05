@@ -84,6 +84,7 @@ func reset_state() -> void:
 	Journal.reset()
 	Festivals.reset()
 	Forage.reset()
+	Buildings.reset()
 	Hints.reset()
 	weather = SUNNY
 	tomorrow = SUNNY

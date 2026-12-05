@@ -15,9 +15,13 @@ const GOALS := {
 	&"earn_10000": ["출하로 모두 10,000G 벌기", 10000, 1000],
 	&"friends_2": ["주민 네 명 모두와 2하트", 4, 400],
 	&"friend_6": ["주민 한 명과 6하트", 6, 500],
+	&"friend_10": ["주민 한 명과 10하트", 10, 1500],
 	&"requests_5": ["게시판 부탁 5개 들어주기", 5, 500],
 	&"upgrades_2": ["도구 두 가지 손보기", 2, 300],
 	&"upgrades_all": ["도구 네 가지 모두 손보기", 4, 800],
+	&"upgrades_gold": ["도구 네 가지 모두 한 번 더 손보기", 4, 2000],
+	&"greenhouse": ["온실 다시 세우기", 1, 1000],
+	&"winter_harvest": ["겨울에 온실에서 작물 거두기", 1, 500],
 	&"forage_8": ["채집물 8가지 모두 줍기", 8, 800],
 	&"year_2": ["한 해를 다 보내고 두 번째 봄 맞기", 1, 1000],
 }
@@ -29,6 +33,8 @@ var rewards_enabled := true
 var shipped: Dictionary = {}
 var total_earned := 0
 var best_day := 0
+## 겨울에 거둔 작물 수(온실)
+var winter_harvests := 0
 var done: Dictionary = {}
 
 
@@ -39,12 +45,18 @@ func _ready() -> void:
 	Requests.changed.connect(check)
 	PlayerState.tools_changed.connect(check)
 	Relationships.changed.connect(func(_id: StringName, _p: int) -> void: check())
+	Buildings.changed.connect(check)
+	EventBus.crop_harvested.connect(func(_crop: StringName, _cell: Vector2i) -> void:
+		if GameClock.season == GameClock.Season.WINTER:
+			winter_harvests += 1
+			check())
 
 
 func reset() -> void:
 	shipped.clear()
 	total_earned = 0
 	best_day = 0
+	winter_harvests = 0
 	done.clear()
 	changed.emit()
 
@@ -127,7 +139,7 @@ func progress(id: StringName) -> int:
 				if Relationships.hearts(npc) >= 2:
 					n += 1
 			return n
-		&"friend_6":
+		&"friend_6", &"friend_10":
 			var best := 0
 			for npc: StringName in Relationships.EVENTS:
 				best = maxi(best, Relationships.hearts(npc))
@@ -140,6 +152,16 @@ func progress(id: StringName) -> int:
 				if PlayerState.tool_level(tool_id) >= 2:
 					n += 1
 			return n
+		&"upgrades_gold":
+			var n := 0
+			for tool_id: StringName in PlayerState.UPGRADES:
+				if PlayerState.tool_level(tool_id) >= 3:
+					n += 1
+			return n
+		&"greenhouse":
+			return 1 if Buildings.is_built(Buildings.GREENHOUSE) else 0
+		&"winter_harvest":
+			return winter_harvests
 		&"forage_8":
 			return Forage.found.size()
 		&"year_2":
@@ -178,7 +200,7 @@ func to_dict() -> Dictionary:
 	var d := []
 	for id: StringName in done:
 		d.append(String(id))
-	return {"shipped": s, "total_earned": total_earned, "best_day": best_day, "done": d}
+	return {"shipped": s, "total_earned": total_earned, "best_day": best_day, "done": d, "winter_harvests": winter_harvests}
 
 
 func from_dict(data: Dictionary) -> void:
@@ -188,6 +210,7 @@ func from_dict(data: Dictionary) -> void:
 		shipped[StringName(id)] = int(s[id])
 	total_earned = int(data.get("total_earned", 0))
 	best_day = int(data.get("best_day", 0))
+	winter_harvests = int(data.get("winter_harvests", 0))
 	for id: String in data.get("done", []):
 		done[StringName(id)] = true
 	changed.emit()

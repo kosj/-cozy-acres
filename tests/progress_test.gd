@@ -24,6 +24,8 @@ func _ready() -> void:
 	_test_upgrade_rules()
 	_test_seasonal_dialogue()
 	_test_heart_events()
+	_test_late_heart_events()
+	_test_third_upgrades()
 	_test_bag_rules()
 	_test_journal()
 	_test_festivals()
@@ -38,6 +40,7 @@ func _ready() -> void:
 	await _test_bag_window()
 	await _test_chest_and_sprinklers()
 	await _test_forage()
+	await _test_greenhouse()
 	await _test_carry()
 	await _test_guide_farm()
 	await _test_event_in_town()
@@ -136,7 +139,7 @@ func _test_upgrade_rules() -> void:
 	_expect(PlayerState.money == 50, "값을 낸다 (%d)" % PlayerState.money)
 	_expect(Inventory.count_of(u["mat"]) == 0, "재료를 낸다")
 	_expect(PlayerState.reach(&"hoe") == 3, "손본 괭이는 세 칸")
-	_expect(not PlayerState.can_upgrade(&"hoe"), "두 번은 손볼 수 없다")
+	_expect(not PlayerState.can_upgrade(&"hoe"), "한 번 더 손보려면 다시 돈·재료가 든다")
 
 	var w: Dictionary = PlayerState.UPGRADES[&"watering_can"]
 	var cap0 := PlayerState.max_water
@@ -172,6 +175,135 @@ func _test_seasonal_dialogue() -> void:
 			_expect(false, "겨울에 봄 인사가 나온다: %s" % g)
 			break
 	_set_date(0, 1)
+
+
+## 8·10하트 이야기와 혜택(씨앗 20%, 손보기 반값, 채집 더, 스프링클러·딸기 씨앗)
+func _test_late_heart_events() -> void:
+	Relationships.reset()
+	PlayerState.reset()
+	Inventory.reset()
+	var per_heart: int = Balance.data.points_per_heart
+	for npc: StringName in Relationships.EVENTS:
+		for h in [8, 10]:
+			_expect(Relationships.EVENTS[npc].has(h), "%s %d하트 이야기가 있다" % [npc, h])
+	# 3·6을 본 뒤 8하트, 그다음 10하트 순서로 기다린다
+	Relationships.add_points(&"mira", per_heart * 10)
+	Relationships.finish_event(&"mira", 3)
+	Relationships.finish_event(&"mira", 6)
+	_expect(Relationships.pending_event(&"mira") == 8, "6하트를 보면 8하트 이야기가 기다린다")
+	Relationships.finish_event(&"mira", 8)
+	_expect(Inventory.count_of(&"strawberry_seeds") == 10, "미라 8하트: 딸기 씨앗 10개")
+	_expect(Relationships.pending_event(&"mira") == 10, "그다음 10하트 이야기")
+	var seeds := ItemDB.item(&"turnip_seeds")
+	Relationships.finish_event(&"mira", 10)
+	_expect(ItemDB.shop_price(seeds) == roundi(seeds.buy_price * 0.8), "미라 10하트: 씨앗 20%% 할인 (%d)" % ItemDB.shop_price(seeds))
+	_expect(ItemDB.shop_price(ItemDB.item(&"wood")) == ItemDB.item(&"wood").buy_price, "할인은 씨앗에만")
+	# 바우 10하트: 손보기 반값
+	var full := PlayerState.upgrade_cost(&"hoe")
+	Relationships.finish_event(&"bau", 10)
+	_expect(PlayerState.upgrade_cost(&"hoe") == full / 2, "바우 10하트: 손보기 값 절반 (%d → %d)" % [full, PlayerState.upgrade_cost(&"hoe")])
+	# 솔 8하트: 스프링클러 둘
+	Relationships.finish_event(&"sol", 8)
+	_expect(Inventory.count_of(&"sprinkler") == 2, "솔 8하트: 스프링클러 2개")
+	# 하늘 10하트: 채집물이 장소마다 둘 더
+	Forage.on_new_day()
+	var before := Forage.items_at(&"farm").size()
+	Relationships.finish_event(&"hanul", 10)
+	Forage.on_new_day()
+	_expect(Forage.items_at(&"farm").size() == mini(before + 2, Forage.SPOTS[&"farm"].size()), "하늘 10하트: 채집물이 더 놓인다 (%d → %d)" % [before, Forage.items_at(&"farm").size()])
+	Relationships.reset()
+	Forage.on_new_day()
+	Inventory.reset()
+	PlayerState.reset()
+
+
+## 도구 한 번 더 손보기(3단계)
+func _test_third_upgrades() -> void:
+	PlayerState.reset()
+	Inventory.reset()
+	_expect(PlayerState.next_upgrade(&"hoe") == PlayerState.UPGRADES[&"hoe"], "처음 손보기는 2단계")
+	PlayerState.tool_levels[&"hoe"] = 2
+	var u: Dictionary = PlayerState.next_upgrade(&"hoe")
+	_expect(u == PlayerState.UPGRADES_3[&"hoe"], "2단계 다음은 3단계")
+	PlayerState.money = int(u["cost"])
+	Inventory.add_item(u["mat"], int(u["count"]))
+	_expect(PlayerState.upgrade_tool(&"hoe") and PlayerState.tool_level(&"hoe") == 3, "괭이를 한 번 더 손본다")
+	_expect(PlayerState.reach(&"hoe") == 5 and PlayerState.money == 0, "3단계 괭이는 다섯 칸")
+	_expect(PlayerState.next_upgrade(&"hoe").is_empty() and not PlayerState.can_upgrade(&"hoe"), "3단계가 끝")
+	PlayerState.tool_levels[&"watering_can"] = 3
+	_expect(PlayerState.max_water == Balance.data.water_capacity * 3, "3단계 물뿌리개는 세 배 (%d)" % PlayerState.max_water)
+	PlayerState.tool_levels[&"axe"] = 3
+	_expect(PlayerState.no_energy(&"axe") and not PlayerState.no_energy(&"pickaxe"), "3단계 도끼는 기력이 안 든다")
+	var saved := PlayerState.to_dict()
+	PlayerState.reset()
+	PlayerState.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	_expect(PlayerState.tool_level(&"hoe") == 3, "3단계도 저장된다")
+	PlayerState.reset()
+	Inventory.reset()
+
+
+## 온실: 낡은 터 → 바우에게 맡김(돈·재료) → 두 밤 뒤 완성. 안에서는 계절 상관없이 심고, 시들지 않고, 비를 맞지 않는다.
+## 겨울 잡화점은 온실이 있을 때만 씨앗을 판다.
+func _test_greenhouse() -> void:
+	Buildings.reset()
+	await _frames(2)
+	var grid := _grid as FarmGrid
+	var gh := _farm.get_node("Greenhouse") as Greenhouse
+	var inside := Vector2i(8, -8)
+	_expect(gh != null and not grid.in_area(inside), "처음엔 낡은 터라 온실 안을 갈 수 없다")
+	_expect(grid.tool_action(ItemData.Tool.HOE, inside) == &"", "낡은 터에는 괭이질이 안 된다")
+	_expect(ItemDB.shop_stock(GameClock.Season.WINTER, 5).filter(func(it: ItemData) -> bool: return it.kind == ItemData.Kind.SEED).is_empty(), "온실이 없으면 겨울 가게에 씨앗이 없다")
+	var b: Dictionary = Buildings.LIST[Buildings.GREENHOUSE]
+	PlayerState.money = int(b["cost"]) - 1
+	for mat: StringName in b["items"]:
+		Inventory.add_item(mat, int(b["items"][mat]))
+	_expect(not Buildings.can_order(Buildings.GREENHOUSE), "돈이 모자라면 맡길 수 없다")
+	PlayerState.money = int(b["cost"])
+	_expect(Buildings.order(Buildings.GREENHOUSE) and PlayerState.money == 0, "돈·재료를 내고 맡긴다")
+	_expect(Inventory.count_of(&"wood") == 0 and Buildings.days_left(Buildings.GREENHOUSE) == 2, "재료를 내고, 두 밤이 걸린다")
+	_expect(not Buildings.can_order(Buildings.GREENHOUSE), "짓는 중에는 또 맡길 수 없다")
+	EventBus.day_started.emit(GameClock.total_days())
+	_expect(Buildings.is_pending(Buildings.GREENHOUSE) and not gh.is_built(), "한 밤 뒤에는 아직 짓는 중")
+	var saved := Buildings.to_dict()
+	Buildings.reset()
+	Buildings.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	_expect(Buildings.days_left(Buildings.GREENHOUSE) == 1, "짓는 중인 것도 저장된다")
+	EventBus.day_started.emit(GameClock.total_days())
+	await _frames(2)
+	_expect(gh.is_built() and grid.greenhouse == Greenhouse.CELLS, "두 밤 뒤 온실이 서고 안이 밭이 된다")
+	_expect(Journal.progress(&"greenhouse") == 1, "일지: 온실 다시 세우기")
+	_expect(grid.tool_action(ItemData.Tool.HOE, inside) == &"till", "온실 안을 갈 수 있다")
+	_expect(ItemDB.shop_stock(GameClock.Season.WINTER, 5).filter(func(it: ItemData) -> bool: return it.kind == ItemData.Kind.SEED).size() >= 10, "온실이 있으면 겨울 가게가 온실 씨앗을 판다")
+	# 겨울: 온실 안에는 아무 씨앗이나 심고, 밤이 지나도 시들지 않고 자란다. 바깥 밭은 안 된다.
+	var season0 := GameClock.season
+	GameClock.season = GameClock.Season.WINTER
+	grid.do_tool_action(&"till", inside)
+	var outside := Vector2i(1, 1)
+	grid.do_tool_action(&"till", outside)
+	_expect(grid.can_plant(inside, &"tomato") and not grid.can_plant(outside, &"tomato"), "겨울에 온실 안에만 심을 수 있다")
+	grid.plant(inside, &"tomato")
+	grid.water(inside)
+	grid.advance_day()
+	_expect(grid.has_crop(inside) and not grid.is_dead(inside) and int(grid.state(inside)["age"]) == 1, "온실 작물은 겨울에도 자란다")
+	grid.water_all()
+	_expect(not grid.state(inside)["watered"] and grid.state(outside)["watered"], "비가 와도 온실 안은 젖지 않는다")
+	# 온실 벽은 막히고 문으로는 드나든다(길 안내 칸)
+	var space := _farm.get_world_3d().direct_space_state
+	var q := PhysicsPointQueryParameters3D.new()
+	var o := Greenhouse.outline()
+	q.position = Vector3(o.position.x + 1.0, 1.0, o.position.y)
+	_expect(not space.intersect_point(q).is_empty(), "온실 벽에 막힌다")
+	q.position = Greenhouse.door_position() + Vector3(0.0, 1.0, -0.8)
+	_expect(space.intersect_point(q).is_empty(), "문 자리는 열려 있다")
+	GameClock.season = season0
+	grid.do_tool_action(&"untill", inside)
+	grid.cells.erase(inside)
+	grid.cells.erase(outside)
+	Buildings.reset()
+	await _frames(2)
+	_expect(grid.greenhouse == Rect2i() and not gh.is_built(), "새 게임이면 다시 낡은 터")
+	Inventory.reset()
+	PlayerState.reset()
 
 
 func _test_heart_events() -> void:

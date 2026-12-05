@@ -416,7 +416,9 @@ func _use_tool_item(item: ItemData, cell: Vector2i) -> void:
 		_act(&"swing", item.tool, func() -> void: EventBus.tool_used.emit(item.tool, cell, false))
 		return
 	var cost := grid.energy_cost(action, cell)
-	if action == &"clear" and PlayerState.half_energy(item.id):
+	if action == &"clear" and PlayerState.no_energy(item.id):
+		cost = 0
+	elif action == &"clear" and PlayerState.half_energy(item.id):
 		cost = maxi(1, cost / 2)
 	if not PlayerState.use_energy(cost):
 		EventBus.toast.emit(tr("너무 지쳤습니다. 오늘은 쉬세요"))

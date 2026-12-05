@@ -4,25 +4,31 @@ extends Node
 ##   - 선물은 하루 1번, 한 주(7일)에 2번까지. 반응(아주 좋아함/좋아함/보통/싫어함)에 따라 점수가 다르다.
 ##   - 한 주에 선물을 꽉 채우면 다음 주 첫날 조금 더 오른다.
 ##   - 만난 사람과 하루 동안 말을 안 하면 조금씩 준다(10하트가 되면 더는 줄지 않는다).
-##   - 3하트·6하트가 되고 처음 말을 걸면 그 사람 이야기(dialogue.csv 의 ev_h3·ev_h6)와 선물이 있다(EVENTS).
+##   - 3·6·8·10하트가 되고 처음 말을 걸면 그 사람 이야기(dialogue.csv 의 ev_h3·ev_h6·ev_h8·ev_h10)와 선물이 있다(EVENTS).
 ## 저장 대상.
 
 signal changed(npc_id: StringName, points: int)
 
 ## 하트 이벤트 선물. money: 돈, items: {아이템: 개수}, perk: 계속 남는 혜택(PERK_TEXT).
 const EVENTS := {
-	&"mira": {3: {"perk": &"shop_discount"}, 6: {"money": 500}},
-	&"bau": {3: {"items": {&"wood": 15, &"stone": 15}}, 6: {"perk": &"free_materials"}},
-	&"hanul": {3: {"money": 300}, 6: {"money": 500}},
-	&"sol": {3: {"money": 300}, 6: {"perk": &"board_bonus"}},
+	&"mira": {3: {"perk": &"shop_discount"}, 6: {"money": 500}, 8: {"items": {&"strawberry_seeds": 10}}, 10: {"perk": &"shop_discount_plus"}},
+	&"bau": {3: {"items": {&"wood": 15, &"stone": 15}}, 6: {"perk": &"free_materials"}, 8: {"items": {&"wood": 30, &"stone": 30}}, 10: {"perk": &"tool_half_price"}},
+	&"hanul": {3: {"money": 300}, 6: {"money": 500}, 8: {"money": 600}, 10: {"perk": &"forage_plus"}},
+	&"sol": {3: {"money": 300}, 6: {"perk": &"board_bonus"}, 8: {"items": {&"sprinkler": 2}}, 10: {"money": 1500}},
 }
+## 이야기가 있는 하트(작은 것부터)
+const EVENT_HEARTS: Array[int] = [3, 6, 8, 10]
 const PERK_TEXT := {
 	&"shop_discount": "단골이 됐어요! 이제 미라의 가게 씨앗이 10% 싸요",
 	&"free_materials": "이제 도구 손볼 재료는 바우가 대 줘요",
 	&"board_bonus": "이제 게시판 부탁 보상이 25% 늘어요",
+	&"shop_discount_plus": "가게의 동업자가 됐어요! 이제 미라의 가게 씨앗이 20% 싸요",
+	&"tool_half_price": "바우의 공구함을 물려받았어요. 이제 도구 손보기 값이 절반이에요",
+	&"forage_plus": "하늘의 숲 지도를 받았어요. 이제 날마다 채집물을 더 찾아요",
 }
 ## 혜택 크기
 const SHOP_DISCOUNT := 0.1
+const SHOP_DISCOUNT_PLUS := 0.2
 const BOARD_BONUS := 1.25
 
 var save_key := "relationships"
@@ -115,7 +121,7 @@ func add_points(id: StringName, amount: int) -> void:
 ## 아직 안 본 하트 이벤트 중 지금 하트로 볼 수 있는 가장 낮은 것. 없으면 0.
 func pending_event(id: StringName) -> int:
 	var evs: Dictionary = EVENTS.get(id, {})
-	for h: int in [3, 6]:
+	for h: int in EVENT_HEARTS:
 		if evs.has(h) and hearts(id) >= h and not events_seen.has("%s:%d" % [id, h]):
 			return h
 	return 0
@@ -143,6 +149,15 @@ func finish_event(id: StringName, h: int) -> String:
 
 func has_perk(perk: StringName) -> bool:
 	return perks.has(perk)
+
+
+## 잡화점 씨앗 할인(0~1)
+func seed_discount() -> float:
+	if has_perk(&"shop_discount_plus"):
+		return SHOP_DISCOUNT_PLUS
+	if has_perk(&"shop_discount"):
+		return SHOP_DISCOUNT
+	return 0.0
 
 
 ## 하루가 끝날 때: 오늘 말을 안 건 사람은 호감도가 조금 준다.

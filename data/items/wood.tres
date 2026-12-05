@@ -9,6 +9,7 @@ id = &"wood"
 display_name = "나무"
 kind = 3
 sell_price = 2
+buy_price = 15
 stack_max = 999
 color = Color(0.6, 0.42, 0.26, 1)
 icon = ExtResource("2_icon")
