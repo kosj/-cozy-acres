@@ -49,6 +49,7 @@ VARCO Sound(NCSOFT)의 음악 생성으로 8곡을 만든다(연주곡, 생성 �
 - 웹: 첫 화면에 필요한 `mus_title`·`mus_spring`만 기본 묶음에, 나머지는 마을 묶음(town.pck)에 넣어 뒤에서 받는다.
   받기 전에는 그 곡 자리가 조용하고, 받은 뒤 다음 10분에 나온다.
 - 받기: VARCO 결과 파일은 S3 주소로 오는데, 작업 공간 네트워크 허용 목록에 없으면 VARCO 라이브러리에서 내려받아 넣는다.
+- 넣기: `tools/audio/import_varco_music.sh <mp3 폴더> [godot]` 가 곡 이름으로 id 를 찾아(후보 _1 먼저) 다듬고, 반복을 켜고, 목록 status 를 in_game 으로 바꾼다.
 
 ## 순서(ElevenLabs)
 
