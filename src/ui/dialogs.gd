@@ -34,6 +34,8 @@ var _shop_refresh := Callable()
 ## 가방 창이 열려 있으면 가방 키로도 닫는다.
 var _bag_open := false
 var _journal_open := false
+## 일지 목표 목록(패드·키보드 위아래로 굴린다)
+var _journal_scroll: ScrollContainer
 
 
 func _ready() -> void:
@@ -708,6 +710,20 @@ func _on_dim_input(event: InputEvent) -> void:
 		accept_event()
 
 
+## 일지에서는 위아래(패드 십자키·스틱, 방향키)로 목표 목록을 굴린다. 포커스 이동보다 먼저 받는다.
+func _input(event: InputEvent) -> void:
+	if not _journal_open or _journal_scroll == null:
+		return
+	var dir := 0
+	if event.is_action_pressed(&"ui_down", true):
+		dir = 1
+	elif event.is_action_pressed(&"ui_up", true):
+		dir = -1
+	if dir != 0:
+		_journal_scroll.scroll_vertical += dir * 64
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _open:
 		# 창이 없을 때 메뉴 키(Esc)는 메뉴를 연다.
@@ -1019,10 +1035,22 @@ func open_journal() -> void:
 	goals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(goals)
 	goals.add_child(Look.hand(tr("목표"), Look.SIZE_L, Look.INK_SOFT))
-	for id: StringName in Journal.GOALS:
+	# 목표가 많아 화면을 넘으므로 목록만 굴린다(이룬 것은 아래로).
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = 440.0
+	goals.add_child(scroll)
+	_journal_scroll = scroll
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 2)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	var order: Array = Journal.GOALS.keys().filter(func(g: StringName) -> bool: return not Journal.done.has(g))
+	order.append_array(Journal.GOALS.keys().filter(func(g: StringName) -> bool: return Journal.done.has(g)))
+	for id: StringName in order:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		goals.add_child(row)
+		list.add_child(row)
 		var ok := Journal.done.has(id)
 		var mark := InkIcon.new(InkIcon.Kind.CHECK if ok else InkIcon.Kind.KEY, 20.0)
 		if not ok:
@@ -1094,6 +1122,7 @@ func open_journal() -> void:
 	AudioDirector.play_ui("ui_open")
 	await _menu_closed
 	_journal_open = false
+	_journal_scroll = null
 	_end(panel)
 	AudioDirector.play_ui("ui_close")
 

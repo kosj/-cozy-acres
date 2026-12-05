@@ -31,6 +31,7 @@ func _build() -> void:
 	_place_town_sign()
 	_place_chest()
 	_place_greenhouse()
+	_place_snowman()
 	_dress()
 	for i in 4:
 		var ghost := _cursor.duplicate() as MeshInstance3D
@@ -137,6 +138,19 @@ func _place_greenhouse() -> void:
 	add_child(gh)
 
 
+## 집 앞 서쪽 마당의 눈더미 → 눈사람(겨울, snowman.gd).
+const SNOWMAN_POS := Vector3(-7.2, 0.0, -0.8)
+
+
+func _place_snowman() -> void:
+	var s := StaticBody3D.new()
+	s.name = "Snowman"
+	s.set_script(preload("res://src/world/snowman.gd"))
+	s.position = SNOWMAN_POS
+	s.rotation.y = deg_to_rad(25.0)
+	$Props.add_child(s)
+
+
 ## 밭 북쪽과 서쪽에 울타리를 치고, 집과 연못 쪽으로 드나들 틈을 남긴다.
 func _place_fences() -> void:
 	var fence: PackedScene = ResKeep.load_kept("res://assets/models/props/prop_fence_wood_a.glb")
@@ -185,7 +199,8 @@ func _dress() -> void:
 	d.name = "Decor"
 	d.setup(self)
 	var field := Rect2(Vector2(_grid.area.position), Vector2(_grid.area.size)).grow(0.9)
-	d.avoid_rects = [field, Rect2(-2.0, -3.8, 1.6, 1.6), Rect2(6.5, 18.5, 1.0, 1.0), Greenhouse.outline().grow(0.6)]
+	d.avoid_rects = [field, Rect2(-2.0, -3.8, 1.6, 1.6), Rect2(6.5, 18.5, 1.0, 1.0), Greenhouse.outline().grow(0.6),
+		Rect2(SNOWMAN_POS.x - 0.8, SNOWMAN_POS.z - 0.8, 1.6, 1.6)]
 	d.avoid_circles = [Vector3(POND_CENTER.x, POND_CENTER.z, POND_RADIUS + 0.5)]
 	for t: Vector3 in TREE_SPOTS:
 		d.avoid_circles.append(Vector3(t.x, t.z, 0.9))

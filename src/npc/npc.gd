@@ -197,6 +197,17 @@ func interact(player: Node3D) -> void:
 	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
 	if dialogs == null:
 		return
+	# 동지 날 솔이 맡긴 팥죽을 건넨다(무엇보다 먼저, 그 자리에서).
+	if Relationships.has_met(data.id) and WinterDays.porridge_for(data.id):
+		# 인사(talk)는 따로 남겨 둔다: 그날 하트 이야기가 기다리면 다시 말을 걸 때 나온다.
+		var before := Relationships.hearts_f(data.id)
+		var note := WinterDays.give_porridge(data.id)
+		AudioDirector.play_sfx("vo_npc_hey")
+		await dialogs.show_dialogue(data, Dialogue.pick(data.id, "dongji_got"), before)
+		AudioDirector.play_ui("ui_quest_done")
+		EventBus.toast.emit(note)
+		_hold = TALK_HOLD * 0.5
+		return
 	var item := Inventory.selected_item()
 	var can_give := _giftable(item) and Relationships.can_gift(data.id)
 	if is_at_counter():
@@ -237,6 +248,47 @@ func interact(player: Node3D) -> void:
 					await _gift(dialogs, item)
 		_hold = TALK_HOLD * 0.5
 		return
+	# 동지(겨울 18일) 솔에게는 팥죽을 얻고 나를 수 있다(WinterDays).
+	if data.id == WinterDays.DONGJI_HOST and WinterDays.can_start_dongji() and Relationships.has_met(data.id) and not story_waiting:
+		var options := PackedStringArray([tr("이야기하기"), tr("팥죽 얻어먹기")])
+		var pick: int = await dialogs.choose(data, tr("동지 팥죽 쑤었어요. 한 그릇 드시고 가요."), options)
+		match pick:
+			0:
+				await _talk(dialogs)
+			1:
+				if not Relationships.talked_today.has(data.id):
+					Relationships.talk(data.id)
+				var res := WinterDays.start_dongji()
+				for l: String in res["lines"]:
+					await dialogs.show_dialogue(data, l)
+				if res["toast"] != "":
+					AudioDirector.play_ui("ui_quest_done")
+					EventBus.toast.emit(res["toast"])
+		_hold = TALK_HOLD * 0.5
+		return
+	# 김장 날(겨울 9일) 솔에게는 김장을 거들 수 있다(WinterDays).
+	if data.id == WinterDays.KIMJANG_HOST and WinterDays.can_join_kimjang() and Relationships.has_met(data.id) and not story_waiting:
+		var options := PackedStringArray([tr("이야기하기"), tr("김장 거들기")])
+		var veg := WinterDays.veg_count()
+		var line := tr("오늘 마을 김장해요. 채소 %d개를 보태 주거나, 손만 거들어도 돼요.") % WinterDays.KIMJANG_VEG
+		if veg >= WinterDays.KIMJANG_VEG:
+			line += "\n" + tr("(가방의 채소 %d개를 보태요)") % WinterDays.KIMJANG_VEG
+		var pick: int = await dialogs.choose(data, line, options)
+		match pick:
+			0:
+				await _talk(dialogs)
+			1:
+				var first_today := not Relationships.talked_today.has(data.id)
+				if first_today:
+					Relationships.talk(data.id)
+				var res := WinterDays.join_kimjang()
+				for l: String in res["lines"]:
+					await dialogs.show_dialogue(data, l)
+				if res["toast"] != "":
+					AudioDirector.play_ui("ui_quest_done")
+					EventBus.toast.emit(res["toast"])
+		_hold = TALK_HOLD * 0.5
+		return
 	if data.service == &"tools" and Relationships.has_met(data.id) and not can_give and not story_waiting:
 		var options := PackedStringArray([tr("이야기하기"), tr("도구 손보기"), tr("물건 만들기"), tr("건물 짓기")])
 		var pick: int = await dialogs.choose(data, tr("손볼 도구 있으면 가져와. 나무랑 돌만 있으면 돼."), options)
@@ -269,6 +321,10 @@ func _talk(dialogs: Node) -> void:
 		text = Dialogue.pick(id, "again", GameClock.minutes / 60)
 	elif Festivals.is_on() and not Dialogue.lines(id, "fest_%s" % Festivals.today()["id"]).is_empty():
 		text = Dialogue.pick(id, "fest_%s" % Festivals.today()["id"])
+	elif WinterDays.is_kimjang_day() and not Dialogue.lines(id, "kimjang").is_empty():
+		text = Dialogue.pick(id, "kimjang")
+	elif WinterDays.is_dongji_day() and not Dialogue.lines(id, "dongji").is_empty():
+		text = Dialogue.pick(id, "dongji")
 	else:
 		text = Dialogue.greeting(id, Relationships.hearts(id), World.is_raining())
 	var before := Relationships.hearts_f(id)

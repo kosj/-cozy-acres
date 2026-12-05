@@ -200,3 +200,15 @@ sol,s0_d23,내일은 광장에서 꽃 축제가 열려요. 10시부터니까 꼭
 sol,s1_d19,내일은 수박 잔치예요. 잔치에 보탤 작물이 있으면 가져오세요.,Tomorrow is the watermelon feast. Bring a crop if you have one to share.
 sol,s2_d21,내일은 수확 품평회예요. 제일 자신 있는 작물 하나 골라 두세요.,Tomorrow is the harvest fair. Pick out the crop you're proudest of.
 sol,s3_d24,내일 밤은 별빛 축제예요. 따뜻하게 입고 나오세요.,Tomorrow is the starlight festival. Dress warmly when you come out.
+mira,kimjang,김장 날엔 가게도 반나절만 열어요. 솔 언니네 마당에 배추가 산더미래요!,"On kimjang day the shop only opens for half the day. I hear there's a mountain of napa cabbage in Sol's yard!"
+bau,kimjang,김칫독 묻을 구덩이는 내가 다 파 놨지. 허리가 좀 쑤시긴 하네.,"I dug all the holes for the kimchi jars myself. My back's a little sore, mind you."
+hanul,kimjang,고춧가루 색이 너무 예뻐서 그림으로 남기고 싶어요. 손은 맵지만요!,"The red of the chili flakes is so pretty I want to paint it. My hands are burning, though!"
+sol,kimjang,김장은 혼자 하면 일이지만 같이 하면 잔치예요. 시간 나면 거들어 줘요.,"Kimjang is a chore alone but a party together. Lend a hand if you have time."
+sol,s3_d8,내일은 마을 김장 날이에요. 남는 채소가 있으면 챙겨 오세요.,"Tomorrow is the village kimjang day. Bring along any spare vegetables."
+mira,dongji,동지엔 해가 금방 져요. 가게 등불을 일찍 켜야겠어요.,"The sun sets so early on the winter solstice. I'd better light the shop lamps early."
+bau,dongji,밤이 길면 대패질할 시간도 길지. 난 동지가 싫지 않아.,"A long night means more time at the plane. I don't mind the solstice."
+hanul,dongji,오늘 밤은 별이 오래 떠 있겠죠? 밤새 그려 볼 거예요.,"The stars will be out a long time tonight, right? I'm going to paint all night."
+sol,dongji,오늘부터 낮이 조금씩 길어져요. 겨울도 반은 넘긴 셈이에요.,"From today the days get a little longer. We're past the middle of winter."
+mira,dongji_got,"어머, 솔 언니 팥죽! 새알심도 들었네요. 날라 줘서 고마워요.","Oh, Sol's red bean porridge! It even has rice balls in it. Thanks for bringing it."
+bau,dongji_got,팥죽이구먼. 이걸 먹어야 한 살 더 먹는 기분이 나지. 고맙네.,"Red bean porridge, eh. Doesn't feel like another year without it. Thank you."
+hanul,dongji_got,"와, 아직 따뜻해요! 붓 내려놓고 지금 바로 먹을게요.","Wow, it's still warm! I'm putting down my brush and eating it right now."

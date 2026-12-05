@@ -22,6 +22,9 @@ const GOALS := {
 	&"upgrades_gold": ["도구 네 가지 모두 한 번 더 손보기", 4, 2000],
 	&"greenhouse": ["온실 다시 세우기", 1, 1000],
 	&"winter_harvest": ["겨울에 온실에서 작물 거두기", 1, 500],
+	&"snowman": ["집 앞에 눈사람 만들기", 1, 200],
+	&"kimjang": ["김장 날 솔 거들기", 1, 300],
+	&"dongji": ["동지에 팥죽 세 그릇 날라 주기", 1, 300],
 	&"forage_8": ["채집물 8가지 모두 줍기", 8, 800],
 	&"year_2": ["한 해를 다 보내고 두 번째 봄 맞기", 1, 1000],
 }
@@ -46,6 +49,7 @@ func _ready() -> void:
 	PlayerState.tools_changed.connect(check)
 	Relationships.changed.connect(func(_id: StringName, _p: int) -> void: check())
 	Buildings.changed.connect(check)
+	WinterDays.changed.connect(check)
 	EventBus.crop_harvested.connect(func(_crop: StringName, _cell: Vector2i) -> void:
 		if GameClock.season == GameClock.Season.WINTER:
 			winter_harvests += 1
@@ -98,6 +102,13 @@ func upcoming(n: int = 5) -> Array:
 		if c and c.seasons.has(season):
 			var one_day := it.shop_until_day == it.shop_from_day
 			out.append([it.shop_from_day, (tr("잡화점에 %s 하루만") if one_day else tr("잡화점에 %s 들어옴")) % tr(it.display_name)])
+	if season == GameClock.Season.WINTER:
+		if WinterDays.KIMJANG_DAY >= today:
+			out.append([WinterDays.KIMJANG_DAY, tr("마을 김장 날(솔)")])
+		if WinterDays.DONGJI_DAY >= today:
+			out.append([WinterDays.DONGJI_DAY, tr("동지 팥죽(솔)")])
+		if WinterDays.SNOW_FROM_DAY >= today:
+			out.append([WinterDays.SNOW_FROM_DAY, tr("집 앞에 눈이 쌓여요(눈사람)")])
 	if today <= GameClock.DAYS_PER_SEASON:
 		out.append([GameClock.DAYS_PER_SEASON, tr("계절 마지막 날(다음 날 이 계절 작물이 시들어요)")])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -162,6 +173,12 @@ func progress(id: StringName) -> int:
 			return 1 if Buildings.is_built(Buildings.GREENHOUSE) else 0
 		&"winter_harvest":
 			return winter_harvests
+		&"snowman":
+			return WinterDays.snowmen_built
+		&"kimjang":
+			return WinterDays.kimjang_count
+		&"dongji":
+			return WinterDays.dongji_count
 		&"forage_8":
 			return Forage.found.size()
 		&"year_2":

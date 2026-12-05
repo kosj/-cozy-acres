@@ -381,3 +381,72 @@ msgstr "Bau is building the greenhouse. It'll be done in %d nights"
 
 msgid "유리가 다 깨진 낡은 온실이에요. 목수 바우에게 %sG와 나무·돌을 맡기면 다시 세워 줄 거예요"
 msgstr "An old greenhouse with every pane broken. Leave %sG plus wood and stone with Bau the carpenter, and he'll rebuild it"
+
+msgid "집 앞에 눈사람 만들기"
+msgstr "Build a snowman in front of the house"
+
+msgid "김장 날 솔 거들기"
+msgstr "Help Sol on kimjang day"
+
+msgid "마을 김장 날(솔)"
+msgstr "Village kimjang day (Sol)"
+
+msgid "집 앞에 눈이 쌓여요(눈사람)"
+msgstr "Snow piles up by the house (snowman)"
+
+msgid "밤새 눈이 소복이 쌓였어요. 집 앞 눈더미로 눈사람을 만들어 볼까요?"
+msgstr "Snow piled up overnight. Why not build a snowman from the drift by the house?"
+
+msgid "오늘은 마을 김장 날이에요. 솔에게 가서 거들어 보세요"
+msgstr "It's the village kimjang day. Go lend Sol a hand."
+
+msgid "눈 굴리기"
+msgstr "Roll snow"
+
+msgid "머리 얹기"
+msgstr "Add head"
+
+msgid "팔 달기"
+msgstr "Add arms"
+
+msgid "눈사람이 당근 코를 하고 웃고 있어요"
+msgstr "The snowman is smiling with its carrot nose"
+
+msgid "팔로 달 나뭇가지가 없어요(나무 %d개)"
+msgstr "You need sticks for arms (%d wood)"
+
+msgid "기력이 모자라요"
+msgstr "Not enough energy"
+
+msgid "눈을 굴려 커다란 몸통을 만들었어요"
+msgstr "You rolled the snow into a big body"
+
+msgid "동그란 머리를 얹었어요. 팔만 달면 돼요"
+msgstr "You put a round head on top. Just the arms left"
+
+msgid "눈사람을 다 만들었어요! 봄이 올 때까지 집을 지켜 줄 거예요"
+msgstr "Your snowman is done! It'll guard the house until spring"
+
+msgid "김장을 거들었어요. 주민 모두와 가까워지고 기력이 가득 찼어요"
+msgstr "You helped with kimjang. Everyone likes you a little more, and your energy is full"
+
+msgid "김장을 거들었어요. 채소 값 %sG, 주민 모두와 가까워지고 기력이 가득 찼어요"
+msgstr "You helped with kimjang. %sG for the vegetables, everyone likes you a little more, and your energy is full"
+
+msgid "오늘은 밤이 가장 긴 동지예요. 솔이 팥죽을 쑤었대요"
+msgstr "It's the winter solstice, the longest night. Sol made red bean porridge."
+
+msgid "팥죽을 먹고 기력이 가득 찼어요. 팥죽 %d그릇을 날라 주세요"
+msgstr "The porridge filled your energy. Deliver %d bowls of porridge."
+
+msgid "팥죽을 모두 날랐어요! 이웃들 마음이 따끈해졌어요"
+msgstr "All the porridge delivered! Your neighbors feel warm inside."
+
+msgid "팥죽을 건넸어요 (%d/%d)"
+msgstr "Porridge delivered (%d/%d)"
+
+msgid "동지에 팥죽 세 그릇 날라 주기"
+msgstr "Deliver three bowls of porridge on the solstice"
+
+msgid "동지 팥죽(솔)"
+msgstr "Solstice porridge (Sol)"

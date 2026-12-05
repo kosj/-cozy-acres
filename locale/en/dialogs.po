@@ -195,3 +195,33 @@ msgstr "I'd like to share some with the elders who live alone."
 
 msgid "어르신 댁 담장이 눈 무게에 무너졌대요. 고칠 재료가 필요해요."
 msgstr "An elder's wall collapsed under the snow. We need materials to fix it."
+
+msgid "채소를 이렇게나요? 올해 김장은 넉넉하겠어요. 마을 살림에서 값을 조금 쳐 드릴게요."
+msgstr "All these vegetables? We'll have plenty of kimchi this year. Let me pay you a little from the village funds."
+
+msgid "채소는 넉넉해요. 소매만 걷어붙이고 배추 절이는 것 좀 거들어 줘요."
+msgstr "We have plenty of vegetables. Just roll up your sleeves and help me salt the cabbage."
+
+msgid "다 같이 버무리니 금방이네요. 자, 갓 부친 김치전 하나 드세요. 속이 따끈해질 거예요."
+msgstr "With everyone mixing, it went so fast. Here, have a fresh kimchi pancake. It'll warm you right up."
+
+msgid "김장 거들기"
+msgstr "Help with kimjang"
+
+msgid "오늘 마을 김장해요. 채소 %d개를 보태 주거나, 손만 거들어도 돼요."
+msgstr "We're making the village kimchi today. Bring %d vegetables, or just lend a hand."
+
+msgid "(가방의 채소 %d개를 보태요)"
+msgstr "(You'll give %d vegetables from your bag)"
+
+msgid "동지엔 팥죽을 먹어야 겨울을 무사히 나요. 뜨거우니 천천히 드세요."
+msgstr "You need red bean porridge on the solstice to get through winter safely. It's hot, so eat slowly."
+
+msgid "남은 건 %s에게 한 그릇씩 갖다줄래요? 오늘 안에요."
+msgstr "Could you take a bowl each to %s? Today, please."
+
+msgid "팥죽 얻어먹기"
+msgstr "Have some porridge"
+
+msgid "동지 팥죽 쑤었어요. 한 그릇 드시고 가요."
+msgstr "I made solstice porridge. Have a bowl before you go."

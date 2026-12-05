@@ -41,6 +41,8 @@ func _ready() -> void:
 	await _test_chest_and_sprinklers()
 	await _test_forage()
 	await _test_greenhouse()
+	await _test_winter_days()
+	await _test_journal_scroll()
 	await _test_carry()
 	await _test_guide_farm()
 	await _test_event_in_town()
@@ -306,6 +308,120 @@ func _test_greenhouse() -> void:
 	PlayerState.reset()
 
 
+## 일지 목표가 화면을 넘으면 목록만 굴리고, 패드 아래(ui_down)로도 굴린다.
+func _test_journal_scroll() -> void:
+	var dialogs: Node = get_tree().get_first_node_in_group(&"dialogs")
+	dialogs.call("open_journal")
+	await _frames(3)
+	var sc: ScrollContainer = dialogs.get("_journal_scroll")
+	_expect(sc != null and sc.get_v_scroll_bar().max_value > sc.size.y, "일지 목표 목록이 굴러간다")
+	var ev := InputEventAction.new()
+	ev.action = &"ui_down"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _frames(2)
+	_expect(sc.scroll_vertical > 0, "패드 아래로 목표 목록을 굴린다")
+	var up := ev.duplicate() as InputEventAction
+	up.pressed = false
+	Input.parse_input_event(up)
+	dialogs.call("_unhandled_input", _cancel_event())
+	await _frames(3)
+	_expect(not dialogs.is_open(), "일지를 닫는다")
+
+
+## 겨울 초입 즐길 거리: 눈사람(2일~), 김장 날(9일), 동지 팥죽(18일)
+func _test_winter_days() -> void:
+	WinterDays.reset()
+	Journal.reset()
+	Relationships.reset()
+	Inventory.reset()
+	PlayerState.reset()
+	var s0 := GameClock.season
+	var d0 := GameClock.day
+	var y0 := GameClock.year
+	var snow := _farm.get_node("Props/Snowman")
+	_set_date(GameClock.Season.FALL, 20)
+	EventBus.day_started.emit(GameClock.total_days())
+	await _frames(1)
+	_expect(snow != null and not snow.visible, "가을에는 집 앞 눈더미가 없다")
+	_set_date(GameClock.Season.WINTER, 1)
+	EventBus.day_started.emit(GameClock.total_days())
+	await _frames(1)
+	_expect(not snow.visible, "겨울 1일에는 아직 눈더미가 없다")
+	_set_date(GameClock.Season.WINTER, WinterDays.SNOW_FROM_DAY)
+	EventBus.day_started.emit(GameClock.total_days())
+	await _frames(1)
+	_expect(snow.visible and snow.can_interact(_player), "겨울 %d일 아침 집 앞에 눈더미가 쌓인다" % WinterDays.SNOW_FROM_DAY)
+	_expect(snow.get_prompt(_player) == "눈 굴리기", "처음엔 눈 굴리기")
+	var e0 := PlayerState.energy
+	snow.interact(_player)
+	snow.interact(_player)
+	_expect(WinterDays.snowman == 2 and PlayerState.energy == e0 - WinterDays.SNOWMAN_ENERGY * 2, "몸통·머리를 얹을 때마다 기력이 든다")
+	snow.interact(_player)
+	_expect(WinterDays.snowman == 2, "나무가 없으면 팔을 못 단다")
+	Inventory.add_item(&"wood", WinterDays.ARM_WOOD)
+	snow.interact(_player)
+	await _frames(1)
+	_expect(WinterDays.snowman == WinterDays.SNOWMAN_DONE and Inventory.count_of(&"wood") == 0, "나무 %d개로 팔을 달아 다 만든다" % WinterDays.ARM_WOOD)
+	_expect(Journal.progress(&"snowman") == 1, "일지: 눈사람 만들기")
+	var space := _farm.get_world_3d().direct_space_state
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = snow.global_position + Vector3(0, 0.6, 0)
+	_expect(not space.intersect_point(q).is_empty(), "눈사람에 부딪힌다")
+	var saved := WinterDays.to_dict()
+	WinterDays.reset()
+	WinterDays.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	_expect(WinterDays.snowman == WinterDays.SNOWMAN_DONE, "눈사람이 저장된다")
+	# 김장 날: 채소 셋을 보태면 값과 호감도, 기력 가득. 한 해 한 번.
+	_set_date(GameClock.Season.WINTER, WinterDays.KIMJANG_DAY - 1)
+	_expect(not WinterDays.can_join_kimjang(), "김장은 9일에만")
+	_set_date(GameClock.Season.WINTER, WinterDays.KIMJANG_DAY)
+	_expect(WinterDays.can_join_kimjang(), "김장 날에는 솔을 거들 수 있다")
+	_expect(Journal.upcoming(9).any(func(r: Array) -> bool: return int(r[0]) == WinterDays.DONGJI_DAY), "일정에 동지가 보인다")
+	Inventory.add_item(&"tomato", 2)
+	Inventory.add_item(&"carrot", 5)
+	PlayerState.energy = 10
+	var m0 := PlayerState.money
+	var p0 := Relationships.points.get(&"hanul", 0) as int
+	var res := WinterDays.join_kimjang()
+	var expect_pay := roundi(ItemDB.item(&"carrot").sell_price * 3 * WinterDays.KIMJANG_PAY / 10.0) * 10
+	_expect(int(res["veg"]) == 3 and Inventory.count_of(&"carrot") == 2 and Inventory.count_of(&"tomato") == 2, "많이 든 채소부터 3개를 보탠다")
+	var goal_reward := int(Journal.GOALS[&"kimjang"][2])
+	_expect(int(res["pay"]) == expect_pay and PlayerState.money - m0 == expect_pay + goal_reward, "채소 값의 1.5배를 받는다 (%dG, 일지 보상 %dG 따로)" % [expect_pay, goal_reward])
+	_expect(int(Relationships.points.get(&"hanul", 0)) - p0 == WinterDays.KIMJANG_POINTS, "주민 모두와 가까워진다")
+	_expect(PlayerState.energy == PlayerState.max_energy, "김치전을 먹어 기력이 가득")
+	_expect(not WinterDays.can_join_kimjang() and Journal.progress(&"kimjang") == 1, "그해 한 번, 일지 목표")
+	# 동지: 팥죽을 얻어먹고 셋에게 나른다. 그날 못 나르면 다음 날 사라진다.
+	_set_date(GameClock.Season.WINTER, WinterDays.DONGJI_DAY)
+	_expect(not WinterDays.porridge_for(&"mira"), "솔에게 받기 전엔 나를 팥죽이 없다")
+	PlayerState.energy = 5
+	var r2 := WinterDays.start_dongji()
+	_expect(PlayerState.energy == PlayerState.max_energy and (r2["lines"] as Array).size() == 2, "팥죽을 먹어 기력 가득")
+	_expect(WinterDays.porridge_for(&"mira") and not WinterDays.porridge_for(&"sol"), "미라·바우·하늘에게 나른다")
+	WinterDays.give_porridge(&"mira")
+	WinterDays.give_porridge(&"bau")
+	_expect(WinterDays.porridge_left == [&"hanul"] and Journal.progress(&"dongji") == 0, "둘 날랐다")
+	var note := WinterDays.give_porridge(&"hanul")
+	_expect(note.contains("모두") and Journal.progress(&"dongji") == 1, "셋 다 나르면 일지 목표")
+	WinterDays.start_dongji()
+	_expect(WinterDays.porridge_left.is_empty(), "팥죽 심부름도 한 해 한 번")
+	# 봄이 오면 눈사람이 녹는다
+	_set_date(GameClock.Season.SPRING, 1)
+	EventBus.day_started.emit(GameClock.total_days())
+	await _frames(1)
+	_expect(WinterDays.snowman == 0 and not snow.visible, "봄이 오면 눈사람이 녹는다")
+	GameClock.season = s0
+	GameClock.day = d0
+	GameClock.year = y0
+	EventBus.day_started.emit(GameClock.total_days())
+	WinterDays.reset()
+	Journal.reset()
+	Relationships.reset()
+	Inventory.reset()
+	PlayerState.reset()
+	await _frames(1)
+
+
 func _test_heart_events() -> void:
 	Relationships.reset()
 	PlayerState.reset()
@@ -405,6 +521,46 @@ func _test_event_in_town() -> void:
 	dialogs.call("_unhandled_input", _cancel_event())
 	await _frames(3)
 	_expect(not dialogs.is_open(), "고르기 창을 닫는다")
+	await _test_dongji_in_town(sol, bau, dialogs)
+
+
+## 동지 날 솔 → 팥죽 얻어먹기(고르기 창) → 바우에게 팥죽 건네기(말 걸면 바로)
+func _test_dongji_in_town(sol: Npc, bau: Npc, dialogs: Node) -> void:
+	var s0 := GameClock.season
+	var d0 := GameClock.day
+	var y0 := GameClock.year
+	WinterDays.reset()
+	_set_date(GameClock.Season.WINTER, WinterDays.DONGJI_DAY)
+	Relationships.talked_today.clear()
+	Inventory.select(0)
+	sol.interact(_player)
+	await _frames(3)
+	var b := _find_button(dialogs, "팥죽 얻어먹기")
+	_expect(b != null, "동지 날 솔에게 '팥죽 얻어먹기'가 있다")
+	if b:
+		b.pressed.emit()
+	for i in 100:
+		await _frames(1)
+		if dialogs.is_open() and dialogs.get("_talk_label") != null:
+			dialogs.call("_advance")
+		elif not dialogs.is_open() and WinterDays.dongji_year == GameClock.year:
+			break
+	_expect(WinterDays.porridge_for(&"bau") and not dialogs.is_open(), "팥죽 심부름을 받았다")
+	var p0 := Relationships.points_of(&"bau")
+	bau.interact(_player)
+	await _frames(3)
+	_expect(dialogs.is_open() and dialogs.get("_talk_label") != null, "바우에게 말을 걸면 바로 팥죽을 건넨다")
+	for i in 100:
+		await _frames(1)
+		if dialogs.is_open() and dialogs.get("_talk_label") != null:
+			dialogs.call("_advance")
+		elif not dialogs.is_open():
+			break
+	_expect(not WinterDays.porridge_for(&"bau") and Relationships.points_of(&"bau") - p0 == WinterDays.PORRIDGE_POINTS, "바우가 팥죽을 받았다")
+	GameClock.season = s0
+	GameClock.day = d0
+	GameClock.year = y0
+	WinterDays.reset()
 
 
 ## 핫바에서 고른 도구를 손에 들고 다닌다.

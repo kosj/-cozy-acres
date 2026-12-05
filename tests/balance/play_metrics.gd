@@ -208,6 +208,10 @@ func _calendar() -> Array[Dictionary]:
 		for it: ItemData in ItemDB.shop_items(season, 99):
 			if it.kind == ItemData.Kind.SEED and it.shop_from_day > 1:
 				out.append({"gday": base + it.shop_from_day, "what": "%s 하루 판매" % tr(it.display_name)})
+		if season == GameClock.Season.WINTER:
+			out.append({"gday": base + WinterDays.SNOW_FROM_DAY, "what": "눈사람 만들기"})
+			out.append({"gday": base + WinterDays.KIMJANG_DAY, "what": "김장 날"})
+			out.append({"gday": base + WinterDays.DONGJI_DAY, "what": "동지 팥죽 나르기"})
 		var f: Dictionary = Festivals.FESTIVALS[season]
 		out.append({"gday": base + int(f["day"]), "what": tr(f["name"])})
 		for d in Requests.POST_DAYS:

@@ -638,8 +638,8 @@ msgstr "It's summer! Spring crops have withered. Summer seeds are in at the stor
 msgid "가을이에요! 잡화점에 가을 씨앗이 들어왔어요"
 msgstr "It's fall! Fall seeds are in at the store"
 
-msgid "겨울에는 바깥 밭이 쉬어요. 온실이 있으면 겨울에도 농사지을 수 있어요. 채집하고, 주민과 지내 보세요"
-msgstr "The outdoor field rests in winter. With a greenhouse, you can keep farming. Forage and spend time with the villagers"
+msgid "겨울에는 바깥 밭이 쉬어요. 온실이 있으면 겨울에도 농사지을 수 있어요. 눈사람을 만들고, 9일 김장 날에는 솔을 거들어 보세요"
+msgstr "The outdoor fields rest in winter. With a greenhouse you can keep farming. Build a snowman, and help Sol on kimjang day (the 9th)."
 
 msgid "돈이 꽤 모였네요. 바우에게 맡기면 농장 북쪽 낡은 온실을 다시 세워 줘요(사계절 농사)"
 msgstr "You've saved up quite a bit. Bau can rebuild the old greenhouse north of the farm (farm all year round)"

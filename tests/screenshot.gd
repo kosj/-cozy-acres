@@ -98,6 +98,10 @@ func _ready() -> void:
 					grid.cells[cell] = {"tilled": true, "watered": x % 3 != 0, "crop": crop.id, "age": crop.total_days() if x % 2 == 0 else x - 4, "dead": false}
 					grid._update_crop_visual(cell)
 			grid._soil_dirty = true
+	# --snowman=0..3 → 겨울 집 앞 눈더미·눈사람 단계(--season=3 --day=2 이상과 함께)
+	if args.has("snowman"):
+		WinterDays.snowman = int(args["snowman"])
+		WinterDays.changed.emit()
 	# --emptycan → 빈 물뿌리개를 든다(물 채우기 길 안내 확인용)
 	if args.has("emptycan"):
 		for i in Inventory.HOTBAR_SIZE:

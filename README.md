@@ -53,6 +53,9 @@
    심을 수 있고 시들지 않으며 비를 맞지 않는다. 겨울에는 잡화점이 온실에 심을 씨앗을 판다. 나무(15G)·돌(20G)도 잡화점에서 판다.
 10. 바우는 도구를 한 번 더(3단계) 손봐 준다: 괭이·물뿌리개 다섯 칸, 물뿌리개 물 세 배, 도끼·곡괭이는 기력이 안 든다.
     8하트·10하트 이야기 혜택: 미라 딸기 씨앗·씨앗 20% 할인, 바우 나무·돌·손보기 반값, 하늘 돈·채집물 더, 솔 스프링클러·축하금.
+11. 겨울 초입 즐길 거리: 2일부터 집 앞 눈더미로 눈사람 만들기(몸통 → 머리 → 나무 2개로 팔), 9일 김장 날 솔 거들기
+    (채소 3개를 보태면 값의 1.5배, 주민 모두 호감도, 김치전으로 기력 가득), 18일 동지에 솔의 팥죽을 미라·바우·하늘에게 나르기.
+    일지 목표가 셋 늘고, 이번 계절 일정에 보인다. 눈사람은 봄이 오면 녹는다.
 
 | 작물 | 씨앗 | 판매 | 자라는 날 |
 | --- | --- | --- | --- |
@@ -109,7 +112,7 @@ godot --headless --path . res://tests/balance/day_budget.tscn      # 하루 일(
 godot --headless --path . res://tests/tutorial_test.tscn           # "할 일" 안내가 단계마다 넘어가는지, 장소 이동·저장 뒤에도 이어지는지 (25초)
 godot --headless --path . res://tests/i18n_test.tscn               # 화면 글·대사마다 영어가 있는지
 godot --headless --path . res://tests/assets_test.tscn             # 모든 에셋에 라이선스가 적혀 있는지, 글꼴에 모든 글자가 있는지
-godot --headless --path . res://tests/progress_test.tscn           # 게시판 부탁, 도구 손보기(3단계), 하트 이야기(3~10), 가방·먹기, 농장 일지, 축제, 보관 상자, 스프링클러, 온실, 도구 들고 다니기, 길 안내, 물 채우기
+godot --headless --path . res://tests/progress_test.tscn           # 게시판 부탁, 도구 손보기(3단계), 하트 이야기(3~10), 가방·먹기, 농장 일지, 축제, 보관 상자, 스프링클러, 온실, 도구 들고 다니기, 길 안내, 물 채우기, 눈사람·김장·동지, 일지 굴리기
 godot --headless --path . res://tests/fuzz_test.tscn -- --seed=1   # 무작위로 누르며 오류·불변식 검사
 godot --headless --path . res://tests/smoke_test.tscn -- --lang=en # 영어로 한 바퀴
 ```

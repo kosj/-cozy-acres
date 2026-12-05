@@ -192,7 +192,7 @@ msgid "가을이에요! 잡화점에 가을 씨앗이 들어왔어요"
 msgstr ""
 
 #: src/core/hints.gd:11
-msgid "겨울에는 바깥 밭이 쉬어요. 온실이 있으면 겨울에도 농사지을 수 있어요. 채집하고, 주민과 지내 보세요"
+msgid "겨울에는 바깥 밭이 쉬어요. 온실이 있으면 겨울에도 농사지을 수 있어요. 눈사람을 만들고, 9일 김장 날에는 솔을 거들어 보세요"
 msgstr ""
 
 #: src/core/hints.gd:12
@@ -260,30 +260,46 @@ msgid "겨울에 온실에서 작물 거두기"
 msgstr ""
 
 #: src/core/journal.gd:25
-msgid "채집물 8가지 모두 줍기"
+msgid "집 앞에 눈사람 만들기"
 msgstr ""
 
 #: src/core/journal.gd:26
+msgid "김장 날 솔 거들기"
+msgstr ""
+
+#: src/core/journal.gd:27
+msgid "채집물 8가지 모두 줍기"
+msgstr ""
+
+#: src/core/journal.gd:28
 msgid "한 해를 다 보내고 두 번째 봄 맞기"
 msgstr ""
 
-#: src/core/journal.gd:93
+#: src/core/journal.gd:96
 msgid "게시판에 새 부탁"
 msgstr ""
 
-#: src/core/journal.gd:100
+#: src/core/journal.gd:103
 msgid "잡화점에 %s 하루만"
 msgstr ""
 
-#: src/core/journal.gd:100
+#: src/core/journal.gd:103
 msgid "잡화점에 %s 들어옴"
 msgstr ""
 
-#: src/core/journal.gd:102
+#: src/core/journal.gd:106
+msgid "마을 김장 날(솔)"
+msgstr ""
+
+#: src/core/journal.gd:108
+msgid "집 앞에 눈이 쌓여요(눈사람)"
+msgstr ""
+
+#: src/core/journal.gd:110
 msgid "계절 마지막 날(다음 날 이 계절 작물이 시들어요)"
 msgstr ""
 
-#: src/core/journal.gd:190
+#: src/core/journal.gd:202
 msgid "농장 일지: %s! +%sG"
 msgstr ""
 
@@ -387,6 +403,74 @@ msgstr ""
 msgid "마을 게시판에 새 부탁이 붙었어요"
 msgstr ""
 
+#: src/core/winter_days.gd:57
+msgid "밤새 눈이 소복이 쌓였어요. 집 앞 눈더미로 눈사람을 만들어 볼까요?"
+msgstr ""
+
+#: src/core/winter_days.gd:60
+msgid "오늘은 마을 김장 날이에요. 솔에게 가서 거들어 보세요"
+msgstr ""
+
+#: src/core/winter_days.gd:72
+msgid "눈 굴리기"
+msgstr ""
+
+#: src/core/winter_days.gd:72
+msgid "머리 얹기"
+msgstr ""
+
+#: src/core/winter_days.gd:72
+msgid "팔 달기"
+msgstr ""
+
+#: src/core/winter_days.gd:72 src/world/greenhouse.gd:243 src/world/interactable.gd:10
+msgid "살펴보기"
+msgstr ""
+
+#: src/core/winter_days.gd:80
+msgid "눈사람이 당근 코를 하고 웃고 있어요"
+msgstr ""
+
+#: src/core/winter_days.gd:82
+msgid "팔로 달 나뭇가지가 없어요(나무 %d개)"
+msgstr ""
+
+#: src/core/winter_days.gd:84
+msgid "기력이 모자라요"
+msgstr ""
+
+#: src/core/winter_days.gd:88
+msgid "눈을 굴려 커다란 몸통을 만들었어요"
+msgstr ""
+
+#: src/core/winter_days.gd:88
+msgid "동그란 머리를 얹었어요. 팔만 달면 돼요"
+msgstr ""
+
+#: src/core/winter_days.gd:89
+msgid "눈사람을 다 만들었어요! 봄이 올 때까지 집을 지켜 줄 거예요"
+msgstr ""
+
+#: src/core/winter_days.gd:155
+msgid "채소를 이렇게나요? 올해 김장은 넉넉하겠어요. 마을 살림에서 값을 조금 쳐 드릴게요."
+msgstr ""
+
+#: src/core/winter_days.gd:157
+msgid "채소는 넉넉해요. 소매만 걷어붙이고 배추 절이는 것 좀 거들어 줘요."
+msgstr ""
+
+#: src/core/winter_days.gd:158
+msgid "다 같이 버무리니 금방이네요. 자, 갓 부친 김치전 하나 드세요. 속이 따끈해질 거예요."
+msgstr ""
+
+#: src/core/winter_days.gd:159
+msgid "김장을 거들었어요. 주민 모두와 가까워지고 기력이 가득 찼어요"
+msgstr ""
+
+#: src/core/winter_days.gd:161
+msgid "김장을 거들었어요. 채소 값 %sG, 주민 모두와 가까워지고 기력이 가득 찼어요"
+msgstr ""
+
 #: src/core/world.gd:27
 msgid "월"
 msgstr ""
@@ -415,39 +499,39 @@ msgstr ""
 msgid "일"
 msgstr ""
 
-#: src/core/world.gd:187
+#: src/core/world.gd:188
 msgid "벌써 자정이에요. 새벽 2시가 되기 전에 잠자리에 드세요"
 msgstr ""
 
-#: src/core/world.gd:189
+#: src/core/world.gd:190
 msgid "새벽 1시예요. 졸음이 쏟아져요"
 msgstr ""
 
-#: src/core/world.gd:191
+#: src/core/world.gd:192
 msgid "눈이 감겨요… 30분 안에 자지 않으면 쓰러져요"
 msgstr ""
 
-#: src/core/world.gd:224
+#: src/core/world.gd:225
 msgid "비"
 msgstr ""
 
-#: src/core/world.gd:226
+#: src/core/world.gd:227
 msgid "눈"
 msgstr ""
 
-#: src/core/world.gd:227
+#: src/core/world.gd:228
 msgid "맑음"
 msgstr ""
 
-#: src/core/world.gd:260
+#: src/core/world.gd:261
 msgid "마을을 받지 못해 다시 받고 있어요. 준비되면 알려 드릴게요"
 msgstr ""
 
-#: src/core/world.gd:262
+#: src/core/world.gd:263
 msgid "마을을 준비하는 중이에요 (%d%%). 준비되면 알려 드릴게요"
 msgstr ""
 
-#: src/core/world.gd:278
+#: src/core/world.gd:279
 msgid "마을 준비가 끝났어요. 이제 마을에 갈 수 있어요"
 msgstr ""
 
@@ -479,7 +563,7 @@ msgstr ""
 msgid "물건 사기"
 msgstr ""
 
-#: src/npc/npc.gd:203 src/npc/npc.gd:220 src/npc/npc.gd:241
+#: src/npc/npc.gd:203 src/npc/npc.gd:220 src/npc/npc.gd:242 src/npc/npc.gd:264
 msgid "이야기하기"
 msgstr ""
 
@@ -495,19 +579,31 @@ msgstr ""
 msgid "%s에 와 줘서 고마워요! 무얼 할래요?"
 msgstr ""
 
-#: src/npc/npc.gd:241 src/ui/dialogs.gd:1342
+#: src/npc/npc.gd:242
+msgid "김장 거들기"
+msgstr ""
+
+#: src/npc/npc.gd:244
+msgid "오늘 마을 김장해요. 채소 %d개를 보태 주거나, 손만 거들어도 돼요."
+msgstr ""
+
+#: src/npc/npc.gd:246
+msgid "(가방의 채소 %d개를 보태요)"
+msgstr ""
+
+#: src/npc/npc.gd:264 src/ui/dialogs.gd:1342
 msgid "도구 손보기"
 msgstr ""
 
-#: src/npc/npc.gd:241 src/ui/dialogs.gd:1192
+#: src/npc/npc.gd:264 src/ui/dialogs.gd:1192
 msgid "물건 만들기"
 msgstr ""
 
-#: src/npc/npc.gd:241 src/ui/dialogs.gd:1263
+#: src/npc/npc.gd:264 src/ui/dialogs.gd:1263
 msgid "건물 짓기"
 msgstr ""
 
-#: src/npc/npc.gd:242
+#: src/npc/npc.gd:265
 msgid "손볼 도구 있으면 가져와. 나무랑 돌만 있으면 돼."
 msgstr ""
 
@@ -1311,28 +1407,24 @@ msgstr ""
 msgid "A 단추를 눌러요"
 msgstr ""
 
-#: src/world/farm.gd:82
+#: src/world/farm.gd:83
 msgid "오늘은 이만 잘까요?"
 msgstr ""
 
-#: src/world/farm.gd:82 scenes/farm.tscn:132
+#: src/world/farm.gd:83 scenes/farm.tscn:132
 msgid "잠자기"
 msgstr ""
 
-#: src/world/farm.gd:82
+#: src/world/farm.gd:83
 msgid "더 있기"
 msgstr ""
 
-#: src/world/farm.gd:162
+#: src/world/farm.gd:176
 msgid "마을 가는 길"
 msgstr ""
 
 #: src/world/forage_spot.gd:19
 msgid "줍기"
-msgstr ""
-
-#: src/world/greenhouse.gd:243 src/world/interactable.gd:10
-msgid "살펴보기"
 msgstr ""
 
 #: src/world/greenhouse.gd:248
