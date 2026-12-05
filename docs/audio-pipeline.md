@@ -10,13 +10,13 @@
 | `id` | 코드에서 부르는 이름. `sfx_`, `ui_`, `vo_`, `amb_`, `mus_` 접두사 |
 | `category` | tool, footstep, ui, crop, nature, voice, amb, music |
 | `file` | `assets/audio/` 아래 경로 |
-| `generator` | `sfx` = Sound Effects, `music` = Eleven Music |
+| `generator` | `sfx` = Sound Effects, `music` = Eleven Music, `varco` = VARCO Sound 음악 |
 | `loop` | 1이면 이음매 없는 반복 소리로 생성 |
 | `duration_s` | 목표 길이(초) |
 | `prompt` | 영어 프롬프트 |
 | `status` | todo → generated → picked → normalized → in_game |
 
-현재 72개: 효과음 60, 환경음 6, 음악 6.
+현재 74개: 효과음 60, 환경음 6, 음악 8.
 
 ## 첫 판(지금 들어 있는 소리)
 
@@ -29,8 +29,26 @@ ElevenLabs 크레딧이 채워지기 전에 소리 자리를 채운 첫 판이�
 - 효과음은 WAV(가져올 때 QOA 압축), 환경음은 OGG(가져오기에서 반복 켬). 마을 환경음은 마을 묶음(town.pck)에 넣는다.
 - 게임이 쓰는 자리: 도구 휘두름·내려침, 발소리(바닥 종류: 돌 광장·흙길·밭·풀), 시간대별 환경음(아침·낮·저녁·밤, 비),
   알림, 잠자기·문, 메뉴의 효과음·배경음 음량.
-- 아직 없는 것: 음악 6곡, 주민 목소리. 나중에 같은 id 의 파일만 바꿔 넣으면 된다.
+- 아직 없는 것: 주민 목소리. 나중에 같은 id 의 파일만 바꿔 넣으면 된다.
 - `tests/assets_test`가 코드가 부르는 소리 id 가 목록에 있는지, 파일이 불러와지는지, 환경음이 반복하는지 본다.
+
+## 배경음(VARCO Sound)
+
+VARCO Sound(NCSOFT)의 음악 생성으로 8곡을 만든다(연주곡, 생성 한 번에 후보 2곡). 프롬프트는 목록의 `prompt` 열.
+
+| id | 언제 |
+| --- | --- |
+| `mus_title` | 첫 화면(웹은 첫 탭 뒤부터) |
+| `mus_spring`·`mus_summer`·`mus_fall`·`mus_winter` | 농장 낮(5~17시), 계절마다 |
+| `mus_town` | 마을 낮 |
+| `mus_evening` | 어디서나 17~20시 |
+| `mus_night` | 어디서나 20시~새벽 |
+
+- 곡을 고르는 곳: `Location.music_at()`(장소의 `music` 이 `"season"` 이면 계절 곡). 10분마다 다시 묻고, 바뀌면 2초 교차 전환.
+- 다듬기: `tools/audio/normalize.sh <mp3> <id>` → -16 LUFS, 끝 4초 줄임, Vorbis q2(약 96kbps). 가져오기에서 Loop 를 켠다.
+- 웹: 첫 화면에 필요한 `mus_title`·`mus_spring`만 기본 묶음에, 나머지는 마을 묶음(town.pck)에 넣어 뒤에서 받는다.
+  받기 전에는 그 곡 자리가 조용하고, 받은 뒤 다음 10분에 나온다.
+- 받기: VARCO 결과 파일은 S3 주소로 오는데, 작업 공간 네트워크 허용 목록에 없으면 VARCO 라이브러리에서 내려받아 넣는다.
 
 ## 순서(ElevenLabs)
 

@@ -43,6 +43,7 @@ func _ready() -> void:
 	await _test_greenhouse()
 	await _test_winter_days()
 	await _test_journal_scroll()
+	_test_music_choice()
 	await _test_carry()
 	await _test_guide_farm()
 	await _test_event_in_town()
@@ -306,6 +307,28 @@ func _test_greenhouse() -> void:
 	_expect(grid.greenhouse == Rect2i() and not gh.is_built(), "새 게임이면 다시 낡은 터")
 	Inventory.reset()
 	PlayerState.reset()
+
+
+## 배경음: 농장 낮은 계절 곡, 저녁·밤은 어디서나 저녁·밤 곡, 마을 낮은 마을 곡.
+func _test_music_choice() -> void:
+	var s0 := GameClock.season
+	GameClock.season = GameClock.Season.SPRING
+	_expect(_farm.music_at(10 * 60) == "mus_spring", "봄 농장 낮은 봄 곡")
+	GameClock.season = GameClock.Season.WINTER
+	_expect(_farm.music_at(10 * 60) == "mus_winter", "겨울 농장 낮은 겨울 곡")
+	_expect(_farm.music_at(18 * 60) == "mus_evening" and _farm.music_at(22 * 60) == "mus_night" and _farm.music_at(25 * 60) == "mus_night", "저녁·밤 곡")
+	var town: Location = (load("res://scenes/town.tscn") as PackedScene).instantiate()
+	_expect(town.music_at(10 * 60) == "mus_town" and town.music_at(18 * 60) == "mus_evening", "마을 낮은 마을 곡")
+	town.free()
+	GameClock.season = s0
+	var ids := {}
+	var f := FileAccess.open("res://data/audio_manifest.csv", FileAccess.READ)
+	while not f.eof_reached():
+		var row := f.get_csv_line()
+		if row.size() > 0:
+			ids[row[0]] = true
+	for id in ["mus_title", "mus_town", "mus_evening", "mus_night"] + Array(Location.SEASON_MUSIC):
+		_expect(ids.has(id), "소리 목록에 %s" % id)
 
 
 ## 일지 목표가 화면을 넘으면 목록만 굴리고, 패드 아래(ui_down)로도 굴린다.

@@ -8,7 +8,9 @@ extends Node3D
 ## 이어받는 씬은 _build() 를 채운다.
 
 @export var location_id: StringName = &"farm"
-@export var music := "mus_spring_day_a"
+## 낮 배경음 id. "season" 이면 계절 곡(mus_spring·summer·fall·winter). 저녁(17시~)·밤(20시~)은 어디서나 저녁·밤 곡.
+@export var music := "season"
+const SEASON_MUSIC := ["mus_spring", "mus_summer", "mus_fall", "mus_winter"]
 @export var ambience := "amb_farm_day"
 ## 아침(5~9시)·저녁(17~20시)·밤(20시~) 환경음. 비면 낮 환경음을 그대로 쓴다.
 @export var ambience_morning := ""
@@ -107,8 +109,20 @@ func _make_bounds() -> void:
 
 
 func _play_audio() -> void:
-	AudioDirector.play_music(music)
+	AudioDirector.play_music(music_at(GameClock.minutes))
 	AudioDirector.play_ambience("amb_rain" if World.is_raining() else ambience_at(GameClock.minutes))
+
+
+## 그 시각의 배경음 id. 같은 id 면 AudioDirector 가 다시 틀지 않는다.
+func music_at(minutes: int) -> String:
+	var h := (minutes / 60) % 24
+	if h >= 20 or h < 5:
+		return "mus_night"
+	if h >= 17:
+		return "mus_evening"
+	if music == "season":
+		return SEASON_MUSIC[int(GameClock.season)]
+	return music
 
 
 ## 그 시각의 환경음 id. 같은 id 면 AudioDirector 가 다시 틀지 않으므로 10분마다 불러도 된다.

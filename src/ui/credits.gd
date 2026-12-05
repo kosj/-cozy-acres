@@ -114,6 +114,7 @@ static func build_text() -> String:
 	out.append(t.translate("3D 모델: VARCO 3D(NC AI)로 만들고 Blender에서 다듬었습니다."))
 	out.append(t.translate("화면 그림(종이, 아이콘, 일력)과 셰이더는 이 게임을 위해 직접 만들었습니다."))
 	out.append(t.translate("소리: 대부분 직접 합성했고, 새소리·동전·발소리 일부는 Kenney(kenney.nl)의 CC0 소리를 다듬어 썼습니다."))
+	out.append(t.translate("배경음: VARCO Sound(NCSOFT)로 만들었습니다."))
 	out.append("")
 	out.append("[b]%s[/b]" % t.translate("글꼴"))
 	for f in FONT_LICENSES:

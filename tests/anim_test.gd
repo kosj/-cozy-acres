@@ -51,6 +51,7 @@ func _ready() -> void:
 		var worst_foot := 0.0
 		var closest_head := INF
 		var closest_handle := INF
+		var worst_palm := 0.0
 		for i in STEPS + 1:
 			var t := timing.y * i / STEPS
 			player.debug_action(anim_name, tool, t)
@@ -59,6 +60,8 @@ func _ready() -> void:
 			var targets := rig.grip_targets()
 			var right := _bone(sk, vis, "RightHand").distance_to(vis.to_local(targets[0].global_position))
 			worst_right = maxf(worst_right, right)
+			if tool == ItemData.Tool.WATERING_CAN:
+				worst_palm = maxf(worst_palm, rig.palm_point(ToolRig.TOOLS[tool]["palm"]).distance_to(rig.handle_point()))
 			if rig.left_weight() >= 0.999:
 				worst_left = maxf(worst_left, _bone(sk, vis, "LeftHand").distance_to(vis.to_local(targets[1].global_position)))
 			for f: String in feet:
@@ -71,6 +74,8 @@ func _ready() -> void:
 				var seg := Geometry3D.get_closest_point_to_segment(head, grip, rig.contact_point())
 				closest_handle = minf(closest_handle, seg.distance_to(head))
 		_expect(worst_right <= 0.07, "%s 오른손이 자루에 붙어 있다 (가장 멀 때 %.3fm)" % [label, worst_right])
+		if tool == ItemData.Tool.WATERING_CAN:
+			_expect(worst_palm <= 0.03, "%s 손바닥이 위 손잡이를 덮는다 (가장 멀 때 %.3fm)" % [label, worst_palm])
 		if anim_name == &"swing":
 			_expect(worst_left <= 0.09, "%s 왼손도 자루를 쥔다 (가장 멀 때 %.3fm)" % [label, worst_left])
 			_expect(closest_head >= 0.18, "%s 날이 머리를 뚫지 않는다 (가장 가까울 때 %.2fm)" % [label, closest_head])
@@ -111,6 +116,7 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 		var leg_gap := INF
 		var rise := INF
 		var outmost := -INF
+		var worst_palm := 0.0
 		for anim_name in ["idle", "walk", "run"]:
 			var a := anim.get_animation(anim_name)
 			for i in 16:
@@ -128,8 +134,9 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 					rise = minf(rise, tip.y - grip.y)
 					outmost = maxf(outmost, tip.x)
 				else:
+					worst_palm = maxf(worst_palm, rig.palm_point(ToolRig.TOOLS[tool]["palm"]).distance_to(rig.handle_point()))
 					# 통 가운데(손잡이 아래)에서 오른쪽 넓적다리·정강이까지
-					var body := grip + Vector3(0, -0.17, 0)
+					var body := rig.handle_point() + Vector3(0, -0.17, 0)
 					for seg in [["RightUpLeg", "RightLeg"], ["RightLeg", "RightFoot"]]:
 						var la := _bone(sk, vis, seg[0])
 						var lb := _bone(sk, vis, seg[1])
@@ -143,6 +150,7 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 			_expect(outmost <= -0.2, "%s 날이 몸 오른쪽 바깥에 있다 (가장 안쪽일 때 x %.2f)" % [label, outmost])
 		else:
 			_expect(leg_gap >= 0.16, "%s 걷고 뛸 때 다리가 통을 지나가지 않는다 (가장 가까울 때 %.2fm)" % [label, leg_gap])
+			_expect(worst_palm <= 0.04, "%s 손바닥이 위 손잡이를 덮는다 (가장 멀 때 %.3fm)" % [label, worst_palm])
 	anim.speed_scale = 1.0
 	player.debug_carry(-1)
 	await get_tree().process_frame

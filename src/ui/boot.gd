@@ -136,9 +136,24 @@ func _ready() -> void:
 	_pan.call_deferred()
 	# 웹: 첫 화면에서부터 마을 에셋 묶음을 뒤에서 받기 시작한다(휴대폰에서 곧장 마을로 가도 덜 기다리게).
 	ContentPacks.ensure_all()
+	# 타이틀 곡: 웹은 브라우저가 첫 탭 전에는 소리를 막으므로 첫 입력(_input)에서 튼다.
+	if not OS.has_feature("web"):
+		_title_music()
 	# 브라우저 검사용: 주소에 ?autostart 가 있으면 바로 새 게임(tests/web/smoke.py)
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.search", true)).contains("autostart"):
 		_start.call_deferred(true)
+
+
+func _title_music() -> void:
+	AudioDirector.unlock()
+	AudioDirector.play_music("mus_title", 1.0)
+
+
+func _input(event: InputEvent) -> void:
+	if AudioDirector.unlocked or _starting:
+		return
+	if (event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed():
+		_title_music()
 
 
 func _refresh_texts() -> void:
