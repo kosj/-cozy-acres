@@ -1,0 +1,14 @@
+﻿Cozy Acres 웹 빌드 - 내 PC에서 브라우저로 해 보기
+=================================================
+
+1. play_in_browser.bat 을 두 번 누릅니다.
+   - 처음 한 번은 위 폴더의 cozy-acres-0.9.0-web.zip 을 game 폴더에 풉니다(몇 초).
+   - 이 PC 안에서만 보이는 작은 웹 서버가 뜨고, 기본 브라우저에 게임이 열립니다
+     (주소: http://localhost:8060/index.html).
+2. 검은 창(PowerShell)을 닫으면 끝납니다.
+
+- 웹 빌드는 index.html 을 바로 두 번 눌러 열면(file://) 돌지 않습니다. 그래서 이 실행 파일이 있습니다.
+- Windows 보안 창(SmartScreen, 방화벽)이 뜨면 "추가 정보 → 실행" 또는 "허용"을 누르세요.
+  서버는 localhost 에만 열려서 다른 PC에서는 접속할 수 없습니다.
+- 저장은 이 브라우저의 localhost 주소에 따로 남습니다(itch.io·GitHub Pages 저장과 별개).
+- 인터넷에서 바로 하려면: https://kosj.github.io/-cozy-acres/  (itch.io 에 올리면 그 페이지에서도)
