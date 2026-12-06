@@ -3,7 +3,10 @@
 엔진(index.wasm)을 줄이거나 바꾼 뒤 빠진 기능이 있으면 편집기 테스트로는 알 수 없으므로,
 내보낸 빌드를 그대로 띄워 농장에 들어가고 마을 묶음까지 받는지, 스크립트 오류가 없는지 본다.
 
-  python3 tests/web/smoke.py build/web [--out /tmp/web] [--chrome /usr/bin/google-chrome]
+  python3 tests/web/smoke.py build/web [--out /tmp/web] [--chrome /usr/bin/google-chrome] [--itch]
+
+--itch: itch.io 처럼 띄운다. 게임은 다른 주소(127.0.0.1)의 하위 폴더(/html/<번호>/)에서, 바깥 페이지(localhost)의
+iframe 안에 뜬다. 상대 주소로 받는 마을 묶음, 제3자 iframe 안의 브라우저 저장소(IndexedDB)가 그대로 되는지 본다.
 필요: pip install playwright (CI 는 playwright install chromium)
 """
 import argparse
@@ -11,7 +14,9 @@ import asyncio
 import functools
 import http.server
 import os
+import shutil
 import sys
+import tempfile
 import threading
 import time
 
@@ -49,15 +54,41 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def serve(folder, port):
+def serve(folder, port, host="127.0.0.1"):
     handler = functools.partial(_Quiet, directory=folder)
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    httpd = http.server.ThreadingHTTPServer((host, port), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 
 
+# itch.io 의 게임 틀과 비슷하게: 고정 크기 iframe, 전체 화면·자동 재생 허용.
+ITCH_HOST = """<!doctype html><meta charset="utf-8"><title>itch-like host</title>
+<body style="margin:0;background:#222">
+<iframe id="game_drop" src="{src}" width="1280" height="720" frameborder="0"
+  allow="autoplay; fullscreen *; geolocation; microphone; camera; midi; monetization; xr-spatial-tracking; gamepad; gyroscope; accelerometer; xr; cross-origin-isolated; web-share"
+  allowfullscreen scrolling="no"></iframe></body>"""
+ITCH_PATH = "html/16384001"
+
+
 async def run(args):
-    httpd = serve(os.path.abspath(args.folder), args.port)
+    root = os.path.abspath(args.folder)
+    servers = []
+    tmp = None
+    if args.itch:
+        # 게임 주소: http://127.0.0.1:<port>/html/16384001/index.html, 바깥 페이지: http://localhost:<port+1>/
+        tmp = tempfile.mkdtemp(prefix="itch_like_")
+        os.makedirs(os.path.join(tmp, "game", "html"))
+        os.symlink(root, os.path.join(tmp, "game", ITCH_PATH))
+        os.makedirs(os.path.join(tmp, "host"))
+        src = f"http://127.0.0.1:{args.port}/{ITCH_PATH}/index.html?autostart&walk_town"
+        with open(os.path.join(tmp, "host", "index.html"), "w") as f:
+            f.write(ITCH_HOST.format(src=src))
+        servers.append(serve(os.path.join(tmp, "game"), args.port))
+        servers.append(serve(os.path.join(tmp, "host"), args.port + 1, "localhost"))
+        url = f"http://localhost:{args.port + 1}/index.html"
+    else:
+        servers.append(serve(root, args.port))
+        url = f"http://127.0.0.1:{args.port}/index.html?autostart&walk_town"
     os.makedirs(args.out, exist_ok=True)
     logs = []
     launch = dict(args=["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
@@ -69,7 +100,16 @@ async def run(args):
         page.on("console", lambda m: logs.append(f"[{m.type}] {m.text}"))
         page.on("pageerror", lambda e: logs.append(f"[pageerror] {e}"))
         t0 = time.time()
-        await page.goto(f"http://127.0.0.1:{args.port}/index.html?autostart&walk_town")
+        await page.goto(url)
+        game = page.main_frame
+        if args.itch:
+            for _ in range(40):
+                frames = [fr for fr in page.frames if ITCH_PATH in fr.url]
+                if frames:
+                    game = frames[0]
+                    break
+                await page.wait_for_timeout(250)
+            print(f"iframe 안에서 띄움: {game.url}")
 
         async def wait_for(text, timeout):
             end = time.time() + timeout
@@ -98,7 +138,7 @@ async def run(args):
         if ok_town:
             keys = []
             for _ in range(20):
-                keys = await page.evaluate(IDB_KEYS)
+                keys = await game.evaluate(IDB_KEYS)
                 if any(k.startswith(USER_DIR) for k in keys):
                     break
                 await page.wait_for_timeout(500)
@@ -106,12 +146,15 @@ async def run(args):
             stray = [k for k in keys if k.startswith("/userfs/") and not k.startswith(USER_DIR) and "." in k.rsplit("/", 1)[-1]]
             ok_storage = bool(ours) and not stray
             print(f"브라우저 저장소: 게임 폴더 {len(ours)}개, 맨 위 파일 {stray[:5]}")
-        await page.screenshot(path=os.path.join(args.out, "web_smoke.png"))
+        await page.screenshot(path=os.path.join(args.out, "web_smoke_itch.png" if args.itch else "web_smoke.png"))
         await browser.close()
-    httpd.shutdown()
+    for httpd in servers:
+        httpd.shutdown()
+    if tmp:
+        shutil.rmtree(tmp, ignore_errors=True)
 
     bad = [l for l in logs if any(b in l for b in BAD) and not any(x in l for x in BENIGN)]
-    with open(os.path.join(args.out, "web_console.txt"), "w") as f:
+    with open(os.path.join(args.out, "web_console_itch.txt" if args.itch else "web_console.txt"), "w") as f:
         f.write("\n".join(logs))
     wasm = os.path.join(args.folder, "index.wasm")
     if os.path.exists(wasm):
@@ -129,6 +172,7 @@ def main():
     ap.add_argument("--chrome", default="")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--timeout", type=int, default=240)
+    ap.add_argument("--itch", action="store_true", help="itch.io 처럼 다른 주소의 iframe 하위 폴더에서 띄운다")
     args = ap.parse_args()
     ok = asyncio.run(run(args))
     print("웹 검사 통과" if ok else "웹 검사 실패")

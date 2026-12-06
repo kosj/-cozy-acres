@@ -20,4 +20,5 @@ for lang in ko en; do
   shot "${lang}_6_journal" --lang=$lang --ui=journal
   shot "${lang}_7_bag" --lang=$lang --ui=ship
   shot "${lang}_8_receipt" --lang=$lang --ui=summary
+  shot "${lang}_9_winter" --lang=$lang --season=3 --day=10 --time=13:30 --greenhouse=built --snowman=3 --at=0.5,-3.2 --zoom=21
 done

@@ -16,6 +16,7 @@ GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다. 태그(v
 ## 화면과 표지
 
 `tools/itch_shots.sh`로 1920×1080 화면을 한국어·영어로 다시 찍는다(`docs/itch/*.png`, 저장소에는 넣지 않는다).
+첫 화면, 해 질 녘 농장, 축제, 밤 별빛 축제, 대화, 일지, 출하 상자, 정산, 겨울(온실·눈사람) 순으로 9장씩 찍는다.
 첫 화면, 해 질 녘 농장, 축제, 밤 별빛 축제, 대화, 일지, 가방, 정산 순으로 8장씩 찍는다.
 
 표지(Cover image)는 `python3 tools/itch_cover.py`로 만든다(`docs/itch/cover.png`, 1260×1000 = itch.io 권장 630×500의 2배).
@@ -33,9 +34,12 @@ GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다. 태그(v
 - 마을 주민 네 명과 이야기하고 선물하며 친해지면, 저마다의 이야기와 선물을 들려줘요.
 - 계절마다 하루, 광장에서 축제가 열려요: 꽃 축제, 수박 잔치, 수확 품평회, 밤하늘 별빛 축제.
 - 게시판 부탁을 들어주고, 목수 바우에게 도구를 손보고 스프링클러를 만들어 달라고 해요.
+- 바우에게 맡겨 무너진 온실을 다시 세우면 겨울에도 농사를 지어요.
+- 겨울에는 집 앞에 눈사람을 만들고, 마을 김장을 거들고, 동지에는 이웃에게 팥죽을 날라요.
 - 농장 일지에 목표와 도감, 이번 계절 일정이 적혀 있어요.
 - 처음에는 할 일 카드와 땅 위 화살표가 갈 곳까지 길을 알려 줘요.
-- 해 질 녘 금빛 노을과 창문마다 켜지는 불빛, 여름밤 반딧불.
+- 해 질 녘 금빛 노을과 창문마다 켜지는 불빛, 여름밤 반딧불. 계절과 시간마다 바뀌는 배경음.
+- 하루 길이를 메뉴에서 골라요(14분·10분·7분).
 - 한국어 / English, 키보드·마우스, 게임패드, 터치 모두 지원
 
 조작: WASD 걷기, 왼쪽 클릭(C) 도구, 오른쪽 클릭(E) 말 걸기·수확, I 가방, J 일지, N 주민, Esc 메뉴
@@ -53,9 +57,12 @@ Spend a year on a small farm next to Wildflower Village in **Cozy Acres**.
 - Chat with four villagers and give them gifts. Grow close and they'll share their stories, and a few perks.
 - A festival in the plaza every season: the Flower Festival, the Watermelon Feast, the Harvest Fair and the Starlight Festival at night.
 - Help with requests on the notice board, and have Bau the carpenter upgrade your tools and build sprinklers.
+- Have Bau rebuild the old greenhouse and keep farming through the winter.
+- In winter, build a snowman by the house, help with the village kimchi-making day and deliver red bean porridge on the solstice.
 - Your farm journal tracks goals, collections and what's coming up this season.
 - A to-do card and arrows on the ground show you where to go while you learn the ropes.
-- Golden sunsets, glowing windows at night and fireflies on summer evenings.
+- Golden sunsets, glowing windows at night and fireflies on summer evenings, with music that changes with the season and the hour.
+- Choose how long a day lasts in the menu (14, 10 or 7 minutes).
 - Korean and English, keyboard and mouse, gamepad or touch.
 
 Controls: WASD to walk, left-click (C) to use a tool, right-click (E) to talk or harvest, I for your bag, J for the journal, N for villagers, Esc for the menu.
@@ -65,4 +72,4 @@ Windows version: the program isn't code-signed, so if "Windows protected your PC
 
 ### 태그 후보
 
-farming, cozy, relaxing, 3D, life-simulation, cute, singleplayer, Korean, festivals, foraging
+farming, cozy, relaxing, 3D, life-simulation, cute, singleplayer, Korean, festivals, foraging, seasons

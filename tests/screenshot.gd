@@ -87,6 +87,7 @@ func _ready() -> void:
 			Buildings.pending[Buildings.GREENHOUSE] = 2
 			Buildings.changed.emit()
 		else:
+			Journal.done[&"greenhouse"] = true  # 찍는 화면에 일지 보상 알림이 뜨지 않게
 			Buildings.debug_build(Buildings.GREENHOUSE)
 			# 온실 안에 여러 계절 작물(다 자란 것, 자라는 것)
 			var grid: FarmGrid = farm.get_node("FarmGrid")

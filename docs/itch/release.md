@@ -12,7 +12,7 @@ itch.io → Dashboard → **Create new project**
 | Project URL | 원하는 주소(예: `cozy-acres`). 아래 `ITCH_GAME` 에 쓴다. |
 | Kind of project | **HTML** (브라우저에서 바로 하고, 윈도우판은 내려받기로 함께 둔다) |
 | Classification | Games |
-| Release status | 처음엔 In development 또는 Prototype, 음악까지 넣으면 Released |
+| Release status | 음악까지 들어갔으니 Released 를 권한다(조금 더 다듬을 거면 In development) |
 | Pricing | 무료 / 기부 받기 등 원하는 대로 |
 
 **Embed options** (Kind of project 가 HTML 일 때 나온다)
@@ -37,7 +37,7 @@ itch.io → Dashboard → **Create new project**
   - Graphics: 켬. 3D 모델·텍스처, 주민 얼굴 그림, 첫 화면 배경, 채집물 그림을 VARCO 3D로 만들었다(`docs/licenses.md`).
   - Text & Dialog: 켬. 대사와 화면 글을 AI(Claude)와 함께 썼다.
   - Code: 켬. 코드를 AI(Claude)와 함께 썼다.
-  - Sound: 지금은 끔(효과음은 코드로 합성). ElevenLabs로 배경 음악을 넣으면 켠다.
+  - Sound: 켬. 배경음 8곡을 VARCO Sound(NCSOFT)로 만들었다(효과음은 코드로 합성하거나 Kenney CC0를 다듬음).
   - itch.io는 손으로 고친 것도 AI가 만든 결과물이면 "Yes"로 적으라고 한다.
 
 ## 2. 자동 업로드 설정 (한 번)
@@ -66,15 +66,35 @@ itch.io → Dashboard → **Create new project**
 5. **처음 한 번만**: itch.io 편집 화면 Uploads 에서 `html5` 업로드의 "This file will be played in the browser" 를 켜고,
    전에 손으로 올린 파일이 있으면 지운다. 윈도우 업로드에 Windows 표시가 붙었는지 본다.
 
+## 3-1. 손으로 올리기(자동 업로드 없이)
+
+API 키를 등록하지 않았거나 먼저 한 번 올려 보고 싶을 때.
+
+1. 웹 zip 을 준비한다: GitHub Releases 의 `cozy-acres-<버전>-web.zip`(태그를 올린 경우), 또는 Actions "Web build" 실행의
+   Artifacts `cozy-acres-web`. zip 을 풀지 말고 그대로 올린다. 맨 위에 `index.html` 이 있다.
+2. itch.io 편집 화면 → Uploads → **Upload files** 로 올리고 "This file will be played in the browser" 를 켠다.
+3. 윈도우판 zip 도 올려 "Windows" 를 표시한다.
+4. 나중에 자동 업로드(butler)로 바꾸면 손으로 올린 파일은 지운다(같은 게임이 두 번 보이지 않게).
+
+itch.io 의 HTML zip 조건(파일 1,000개 이하, 풀었을 때 500MB 이하, 파일 하나 200MB 이하, `index.html` 포함)은 넉넉히 맞는다.
+웹 빌드는 파일 12개, 풀었을 때 약 70~85MB(가장 큰 파일은 엔진 `index.wasm` 25~40MB, 묶음 `index.pck`·`town.pck` 각 약 24MB).
+
 ## 4. 올리기 전 확인
 
 - [ ] 실제 휴대폰(안드로이드 크롬, 아이폰 사파리)에서 itch.io 페이지로 열어 보기: 터치 조작, 세로 화면, 소리
 - [ ] 게임패드로 한 바퀴(메뉴, 가방, 대화)
 - [ ] 윈도우판 실행: 아이콘, 창 이름, 전체 화면 전환, 저장(`%APPDATA%\CozyAcres\`)
-- [ ] 배경 음악(ElevenLabs 크레딧이 채워지는 12월 15일 이후)
+- [ ] 배경음 음량과 분위기(휴대폰 스피커·이어폰), 메뉴의 음량 조절
+- [ ] VARCO Sound 약관에서 생성 음악의 상업적 이용 조건 확인(`docs/licenses.md`)
 - [ ] 페이지 미리 보기에서 표지·화면·소개 글, AI 표시 확인
 
 ## 알아 둘 것
+
+- **itch.io 와 같은 환경 검사**: itch.io 는 게임을 다른 주소(html-classic.itch.zone)의 하위 폴더에 두고 페이지 안 iframe 으로 띄운다.
+  CI 의 브라우저 검사가 같은 모양(다른 주소의 iframe, `/html/<번호>/` 폴더)으로도 띄워, 농장 진입·마을 묶음 받기·저장이 되는지 본다
+  (`python3 tests/web/smoke.py build/web --itch`).
+- **사파리(아이폰)**: iframe 안 게임의 저장은 브라우저 정책에 따라 itch.io 를 오래 방문하지 않으면 지워질 수 있다.
+  소개 글의 "저장 파일 백업" 안내를 그대로 둔다. itch.io 의 Fullscreen 버튼으로 키우면 조작이 편하다.
 
 - **저장 위치**: 브라우저판은 그 브라우저의 IndexedDB(`/userfs/CozyAcres/`)에 남는다. itch.io 는 모든 HTML 게임이 같은 주소에서 돌지만,
   게임 이름 폴더(프로젝트 설정 `custom_user_dir_name`) 안에 있어서 다른 게임과 겹치지 않는다. 브라우저 검사(`tests/web/smoke.py`)가 이 자리를 확인한다.

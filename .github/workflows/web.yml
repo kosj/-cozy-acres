@@ -159,11 +159,13 @@ jobs:
       # 줄인 웹 엔진에 필요한 기능이 빠졌으면 여기서 걸린다.
       - name: Browser smoke test
         # 브라우저 설치가 가끔 멈춘다(한 번 20분 넘게 멈춤). 멈추면 빨리 실패하게 한다.
-        timeout-minutes: 12
+        timeout-minutes: 16
         run: |
           python3 -m pip install --break-system-packages playwright==1.63.0 >/dev/null
           python3 -m playwright install --with-deps chromium >/dev/null
           python3 tests/web/smoke.py build/web --out "$RUNNER_TEMP/web_smoke"
+          # itch.io 처럼: 다른 주소의 iframe, 하위 폴더에서 띄워 묶음 받기·저장이 되는지
+          python3 tests/web/smoke.py build/web --itch --out "$RUNNER_TEMP/web_smoke"
 
       - name: Upload browser smoke screenshot
         if: always()
