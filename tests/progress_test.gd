@@ -291,6 +291,9 @@ func _test_greenhouse() -> void:
 	grid.water_all()
 	_expect(not grid.state(inside)["watered"] and grid.state(outside)["watered"], "비가 와도 온실 안은 젖지 않는다")
 	# 온실 벽은 막히고 문으로는 드나든다(길 안내 칸)
+	# 충돌 모양을 켠 것이 물리 세계에 들어가려면 물리 프레임이 지나야 한다(헤드리스에선 그리기 프레임이 훨씬 빠름).
+	for i in 3:
+		await get_tree().physics_frame
 	var space := _farm.get_world_3d().direct_space_state
 	var q := PhysicsPointQueryParameters3D.new()
 	var o := Greenhouse.outline()
