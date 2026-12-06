@@ -42,6 +42,8 @@ var _needs_day_start := true
 var _busy := false
 var _rng := RandomNumberGenerator.new()
 var _fade: ColorRect
+## 어두운 사이 가운데 뜨는 "불러오는 중" 카드
+var _loading: LoadingCard
 ## 묶음이 다 오기 전에 출입구에 들어섰던 장소(준비되면 알려 주거나, 아직 길목에 서 있으면 바로 넘어간다)
 var _asked_for: Dictionary = {}  # 장소 id -> 출발점 이름
 
@@ -58,6 +60,8 @@ func _ready() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_fade)
+	_loading = LoadingCard.new()
+	layer.add_child(_loading)
 	ContentPacks.pack_ready.connect(_on_pack_ready)
 	EventBus.day_ended.connect(_on_day_ended)
 	EventBus.time_changed.connect(_late_night_warning)
@@ -134,6 +138,7 @@ func begin_game() -> void:
 	_pending_spawn = &"wake"
 	# 첫 장소도 어두운 화면에서 셰이더를 미리 컴파일한 뒤 밝힌다.
 	_fade.color.a = 1.0
+	await _show_loading()
 	var next: Node = (ResKeep.load_kept(LOCATIONS[&"farm"]) as PackedScene).instantiate()
 	var old := get_tree().current_scene
 	get_tree().root.add_child(next)
@@ -142,6 +147,7 @@ func begin_game() -> void:
 		old.queue_free()
 	await get_tree().process_frame
 	await Warmup.sweep(next)
+	_loading.vanish()
 	await _fade_to(0.0)
 
 
@@ -155,6 +161,9 @@ func enter(scene: Node, id: StringName) -> void:
 	location_changed.emit(id)
 	# 브라우저 검사(tests/web/smoke.py)가 이 줄을 기다린다.
 	print("[World] %s 들어옴" % id)
+	# 웹: 페이지의 로딩 카드가 아직 덮고 있으면 걷는다(첫 화면을 건너뛴 ?autostart 등). 이미 걷었으면 아무 일 없음.
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.cozyAcresReady && window.cozyAcresReady()", true)
 	# 웹: 농장이 뜨면 마을 에셋 묶음을 뒤에서 받기 시작한다.
 	ContentPacks.ensure_all()
 	# 브라우저 검사용: 주소에 ?walk_town 이 있으면 묶음을 받은 뒤 농장 길목으로 걸어 들어가 마을에 간다(tests/web/smoke.py).
@@ -244,11 +253,13 @@ func travel(to: StringName, spawn: StringName) -> void:
 	get_tree().paused = true
 	EventBus.prompt_changed.emit("")
 	await _fade_to(1.0)
+	await _show_loading()
 	_swap(to, spawn)
 	await get_tree().process_frame
 	# 화면이 어두운 동안 장소 전체를 한 번 훑어 그려 셰이더를 미리 컴파일한다(걷다가 처음 보이는 순간 멈추지 않게).
 	await Warmup.sweep(_current)
 	get_tree().paused = false
+	_loading.vanish()
 	await _fade_to(0.0)
 	_busy = false
 
@@ -340,6 +351,20 @@ func _place_player(spawn: StringName) -> void:
 		cam.global_position = marker.global_position
 
 
+## 어두운 화면 가운데 "불러오는 중" 카드를 바로 띄우고, 한 번 그려질 때까지 기다린다
+## (곧 이어지는 장소 읽기가 프레임을 붙잡아도 카드가 보이게).
+func _show_loading() -> void:
+	_loading.appear(true)
+	# 다음 프레임 처리 직전이면 앞 프레임이 그려진 뒤다(헤드리스에서도 멈추지 않게 frame_post_draw 대신).
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## 지금 "불러오는 중" 카드가 떠 있는지(검사용)
+func loading_shown() -> bool:
+	return _loading.is_showing()
+
+
 func _fade_to(alpha: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", alpha, FADE_SECONDS)
@@ -354,10 +379,12 @@ func _on_day_ended(_finished_day: int) -> void:
 	if location != &"farm" or not is_instance_valid(_current):
 		get_tree().paused = true
 		await _fade_to(1.0)
+		await _show_loading()
 		_swap(&"farm", &"wake")
 		await get_tree().process_frame
 		await Warmup.sweep(_current)
 		get_tree().paused = false
+		_loading.hide()
 		_fade.color.a = 0.0
 	var farm := _current
 	# 26시에 쓰러지면 가진 돈 일부를 잃는다(정산 전 돈 기준).

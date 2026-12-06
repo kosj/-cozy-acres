@@ -42,8 +42,12 @@ func _run() -> void:
 	_place(cam)
 	_add_known()
 	_add_hidden(_loc)
+	var tree := get_tree()
 	for i in FRAMES:
-		await get_tree().process_frame
+		await tree.process_frame
+		# 그사이 장소가 사라졌으면(첫 화면으로 돌아감 등) 그만둔다
+		if not is_inside_tree():
+			return
 		if is_instance_valid(cam):
 			_place(cam)
 	queue_free()
@@ -73,11 +77,13 @@ static func sweep(loc: Node) -> void:
 	cam.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(c.x, SWEEP_HEIGHT, c.y))
 	cam.current = true
 	# 지금 프레임부터 SWEEP_FRAMES 프레임이 이 카메라로 그려진다.
+	var tree := place.get_tree()
 	for i in SWEEP_FRAMES:
-		await place.get_tree().process_frame
+		await tree.process_frame
 	if is_instance_valid(old):
 		old.current = true
-	cam.queue_free()
+	if is_instance_valid(cam):
+		cam.queue_free()
 
 
 func _place(cam: Camera3D) -> void:

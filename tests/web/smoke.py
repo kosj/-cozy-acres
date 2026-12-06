@@ -121,6 +121,16 @@ async def run(args):
 
         ok_farm = await wait_for("[World] farm", args.timeout)
         print(f"농장 들어옴: {ok_farm} ({time.time() - t0:.1f}초)")
+        # 고도 기본 로딩(로고·막대) 대신 우리 로딩 카드(web/shell.html)를 쓰고, 게임이 뜨면 걷혀야 한다.
+        ok_shell = False
+        if ok_farm:
+            for _ in range(20):
+                state = await game.evaluate("() => ({card: !!document.getElementById('cozy-loading'), godot: !!document.getElementById('status-splash')})")
+                if not state["card"] and not state["godot"]:
+                    ok_shell = True
+                    break
+                await page.wait_for_timeout(500)
+            print(f"로딩 카드 걷힘(고도 기본 화면 없음): {ok_shell}")
         ok_town = await wait_for("[ContentPacks] town 준비됨", 120) if ok_farm else False
         print(f"마을 묶음 받음: {ok_town} ({time.time() - t0:.1f}초)")
         # 묶음을 받으면 게임이 스스로 농장 길목으로 걸어 들어간다(?walk_town). 마을 씬까지 실제로 떠야 한다.
@@ -162,7 +172,7 @@ async def run(args):
     print(f"콘솔 {len(logs)}줄, 오류 {len(bad)}줄")
     for line in bad[:20]:
         print("  ", line[:240])
-    return ok_farm and ok_town and ok_enter and ok_storage and not bad
+    return ok_farm and ok_shell and ok_town and ok_enter and ok_storage and not bad
 
 
 def main():

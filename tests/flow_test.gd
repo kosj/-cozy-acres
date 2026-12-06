@@ -35,8 +35,35 @@ func _ready() -> void:
 	_expect(int(clock.get("day", 0)) == 5, "첫 화면이 저장 날짜를 읽는다 (%d일)" % int(clock.get("day", 0)))
 
 	World.begin_game()
-	await _frames(4)
+	await _frames(1)
+	_expect(World.loading_shown(), "이어 하기: 장소를 읽는 동안 '불러오는 중' 카드가 뜬다")
+	await _frames(3)
 	_expect(PlayerState.money == saved_money and GameClock.day == 5, "이어 하기는 저장한 상태로 돌아온다 (%d G, %d일)" % [PlayerState.money, GameClock.day])
+
+	# 마을로 갈 때도 어두운 사이 카드가 뜨고, 다 밝아지면 사라진다
+	for i in 120:
+		if not World.loading_shown():
+			break
+		await _frames(1)
+	_expect(not World.loading_shown(), "농장이 밝아지면 카드가 사라진다")
+	World.travel(&"town", &"from_farm")
+	var seen := false
+	for i in 240:
+		await _frames(1)
+		seen = seen or World.loading_shown()
+		if World.location == &"town" and not World.is_busy():
+			break
+	_expect(seen and World.location == &"town", "마을로 가는 동안 '불러오는 중' 카드가 뜬다")
+	for i in 30:
+		if not World.loading_shown():
+			break
+		await _frames(1)
+	_expect(not World.loading_shown() and not get_tree().paused, "마을이 밝아지면 카드가 사라지고 게임이 이어진다")
+	World.travel(&"farm", &"from_town")
+	for i in 240:
+		await _frames(1)
+		if World.location == &"farm" and not World.is_busy():
+			break
 
 	# 언어를 바꾸고 장소를 다시 그려도 플레이어 자리는 그대로
 	var player: Player = World.current_scene().get_node("Player")

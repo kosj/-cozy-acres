@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<meta name="theme-color" content="#D4B587">
+<title>$GODOT_PROJECT_NAME</title>
+<!-- Cozy Acres 웹 첫 화면. 고도 기본 로딩(로고·막대) 대신 게임과 같은 종이 카드로 받는 정도를 보여 준다.
+     만드는 곳: tools/web_shell/build_shell.py (이 파일을 직접 고치지 말고 template 을 고친 뒤 다시 만든다). -->
+<style>
+@font-face { font-family: "CozyHand"; src: url(data:font/woff;base64,__HAND_FONT__) format("woff"); font-display: block; }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #D4B587; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#cozy-loading {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: #D4B587; transition: opacity .35s ease; z-index: 2;
+  font-family: "CozyHand", "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #26352B;
+}
+#cozy-loading.done { opacity: 0; pointer-events: none; }
+.cozy-card {
+  background: #F3F3EC; border: 2px solid #26352B; border-radius: 3px;
+  box-shadow: 0 4px 0 rgba(38, 53, 43, .36); transform: rotate(-1.2deg);
+  padding: 26px 34px 22px; min-width: min(300px, 70vw); text-align: center;
+}
+.cozy-title { font-size: 46px; line-height: 1; margin: 0 0 18px; letter-spacing: .5px; }
+.cozy-row { display: flex; gap: 10px; justify-content: center; margin: 0 0 14px; height: 34px; align-items: flex-end; }
+.cozy-plot { position: relative; width: 26px; height: 34px; }
+.cozy-plot .soil { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-radius: 50% 50% 3px 3px; background: #9C7B52; border: 1.5px solid #26352B; }
+.cozy-plot .sprout { position: absolute; left: 50%; bottom: 8px; width: 3px; height: 0; margin-left: -1.5px; background: #4F7F32; transition: height .4s ease; border-radius: 2px; }
+.cozy-plot .sprout::before, .cozy-plot .sprout::after {
+  content: ""; position: absolute; top: -2px; width: 10px; height: 7px; background: #4F7F32; border: 1.5px solid #26352B; border-radius: 0 80% 0 80%;
+  opacity: 0; transition: opacity .3s ease .25s;
+}
+.cozy-plot .sprout::before { right: 1px; transform: scaleX(-1); }
+.cozy-plot .sprout::after { left: 1px; }
+.cozy-plot.grown .sprout { height: 16px; }
+.cozy-plot.grown .sprout::before, .cozy-plot.grown .sprout::after { opacity: 1; }
+.cozy-text { font-size: 22px; margin: 0; color: #4B4A3B; }
+.cozy-error { display: none; font-family: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 15px; line-height: 1.45; color: #B83A2B; max-width: 420px; margin: 12px auto 0; white-space: pre-line; }
+@media (max-height: 420px) { .cozy-title { font-size: 34px; margin-bottom: 10px; } .cozy-card { padding: 16px 24px 14px; } }
+@media (prefers-reduced-motion: reduce) { .cozy-plot .sprout, .cozy-plot .sprout::before, .cozy-plot .sprout::after, #cozy-loading { transition: none; } }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<noscript>JavaScript 가 필요해요. / JavaScript is required.</noscript>
+<div id="cozy-loading" role="status" aria-live="polite">
+  <div class="cozy-card">
+    <p class="cozy-title">Cozy Acres</p>
+    <div class="cozy-row" id="cozy-row" aria-hidden="true"></div>
+    <p class="cozy-text" id="cozy-text"></p>
+    <p class="cozy-error" id="cozy-error"></p>
+  </div>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+  const ko = (navigator.language || '').toLowerCase().startsWith('ko');
+  const T = ko
+    ? { loading: '불러오는 중', preparing: '밭을 고르는 중', failed: '게임을 열지 못했어요' }
+    : { loading: 'Loading', preparing: 'Preparing the farm', failed: "The game couldn't start" };
+  const overlay = document.getElementById('cozy-loading');
+  const row = document.getElementById('cozy-row');
+  const text = document.getElementById('cozy-text');
+  const error = document.getElementById('cozy-error');
+  const PLOTS = 8;
+  const plots = [];
+  for (let i = 0; i < PLOTS; i++) {
+    const p = document.createElement('div');
+    p.className = 'cozy-plot';
+    p.innerHTML = '<div class="sprout"></div><div class="soil"></div>';
+    row.appendChild(p);
+    plots.push(p);
+  }
+  let done = false;
+  function grow(fraction) {
+    const n = Math.round(Math.max(0, Math.min(1, fraction)) * PLOTS);
+    plots.forEach((p, i) => p.classList.toggle('grown', i < n));
+  }
+  text.textContent = T.loading;
+
+  // 게임 첫 화면(boot.gd)이 한 프레임을 그린 뒤 부른다. 고도 엔진이 뜨는 사이의 빈 화면도 이 카드가 덮는다.
+  window.cozyAcresReady = function () {
+    if (done) return;
+    done = true;
+    overlay.classList.add('done');
+    setTimeout(() => overlay.remove(), 500);
+  };
+
+  function fail(err) {
+    console.error(err);
+    let msg = 'An unknown error occurred.';
+    if (err instanceof Error) msg = err.message;
+    else if (typeof err === 'string') msg = err;
+    text.textContent = T.failed;
+    error.textContent = msg;
+    error.style.display = 'block';
+    done = true;
+  }
+
+  const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+  if (missing.length !== 0) {
+    fail('The following features required to run Godot projects on the Web are missing:\n' + missing.join('\n'));
+    return;
+  }
+  engine.startGame({
+    onProgress: function (current, total) {
+      if (current > 0 && total > 0) {
+        grow(current / total);
+        text.textContent = T.loading + ' ' + Math.floor((current / total) * 100) + '%';
+      }
+    },
+  }).then(() => {
+    grow(1);
+    if (!done) text.textContent = T.preparing;
+    // 첫 화면이 알리지 못하는 경우(옛 빌드 등)에도 카드가 남지 않게
+    setTimeout(window.cozyAcresReady, 20000);
+  }, fail);
+}());
+</script>
+</body>
+</html>

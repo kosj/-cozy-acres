@@ -136,12 +136,21 @@ func _ready() -> void:
 	_pan.call_deferred()
 	# 웹: 첫 화면에서부터 마을 에셋 묶음을 뒤에서 받기 시작한다(휴대폰에서 곧장 마을로 가도 덜 기다리게).
 	ContentPacks.ensure_all()
+	# 웹: 이 화면이 그려진 뒤 페이지의 로딩 카드(web/shell.html)를 걷는다.
+	if OS.has_feature("web"):
+		_tell_page_ready.call_deferred()
 	# 타이틀 곡: 웹은 브라우저가 첫 탭 전에는 소리를 막으므로 첫 입력(_input)에서 튼다.
 	if not OS.has_feature("web"):
 		_title_music()
 	# 브라우저 검사용: 주소에 ?autostart 가 있으면 바로 새 게임(tests/web/smoke.py)
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("window.location.search", true)).contains("autostart"):
 		_start.call_deferred(true)
+
+
+func _tell_page_ready() -> void:
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	JavaScriptBridge.eval("window.cozyAcresReady && window.cozyAcresReady()", true)
 
 
 func _title_music() -> void:

@@ -661,3 +661,6 @@ msgstr "%s %d min"
 
 msgid "배경음: VARCO Sound(NCSOFT)로 만들었습니다."
 msgstr "Music: made with VARCO Sound (NCSOFT)."
+
+msgid "불러오는 중"
+msgstr "Loading"
