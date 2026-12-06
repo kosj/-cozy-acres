@@ -7,6 +7,9 @@
 | `index.pck` (기본) | 첫 화면, 농장, 공용 에셋(플레이어·나무·작물·도구·울타리·표지판 등), 모든 스크립트·데이터, `scenes/town.tscn` | 11.4MB |
 | `town.pck` (나중에) | 잡화점·집 두 채, 분수·벤치·가로등·게시판·씨앗 진열대, 주민 4명 모델과 텍스처 | 12.0MB |
 
+배경음(2026-12-06): 첫 화면에 필요한 타이틀·봄 곡(약 3.6MB)만 `index.pck`, 나머지 6곡(약 11.5MB)은 `town.pck`.
+이때 크기는 `index.pck` 24.5MB, `town.pck` 23.8MB.
+
 나누기 전에는 `index.pck` 하나가 38.7MB였다. 묶음을 나눠 첫 화면까지 받는 양을 절반으로 줄였고(19.0MB),
 모델 텍스처를 Basis Universal로 바꿔 한 번 더 줄였다(텍스처가 데스크톱·모바일 두 벌에서 한 벌로, `tools/fix_texture_imports.py`).
 엔진 `index.wasm`은 별도이고 브라우저가 캐시한다. 공식 템플릿은 39.5MB인데, 이 게임이 쓰는 모듈만 넣어 직접 만든 엔진(`tools/web_engine/build.sh`, CI `web_engine.yml`)은 25.3MB다(36% 감소). 직접 만든 엔진이 캐시에 없으면 웹 빌드는 공식 템플릿으로 내보낸다(로그의 `engine: slim/official`).

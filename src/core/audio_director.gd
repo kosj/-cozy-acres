@@ -43,6 +43,11 @@ func _ready() -> void:
 		_apply_group(group)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_manifest()
+	# 뒤 순서 autoload 라 다음 프레임에 잇는다.
+	(func() -> void:
+		var packs := get_node_or_null("/root/ContentPacks")
+		if packs:
+			packs.pack_ready.connect(_on_pack_ready)).call_deferred()
 	for i in 2:
 		_music.append(_make_player(&"Music"))
 		_amb.append(_make_player(&"Ambience"))
@@ -52,6 +57,11 @@ func _ready() -> void:
 
 
 ## 목록의 소리를 모두 조금씩 미리 불러 둔다(한 프레임에 3ms 까지). 아직 받지 않은 묶음의 소리는 건너뛴다.
+## 웹: 마을 묶음(나머지 배경음 포함)이 도착하면 그 소리들도 조금씩 미리 읽는다.
+func _on_pack_ready(_id: StringName) -> void:
+	preload_all()
+
+
 func preload_all() -> void:
 	_preload = _paths.keys().filter(func(id: String) -> bool: return not _cache.has(id))
 
@@ -69,7 +79,8 @@ func unlock() -> void:
 
 
 func play_music(id: String, fade: float = DEFAULT_FADE) -> void:
-	if id == _music_id:
+	# 같은 곡이 이미 나오면 그대로. 파일이 아직 없어(웹 마을 묶음을 받는 중) 못 틀었으면 다음에 다시 시도한다.
+	if id == _music_id and _music[_music_idx].playing:
 		return
 	_music_id = id
 	_music_idx = _crossfade(_music, _music_idx, id, fade)
