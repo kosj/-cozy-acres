@@ -27,6 +27,13 @@ const BLEND_OUT := 0.1
 ## spin: 자루를 축으로 도구를 돌리는 각도.
 ## follow: 걷기·뛰기 동작에서 오른손이 흔들리는 만큼 도구를 따라 흔드는 정도(0 = 가슴만 따라감).
 const UPRIGHT := {"p": Vector3(-0.25, 0.8, 0.2), "pitch": 12.0, "roll": 10.0, "spin": -90.0, "follow": 0.6}
+## 세워 드는 긴 도구(괭이·도끼·곡괭이)를 들고 다닐 때 손: 손끝을 앞(조금 안쪽·아래)으로 꺾어 손바닥이
+## 세운 자루를 감싸게 한다(횃불 쥐듯). 손목은 자루에서 그 반대로 손바닥 길이만큼. 휘두르기 첫 구간에서 풀린다.
+const UPRIGHT_HAND := Vector3(0.3, -0.3, 1.0)
+const UPRIGHT_PALM := 0.075
+## 도끼: 팔을 내린 채 도끼머리 바로 아래 자루를 쥐고, 자루를 거의 수평으로(머리는 앞, 날은 아래) 옆에 든다.
+## 장작 패러 갈 때 흔히 드는 모양. p 는 쥔 자리, 자루(+Y)는 pitch 로 앞을 향하고 조금 처진다.
+const AXE_SIDE := {"p": Vector3(-0.31, 0.78, 0.03), "pitch": 100.0, "roll": -6.0, "spin": 0.0}
 ## 빈손 동작이 시작하고 끝나는 손 자리(대기 자세 가까이).
 const SIDE := {"p": Vector3(-0.34, 0.8, 0.06), "pitch": 0.0, "roll": -10.0, "spin": 0.0}
 ## 물뿌리개는 팔을 거의 편 채 몸 바깥쪽에 들어, 걷고 뛸 때 다리가 통을 지나가지 않게 한다.
@@ -50,8 +57,10 @@ const TOOLS := {
 		"left": -0.17, "contact": Vector3(0, 1.0, 0.24), "crouch": 0.08, "lean": 20.0,
 	},
 	ItemData.Tool.AXE: {
-		"model": preload("res://assets/models/tools/tool_axe.glb"), "mount": 0.0, "scale": 1.08, "carry": UPRIGHT,
+		"model": preload("res://assets/models/tools/tool_axe.glb"), "mount": 0.0, "scale": 0.95, "carry": AXE_SIDE,
 		"left": -0.1, "contact": Vector3(0, 0.66, 0.27), "crouch": 0.1, "lean": 24.0,
+		# 들고 다닐 때는 도끼머리 바로 아래(모델 단위 0.44 위)를 쥐고, 손은 아래로 내려 손바닥이 자루를 감싼다.
+		"carry_slide": 0.44, "carry_hand": Vector3(0.05, -1.0, 0.08), "carry_palm": 0.08,
 	},
 	ItemData.Tool.PICKAXE: {
 		"model": preload("res://assets/models/tools/tool_pickaxe.glb"), "mount": 90.0, "scale": 1.0, "carry": UPRIGHT,
@@ -157,6 +166,9 @@ var _skel_to_rig := Transform3D.IDENTITY
 var _hand_mod: _HandModifier
 var _hand_axis := Vector3.UP
 var _hand_tool := -1
+## 지금 손을 꺾는 방향(캐릭터 공간)과 세기(0~1). 들고 다니기 ↔ 휘두르기 사이에서 섞인다.
+var _hand_dir := Vector3.DOWN
+var _hand_w := 0.0
 
 
 ## 스켈레톤에 모디파이어를 붙인다. 순서가 중요하다: 몸통 → 다리 IK → 들고 다니기 → 팔 IK.
@@ -462,7 +474,7 @@ func _drive_carry() -> void:
 			turn *= 1.0 - follow
 		xf = Transform3D(Basis().slerp(delta.basis.orthonormalized(), turn) * xf.basis, at)
 	_pivot.transform = xf
-	_place_grip(_carry_tool)
+	_place_grip(_carry_tool, 1.0, true)
 	_place_poles(xf.origin)
 
 
@@ -599,21 +611,50 @@ func _sample(t: float) -> void:
 	_body.lean = lerpf(a["lean"], b["lean"], u)
 	_body.twist = lerpf(a["twist"], b["twist"], u)
 	_left_arm.set_meta(&"left", lerpf(a["left"], b["left"], u))
-	_place_grip(_tool, _body.crouch, _body.lean)
+	# 들고 다니던 쥐는 법(손 꺾기·자루 쥔 자리)은 첫 구간에서 풀린다.
+	var hold := (1.0 - u) if (seg == 1 and _has_start) else 0.0
+	_place_grip(_tool, hold, false)
 	_place_poles(p)
 
 
-## 손바닥으로 쥐는 도구(물뿌리개): 손을 hand_dir 로 꺾어(_HandModifier) 손바닥이 손잡이를 덮게 하고,
-## 손목은 손잡이(도구 원점)에서 hand_dir 반대로 palm 만큼 둔다. 팔 IK 는 손목만 맞추고 손은 아래팔을 따라
-## 곧게 뻗으므로, 그대로 두면 큰 손이 손잡이 너머로 뻗어 통을 놓친 것처럼 보인다.
-func _place_grip(tool: int, _crouch: float = 0.0, _lean_deg: float = 0.0) -> void:
-	_hand_tool = tool if TOOLS.has(tool) and float(TOOLS[tool].get("palm", 0.0)) > 0.0 else -1
-	if _hand_tool < 0:
+## 손바닥으로 쥐기: 손을 _hand_dir 로 꺾어(_HandModifier) 손바닥이 손잡이·자루를 덮게 하고, 손목은 손잡이(도구 원점)에서
+## 그 반대로 손바닥 길이만큼 둔다. 팔 IK 는 손목만 맞추고 손은 아래팔을 따라 곧게 뻗으므로, 그대로 두면
+## 큰 손이 손잡이 너머로 뻗어 도구를 놓친 것처럼 보인다.
+##  - 물뿌리개(palm·hand_dir): 들고 다닐 때도 물 줄 때도 늘 위 손잡이를 쥔다.
+##  - 세워 드는 긴 도구: 들고 다닐 때만(carry_hold 가중치) 자루를 감싸 쥐고, 휘두를 때는 원래 손.
+## carry_slide 가 있는 도구는 들고 다닐 때 자루를 더 위에서 쥔다(모델을 자루 방향으로 내린다).
+func _place_grip(tool: int, carry_hold: float, carrying: bool) -> void:
+	_hand_tool = -1
+	_hand_w = 0.0
+	if not TOOLS.has(tool):
 		_right_target.position = Vector3.ZERO
 		return
 	var spec: Dictionary = TOOLS[tool]
-	var dir: Vector3 = (spec["hand_dir"] as Vector3).normalized()
-	_right_target.position = _pivot.basis.inverse() * (-dir * float(spec["palm"]))
+	var dir := Vector3.ZERO
+	var palm := 0.0
+	var w := 0.0
+	if float(spec.get("palm", 0.0)) > 0.0:
+		dir = spec["hand_dir"]
+		palm = spec["palm"]
+		w = 1.0
+	elif spec.has("carry_hand"):
+		dir = spec["carry_hand"]
+		palm = spec["carry_palm"]
+		w = carry_hold
+	elif spec["carry"] == UPRIGHT:
+		dir = UPRIGHT_HAND
+		palm = UPRIGHT_PALM
+		w = carry_hold
+	var slide := float(spec.get("carry_slide", 0.0)) * (carry_hold if not carrying else 1.0) * float(spec["scale"])
+	var m: Node3D = _models[tool]
+	m.position = Vector3(0.0, -slide, 0.0)
+	if w <= 0.0:
+		_right_target.position = Vector3.ZERO
+		return
+	_hand_tool = tool
+	_hand_w = w
+	_hand_dir = dir.normalized()
+	_right_target.position = _pivot.basis.inverse() * (-_hand_dir * palm * w)
 
 
 ## 지금 도구 손잡이 자리(캐릭터 공간, 검사용). 손목(grip_targets)과 다를 수 있다.
@@ -683,13 +724,12 @@ func _chain(ik: TwoBoneIK3D, i: int, root: String, middle: String, end: String, 
 func _bend_hand() -> void:
 	if _hand < 0 or _hand_tool < 0 or not _models[_hand_tool].visible:
 		return
-	var want: Vector3 = (TOOLS[_hand_tool]["hand_dir"] as Vector3).normalized()
-	want = (_skel_to_rig.basis.inverse() * want).normalized()  # 캐릭터 공간 → 스켈레톤 공간
+	var want := (_skel_to_rig.basis.inverse() * _hand_dir).normalized()  # 캐릭터 공간 → 스켈레톤 공간
 	var gp := _skeleton.get_bone_global_pose(_hand)
 	var now := (gp.basis * _hand_axis).normalized()
-	if now.dot(want) > 0.9999:
+	if now.dot(want) > 0.9999 or _hand_w <= 0.0:
 		return
-	var turn := Basis(Quaternion(now, want))
+	var turn := Basis(Quaternion.IDENTITY.slerp(Quaternion(now, want), _hand_w))
 	_skeleton.set_bone_global_pose(_hand, Transform3D(turn * gp.basis, gp.origin))
 
 

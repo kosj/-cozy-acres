@@ -11,7 +11,7 @@ const CASES := [
 	["idle", -1], ["walk", -1], ["run", -1],
 	# 도구를 들고 다니는 모습(손에 세워 든 괭이·도끼, 옆에 든 물뿌리개)
 	["idle", ItemData.Tool.HOE], ["walk", ItemData.Tool.HOE], ["run", ItemData.Tool.HOE],
-	["run", ItemData.Tool.AXE], ["idle", ItemData.Tool.WATERING_CAN], ["run", ItemData.Tool.WATERING_CAN],
+	["idle", ItemData.Tool.AXE], ["run", ItemData.Tool.AXE], ["idle", ItemData.Tool.WATERING_CAN], ["run", ItemData.Tool.WATERING_CAN],
 	["swing", ItemData.Tool.HOE], ["swing", ItemData.Tool.AXE], ["swing", ItemData.Tool.PICKAXE],
 	["water", ItemData.Tool.WATERING_CAN], ["pull", -1], ["sow", -1],
 ]

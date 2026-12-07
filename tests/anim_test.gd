@@ -117,6 +117,8 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 		var rise := INF
 		var outmost := -INF
 		var worst_palm := 0.0
+		var side_hold: bool = ToolRig.TOOLS[tool].has("carry_hand")
+		var ahead := INF
 		for anim_name in ["idle", "walk", "run"]:
 			var a := anim.get_animation(anim_name)
 			for i in 16:
@@ -128,7 +130,11 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 				worst_right = maxf(worst_right, _bone(sk, vis, "RightHand").distance_to(grip))
 				var tip := rig.tool_tip(tool)
 				lowest = minf(lowest, minf(tip.y, grip.y))
-				if tool != ItemData.Tool.WATERING_CAN:
+				if side_hold:
+					# 옆에 드는 도끼: 손바닥이 도끼머리 아래 자루를 감싸고, 머리는 손보다 앞에
+					worst_palm = maxf(worst_palm, rig.palm_point(ToolRig.TOOLS[tool]["carry_palm"]).distance_to(rig.handle_point()))
+					ahead = minf(ahead, tip.z - rig.handle_point().z)
+				elif tool != ItemData.Tool.WATERING_CAN:
 					var head := _bone(sk, vis, "Head") + Vector3(0, 0.14, 0.02)
 					closest = minf(closest, Geometry3D.get_closest_point_to_segment(head, grip, tip).distance_to(head))
 					rise = minf(rise, tip.y - grip.y)
@@ -144,7 +150,10 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 		_expect(rig.is_shown(tool), "%s 도구가 손에 보인다" % label)
 		_expect(worst_right <= 0.07, "%s 오른손이 자루에 붙어 있다 (가장 멀 때 %.3fm)" % [label, worst_right])
 		_expect(lowest >= 0.15, "%s 도구가 땅에 끌리지 않는다 (가장 낮을 때 %.2fm)" % [label, lowest])
-		if tool != ItemData.Tool.WATERING_CAN:
+		if side_hold:
+			_expect(worst_palm <= 0.04, "%s 손바닥이 도끼머리 아래 자루를 감싼다 (가장 멀 때 %.3fm)" % [label, worst_palm])
+			_expect(ahead >= 0.05, "%s 도끼머리가 손보다 앞에 있다 (가장 뒤일 때 %.2fm)" % [label, ahead])
+		elif tool != ItemData.Tool.WATERING_CAN:
 			_expect(closest >= 0.17, "%s 자루가 머리를 뚫지 않는다 (가장 가까울 때 %.2fm)" % [label, closest])
 			_expect(rise >= 0.4, "%s 날이 손보다 위에 있게 세워 든다 (가장 낮을 때 손보다 %.2fm 위)" % [label, rise])
 			_expect(outmost <= -0.2, "%s 날이 몸 오른쪽 바깥에 있다 (가장 안쪽일 때 x %.2f)" % [label, outmost])

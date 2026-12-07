@@ -100,6 +100,9 @@ func _ready() -> void:
 					grid._update_crop_visual(cell)
 			grid._soil_dirty = true
 	# --snowman=0..3 → 겨울 집 앞 눈더미·눈사람 단계(--season=3 --day=2 이상과 함께)
+	# --lod=0 → 메시 LOD 를 끈다(비교용). 기본 1.0 픽셀.
+	if args.has("lod"):
+		get_viewport().mesh_lod_threshold = float(args["lod"])
 	if args.has("snowman"):
 		WinterDays.snowman = int(args["snowman"])
 		WinterDays.changed.emit()

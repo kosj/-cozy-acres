@@ -60,6 +60,12 @@ func _process(delta: float) -> void:
 
 func _apply_quality() -> void:
 	_sun.directional_shadow_max_distance = Quality.value("shadow_distance")
+	# 그림자를 가까운 곳·먼 곳 두 장으로 나눠 그리면 주인공 둘레 그림자 가장자리가 덜 깨진다(LOW 는 한 장).
+	if int(Quality.value("shadow_splits")) >= 2:
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		_sun.directional_shadow_split_1 = 0.45
+	else:
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	# 빛번짐(glow)은 화면 전체를 여러 번 다시 그린다. 효과가 은은해서 LOW에서는 끈다.
 	_env.glow_enabled = Quality.value("glow")
 
