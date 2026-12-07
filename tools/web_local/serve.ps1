@@ -5,16 +5,21 @@ $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = [IO.Path]::GetFullPath((Join-Path $here 'game'))
 
-# 처음 한 번: 웹 zip 을 game 폴더에 풉니다(같은 폴더나 바로 위 폴더의 *-web.zip).
-if (-not (Test-Path (Join-Path $root 'index.html'))) {
-    $zip = Get-ChildItem -Path $here, (Split-Path -Parent $here) -Filter '*-web.zip' -File -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if (-not $zip) {
-        Write-Host '웹 zip(cozy-acres-*-web.zip)을 찾지 못했습니다. 이 폴더나 바로 위 폴더에 두세요.'
-        exit 1
-    }
+# 웹 zip 을 game 폴더에 풉니다(같은 폴더나 바로 위 폴더의 *-web.zip). zip 이 새로 바뀌었으면 다시 풉니다.
+$zip = Get-ChildItem -Path $here, (Split-Path -Parent $here) -Filter '*-web.zip' -File -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$stamp = Join-Path $root '.unzipped-from'
+$want = if ($zip) { "$($zip.FullName)|$($zip.LastWriteTimeUtc.Ticks)" } else { '' }
+$have = if (Test-Path $stamp) { Get-Content -Raw $stamp } else { '' }
+if ($zip -and (($have.Trim() -ne $want) -or -not (Test-Path (Join-Path $root 'index.html')))) {
+    if (Test-Path $root) { Remove-Item -Recurse -Force $root }
     Write-Host "압축 푸는 중: $($zip.Name)"
     Expand-Archive -Path $zip.FullName -DestinationPath $root -Force
+    Set-Content -Path $stamp -Value $want
+}
+if (-not (Test-Path (Join-Path $root 'index.html'))) {
+    Write-Host '웹 zip(cozy-acres-*-web.zip)을 찾지 못했습니다. 이 폴더나 바로 위 폴더에 두세요.'
+    exit 1
 }
 
 $mime = @{
