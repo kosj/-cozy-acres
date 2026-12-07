@@ -1,5 +1,8 @@
 extends Node
-## 품질 프리셋. 웹 모바일은 LOW, 웹 데스크톱은 MEDIUM, 네이티브(윈도우)는 HIGH로 시작한다.
+## 품질 프리셋. 웹은 그래픽 칩 이름(WEBGL_debug_renderer_info)으로 시작 단계를 고른다(gpu_tier):
+##   휴대폰 최신 칩(Adreno 730 이상, Mali-G710 이상·Immortalis) → MEDIUM, 그 밖의 휴대폰 → LOW,
+##   PC 외장 그래픽(GeForce·Radeon·Apple M) → HIGH, 그 밖의 PC → MEDIUM. 네이티브(윈도우)는 HIGH.
+## 느리면 아래 감시가 스스로 낮춘다(올리지는 않는다).
 ## - 3D 해상도는 화면 픽셀 수에 맞춰 정한다(pixel_budget). 휴대폰은 기기 픽셀 비율이 2~3이라
 ##   같은 0.7배라도 픽셀이 너무 많다. UI(2D)는 언제나 화면 해상도 그대로라 글자는 선명하다.
 ## - 게임 중에는 몇 초마다 프레임 속도를 재서, 목표에 계속 못 미치면 먼저 3D 해상도를, 그다음 프리셋을 낮춘다.
@@ -65,13 +68,19 @@ var _bench_frames := 0
 var _watch_time := 0.0
 var _watch_frames := 0
 var _slow_windows := 0
+## 시작할 때 고른 근거(성능 재기 보고용): 칩 이름과 등급
+var gpu_name := ""
+var start_reason := ""
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if OS.has_feature("web"):
 		var mobile := OS.has_feature("web_android") or OS.has_feature("web_ios")
-		apply(Preset.LOW if mobile else Preset.MEDIUM)
+		gpu_name = web_gpu_name()
+		var p := start_preset(gpu_name, mobile)
+		start_reason = "%s %s → %s" % ["휴대폰" if mobile else "PC", gpu_name, NAMES.find_key(p)]  # notr
+		apply(p)
 	elif OS.has_feature("mobile"):
 		apply(Preset.LOW)
 	else:
@@ -82,6 +91,31 @@ func _ready() -> void:
 		auto_adjust = false
 		apply(NAMES[saved])
 	get_viewport().size_changed.connect(_on_size_changed)
+
+
+## 웹: 브라우저가 알려 주는 실제 그래픽 칩 이름(없으면 "")
+static func web_gpu_name() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var v: Variant = JavaScriptBridge.eval("(()=>{try{const g=document.createElement('canvas').getContext('webgl2');const e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):''}catch(_){return ''}})()", true)
+	return str(v) if v != null else ""
+
+
+## 칩 이름으로 시작 프리셋을 고른다(테스트하기 쉽게 따로 뺐다).
+static func start_preset(gpu: String, mobile: bool) -> Preset:
+	var g := gpu.to_lower()
+	if mobile:
+		var m := RegEx.create_from_string("adreno[^0-9]*(\\d{3})").search(g)
+		if m and int(m.get_string(1)) >= 730:
+			return Preset.MEDIUM
+		var mali := RegEx.create_from_string("mali-g(\\d+)").search(g)
+		if g.contains("immortalis") or (mali and int(mali.get_string(1)) >= 710):
+			return Preset.MEDIUM
+		return Preset.LOW
+	for k in ["nvidia", "geforce", "rtx", "radeon rx", "radeon pro", "apple m"]:
+		if g.contains(k):
+			return Preset.HIGH
+	return Preset.MEDIUM
 
 
 ## 현재 프리셋의 값 하나를 읽는다. 예: Quality.value("shadow_distance")

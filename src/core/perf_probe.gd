@@ -8,6 +8,8 @@ extends Node
 ## 화면이 어두운 이동 중 프레임은 따로 센다(플레이어에게 보이지 않는 끊김).
 
 const LONG_MS := 50.0
+## 시작 직후(첫 장소를 막 읽고 셰이더를 데우는 동안)는 재지 않는다
+const WARMUP_SEC := 2.0
 const MOVES := [&"move_left", &"move_right", &"move_up", &"move_down"]
 
 var seconds := 150.0
@@ -85,6 +87,12 @@ func _process(delta: float) -> void:
 	var ms := (now - _last) / 1000.0
 	_last = now
 	_watch_new()
+	if _t < WARMUP_SEC:
+		_t += delta
+		_tags = PackedStringArray()
+		_new_now = PackedStringArray()
+		_bot(delta)
+		return
 	_frames.append(ms)
 	if ms >= LONG_MS and _frames.size() > 3:
 		_spikes.append({"t": snappedf(_t, 0.01), "ms": snappedf(ms, 0.1), "loc": String(World.location),
@@ -97,6 +105,7 @@ func _process(delta: float) -> void:
 		_status.text = tr("성능 재는 중 · %d초 남음 · 화면을 만지지 마세요") % ceili(seconds - _t)
 		_status.reset_size()
 		_status.position.x = (_layer.get_viewport().get_visible_rect().size.x - _status.size.x) * 0.5
+	if _t >= seconds:
 		_finish()
 		return
 	_bot(delta)
@@ -230,10 +239,13 @@ func _finish() -> void:
 	var v := _frames.duplicate()
 	v.sort()
 	var n := v.size()
+	if n == 0:
+		v.append(0.0)
+		n = 1
 	var playing := _spikes.filter(func(s: Dictionary) -> bool: return not s["dark"])
 	var with_new := playing.filter(func(s: Dictionary) -> bool: return s["new_n"] > 0)
 	var summary := {
-		"seconds": seconds, "frames": n, "fps": n / maxf(_t, 0.001),
+		"seconds": seconds, "frames": n, "fps": n / maxf(_t - WARMUP_SEC, 0.001),
 		"median_ms": v[n / 2], "p95_ms": v[int(n * 0.95)], "p99_ms": v[int(n * 0.99)], "max_ms": v[n - 1],
 		"long": _spikes.size(), "long_playing": playing.size(), "long_with_new": with_new.size(),
 		"kinds_seen": _seen_kinds.size(), "renderer": RenderingServer.get_video_adapter_name(),
@@ -269,6 +281,8 @@ func report_text(summary: Dictionary, top: Array) -> String:
 		Quality.NAMES.find_key(Quality.preset), vp.scaling_3d_scale])
 	if not agent.is_empty():
 		lines.append(agent)  # notr
+	if not Quality.start_reason.is_empty():
+		lines.append("시작 화질 %s" % Quality.start_reason)  # notr (보고서는 개발용)
 	lines.append("%.0ffps, 중앙 %.1fms, 95%% %.1fms, 99%% %.1fms, 최대 %.0fms" % [summary["fps"], summary["median_ms"], summary["p95_ms"], summary["p99_ms"], summary["max_ms"]])  # notr (보고서는 개발용)
 	lines.append("%.0fms 넘은 프레임 %d개(플레이 중 %d, 처음 보인 그림과 겹침 %d)" % [LONG_MS, summary["long"], summary["long_playing"], summary["long_with_new"]])  # notr (보고서는 개발용)
 	for s_: Dictionary in top:

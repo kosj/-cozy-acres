@@ -47,6 +47,14 @@ func _ready() -> void:
 	Quality.apply(Quality.Preset.LOW)
 	_expect(get_viewport().scaling_3d_scale <= 0.7 + 0.001 and is_equal_approx(get_viewport().scaling_3d_scale, Quality.scale_for(get_viewport().size)), "LOW 프리셋에서 3D 해상도 0.7배 이하 (%.2f)" % get_viewport().scaling_3d_scale)
 	# 휴대폰(기기 픽셀 비율 3, 1170x2532)에서는 픽셀 예산에 맞춰 더 낮춘다.
+	# 웹 시작 화질: 칩 이름으로 고른다
+	var QS: Variant = Quality.get_script()
+	_expect(QS.start_preset("ANGLE (Qualcomm, Adreno (TM) 830, OpenGL ES 3.2)", true) == Quality.Preset.MEDIUM, "Adreno 830 휴대폰은 MEDIUM으로 시작")
+	_expect(QS.start_preset("ANGLE (Qualcomm, Adreno (TM) 619, OpenGL ES 3.2)", true) == Quality.Preset.LOW, "Adreno 619 휴대폰은 LOW로 시작")
+	_expect(QS.start_preset("Mali-G715 MC7", true) == Quality.Preset.MEDIUM and QS.start_preset("Mali-G57 MC2", true) == Quality.Preset.LOW, "Mali 세대로 시작 화질을 고른다")
+	_expect(QS.start_preset("", true) == Quality.Preset.LOW and QS.start_preset("", false) == Quality.Preset.MEDIUM, "칩 이름을 모르면 휴대폰 LOW, PC MEDIUM")
+	_expect(QS.start_preset("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)", false) == Quality.Preset.HIGH, "PC 외장 그래픽은 HIGH로 시작")
+	_expect(QS.start_preset("ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)", false) == Quality.Preset.MEDIUM, "PC 내장 그래픽은 MEDIUM으로 시작")
 	var phone := Quality.scale_for(Vector2i(1170, 2532))
 	_expect(phone < 0.5 and phone >= Quality.MIN_SCALE, "휴대폰 화면에서 3D 해상도가 픽셀 예산에 맞춰진다 (%.2f배, %.2f백만 픽셀)" % [phone, 1170 * 2532 * phone * phone / 1e6])
 
