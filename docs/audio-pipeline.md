@@ -38,13 +38,13 @@ VARCO Sound(NCSOFT)의 음악 생성으로 8곡을 만든다(연주곡, 생성 �
 
 | id | 언제 |
 | --- | --- |
-| `mus_title` | 첫 화면(웹은 첫 탭 뒤부터). 봄 곡을 만들 때 나온 두 번째 후보(Springtime farm melodies_2)를 쓴다 |
+| `mus_title` | 첫 화면(웹은 첫 탭 뒤부터). Harvest harmony_1 |
 | `mus_spring`·`mus_summer`·`mus_fall`·`mus_winter` | 농장 낮(5~17시), 계절마다 |
 | `mus_town` | 마을 낮 |
 | `mus_evening` | 어디서나 17~20시 |
 | `mus_night` | 어디서나 20시~새벽 |
 
-- 들어간 곡(2026-12-06): Springtime farm melodies_1(봄)·_2(타이틀), Sunny summer vibes_1, Autumn harvest melody_1,
+- 들어간 곡(2026-12-06): Springtime farm melodies_1(봄), Harvest harmony_1(타이틀), Sunny summer vibes_1, Autumn harvest melody_1,
   Winter hearth melody_1, Village plaza melody_1, Golden sunset melody_1, Starry night serenity_1. 모두 146~185초, 합쳐 15MB.
 - 음량: 곡은 -16 LUFS 로 맞추고 Music 버스를 -10 dB 로 둬서 효과음 아래에 깔린다(환경음 버스 -6 dB, 환경음 파일 약 -33 LUFS).
 - 곡을 고르는 곳: `Location.music_at()`(장소의 `music` 이 `"season"` 이면 계절 곡). 10분마다 다시 묻고, 바뀌면 2초 교차 전환.

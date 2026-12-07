@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/npc_hanul_npc_hanul_normal.png-41617f9a016d8d
 
 [params]
 
-compress/mode=4
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

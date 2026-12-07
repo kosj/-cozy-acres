@@ -664,3 +664,18 @@ msgstr "Music: made with VARCO Sound (NCSOFT)."
 
 msgid "불러오는 중"
 msgstr "Loading"
+
+msgid "성능 재는 중 · %d초 남음 · 화면을 만지지 마세요"
+msgstr "Measuring performance · %ds left · please don't touch the screen"
+
+msgid "성능 측정 결과"
+msgstr "Performance results"
+
+msgid "아래 '복사'를 누르고 대화창에 붙여 보내 주세요(안 되면 이 화면을 캡처해 주세요)."
+msgstr "Press 'Copy' and paste it into the chat (or take a screenshot of this screen)."
+
+msgid "복사"
+msgstr "Copy"
+
+msgid "복사했어요"
+msgstr "Copied"

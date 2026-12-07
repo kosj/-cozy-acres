@@ -27,6 +27,9 @@ var _seen_kinds := {}
 var _scene: Node
 var _new_now: PackedStringArray = []
 var _done := false
+## 휴대폰에서도 볼 수 있게 화면에 남은 시간과 결과를 띄운다(콘솔을 못 여는 기기용).
+var _layer: CanvasLayer
+var _status: Label
 
 
 ## 주소나 명령줄에 probe 가 있으면 초 수, 없으면 0
@@ -56,6 +59,16 @@ func _ready() -> void:
 	GameClock.game_minutes_per_second = GameClock.default_speed() * 6.0
 	_last = Time.get_ticks_usec()
 	print("[Probe] 시작: %.0f초" % seconds)
+	_layer = CanvasLayer.new()
+	_layer.layer = 90
+	add_child(_layer)
+	_status = Look.hand("", Look.SIZE_M, Look.INK)
+	_status.add_theme_color_override("font_outline_color", Look.PAGE)
+	_status.add_theme_constant_override("outline_size", 6)
+	_status.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_status.position.y = 8.0
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_layer.add_child(_status)
 
 
 func _on_event(a: Variant = null, b: Variant = null, c: Variant = null, d: Variant = null) -> void:
@@ -80,7 +93,10 @@ func _process(delta: float) -> void:
 	_tags = PackedStringArray()
 	_new_now = PackedStringArray()
 	_t += delta
-	if _t >= seconds:
+	if _status and Engine.get_process_frames() % 15 == 0:
+		_status.text = tr("성능 재는 중 · %d초 남음 · 화면을 만지지 마세요") % ceili(seconds - _t)
+		_status.reset_size()
+		_status.position.x = (_layer.get_viewport().get_visible_rect().size.x - _status.size.x) * 0.5
 		_finish()
 		return
 	_bot(delta)
@@ -231,7 +247,79 @@ func _finish() -> void:
 		print("[Probe] %6.0fms %6.1fs %s %s 신호[%s] 처음보임(%d)[%s]" % [s["ms"], s["t"], s["loc"], s["clock"], s["tags"], s["new_n"], s["new"]])
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.__cozyProbe = %s;" % JSON.stringify(JSON.stringify(summary)), true)
+	_show_result(summary, top.slice(0, 5))
 	AudioServer.set_bus_mute(0, false)
 	GameClock.game_minutes_per_second = GameClock.default_speed()
 	if not OS.has_feature("web") and DisplayServer.get_name() == "headless":
 		get_tree().quit(0)
+
+
+## 한 줄 요약(복사해서 보내기 좋게). 기기·화질·화면 크기와 프레임 시간.
+func report_text(summary: Dictionary, top: Array) -> String:
+	var vp := get_viewport()
+	var lines := PackedStringArray()
+	lines.append("Cozy Acres probe v%s" % ProjectSettings.get_setting("application/config/version", "?"))
+	var gpu := str(summary["renderer"])
+	var agent := ""
+	if OS.has_feature("web"):
+		# 브라우저가 숨긴 실제 그래픽 칩 이름과 기기(사용자 에이전트)
+		gpu = str(JavaScriptBridge.eval("(()=>{try{const g=document.createElement('canvas').getContext('webgl2');const e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'?'}catch(_){return '?'}})()", true))
+		agent = str(JavaScriptBridge.eval("navigator.userAgent", true))
+	lines.append("기기 %s / %s / 화면 %dx%d / 화질 %s, 3D %.2f배" % [OS.get_name(), gpu, vp.size.x, vp.size.y,  # notr (보고서는 개발용)
+		Quality.NAMES.find_key(Quality.preset), vp.scaling_3d_scale])
+	if not agent.is_empty():
+		lines.append(agent)  # notr
+	lines.append("%.0ffps, 중앙 %.1fms, 95%% %.1fms, 99%% %.1fms, 최대 %.0fms" % [summary["fps"], summary["median_ms"], summary["p95_ms"], summary["p99_ms"], summary["max_ms"]])  # notr (보고서는 개발용)
+	lines.append("%.0fms 넘은 프레임 %d개(플레이 중 %d, 처음 보인 그림과 겹침 %d)" % [LONG_MS, summary["long"], summary["long_playing"], summary["long_with_new"]])  # notr (보고서는 개발용)
+	for s_: Dictionary in top:
+		lines.append("- %.0fms %.0f초 %s %s [%s] 새그림 %d" % [s_["ms"], s_["t"], s_["loc"], s_["clock"], s_["tags"], s_["new_n"]])  # notr (보고서는 개발용)
+	return "\n".join(lines)
+
+
+func _show_result(summary: Dictionary, top: Array) -> void:
+	if _layer == null:
+		return
+	if is_instance_valid(_status):
+		_status.queue_free()
+	var text := report_text(summary, top)
+	var card := PanelContainer.new()
+	var st := PaperStyle.new()
+	st.fill = Look.PAGE
+	st.corner = 3.0
+	st.content_margin_left = 18
+	st.content_margin_right = 18
+	st.content_margin_top = 14
+	st.content_margin_bottom = 14
+	card.add_theme_stylebox_override("panel", st)
+	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_layer.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	card.add_child(box)
+	box.add_child(Look.hand(tr("성능 측정 결과"), Look.SIZE_L, Look.INK))
+	var body := Label.new()
+	body.text = text
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size.x = minf(560.0, get_viewport().get_visible_rect().size.x - 80.0)
+	body.add_theme_color_override("font_color", Look.INK)
+	body.add_theme_font_size_override("font_size", 15)
+	box.add_child(body)
+	box.add_child(Look.hand(tr("아래 '복사'를 누르고 대화창에 붙여 보내 주세요(안 되면 이 화면을 캡처해 주세요)."), Look.SIZE_S, Look.INK_SOFT))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	var copy := Button.new()
+	copy.text = tr("복사")
+	copy.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(text)
+		copy.text = tr("복사했어요"))
+	row.add_child(copy)
+	var close := Button.new()
+	close.text = tr("닫기")
+	close.pressed.connect(card.queue_free)
+	row.add_child(close)
+	await get_tree().process_frame
+	card.reset_size()
+	card.position = (get_viewport().get_visible_rect().size - card.size) * 0.5
+	copy.grab_focus()
