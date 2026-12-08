@@ -6,6 +6,8 @@ extends Node
 ## 처음 화면에 들어온 그림과 겹치는 끊김은 대개 셰이더를 처음 컴파일하는 것이다(WebGL·휴대폰).
 ## 끝나면 콘솔에 [Probe] 줄을 찍고, 웹이면 window.__cozyProbe 에 JSON 으로도 남긴다. 소리는 끈다.
 ## 화면이 어두운 이동 중 프레임은 따로 센다(플레이어에게 보이지 않는 끊김).
+## 주소에 &ab 를 붙이면(PC는 --ab) 제자리에 선 채 설정을 하나씩 끄고 켜며 무엇이 프레임을 잡아먹는지 비교한다.
+##   기본 → 그림자 끔 → 빛 번짐·계단 펴기 끔 → 3D 해상도 0.7배 → 풀 숨김 → 기본(다시)
 
 const LONG_MS := 50.0
 ## 시작 직후(첫 장소를 막 읽고 셰이더를 데우는 동안)는 재지 않는다
@@ -32,6 +34,20 @@ var _done := false
 ## 휴대폰에서도 볼 수 있게 화면에 남은 시간과 결과를 띄운다(콘솔을 못 여는 기기용).
 var _layer: CanvasLayer
 var _status: Label
+## 비교 모드: 단계 이름, 단계별 프레임 시간, 지금 단계(-1 이면 아직)
+const AB_PHASES := ["기본", "그림자 끔", "빛 번짐·계단 펴기 끔", "3D 해상도 0.7배", "풀 숨김", "기본(다시)"]  # notr (보고서는 개발용)
+## 단계가 바뀐 직후 이 시간(초)은 버린다(셰이더·그림자 지도 다시 만들기)
+const AB_SETTLE := 1.0
+var ab := false
+var _ab_frames: Array[PackedFloat32Array] = []
+var _ab_phase := -1
+var _ab_phase_t := 0.0
+var _ab_saved := {}
+## 프레임마다 스크립트·물리에 쓴 시간(ms)과 그리기 정보
+var _script_ms: PackedFloat32Array = []
+var _draws := 0
+var _prims := 0
+var _quality_log: PackedStringArray = []
 
 
 ## 주소나 명령줄에 probe 가 있으면 초 수, 없으면 0
@@ -49,6 +65,12 @@ static func requested_seconds() -> float:
 	return 0.0
 
 
+static func requested_ab() -> bool:
+	if OS.has_feature("web"):
+		return RegEx.create_from_string("[?&]ab(?:[=&]|$)").search(str(JavaScriptBridge.eval("window.location.search", true))) != null
+	return "--ab" in OS.get_cmdline_user_args()
+
+
 func _ready() -> void:
 	name = "PerfProbe"
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -58,7 +80,16 @@ func _ready() -> void:
 	for s in EventBus.get_signal_list():
 		var sig: String = s["name"]
 		EventBus.connect(sig, _on_event.bind(sig))
-	GameClock.game_minutes_per_second = GameClock.default_speed() * 6.0
+	ab = ab or requested_ab()
+	GameClock.game_minutes_per_second = GameClock.default_speed() * (1.0 if ab else 6.0)
+	EventBus.quality_changed.connect(func(p: int) -> void:
+		_quality_log.append("%.0f초 %s %.2f배" % [_t, Quality.NAMES.find_key(p), get_viewport().scaling_3d_scale]))  # notr
+	if ab:
+		# 비교하는 동안 자동 화질 낮추기가 끼어들지 않게 한다.
+		_ab_saved["auto"] = Quality.auto_adjust
+		Quality.auto_adjust = false
+		for i in AB_PHASES.size():
+			_ab_frames.append(PackedFloat32Array())
 	_last = Time.get_ticks_usec()
 	print("[Probe] 시작: %.0f초" % seconds)
 	_layer = CanvasLayer.new()
@@ -94,6 +125,9 @@ func _process(delta: float) -> void:
 		_bot(delta)
 		return
 	_frames.append(ms)
+	_script_ms.append((Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0)
+	if ab:
+		_ab_step(delta, ms)
 	if ms >= LONG_MS and _frames.size() > 3:
 		_spikes.append({"t": snappedf(_t, 0.01), "ms": snappedf(ms, 0.1), "loc": String(World.location),
 			"clock": "%02d:%02d" % [GameClock.minutes / 60, GameClock.minutes % 60],
@@ -108,7 +142,86 @@ func _process(delta: float) -> void:
 	if _t >= seconds:
 		_finish()
 		return
-	_bot(delta)
+	if Engine.get_process_frames() % 30 == 0:
+		_draws = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		_prims = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	if not ab:
+		_bot(delta)
+
+
+## 비교 모드: 시간에 맞춰 단계를 바꾸고, 자리 잡은 뒤의 프레임 시간을 그 단계에 모은다.
+func _ab_step(delta: float, ms: float) -> void:
+	var span := (seconds - WARMUP_SEC) / AB_PHASES.size()
+	var phase := clampi(int((_t - WARMUP_SEC) / span), 0, AB_PHASES.size() - 1)
+	if phase != _ab_phase:
+		_ab_set(_ab_phase, false)
+		_ab_phase = phase
+		_ab_phase_t = 0.0
+		_ab_set(phase, true)
+		return
+	_ab_phase_t += delta
+	if _ab_phase_t >= AB_SETTLE:
+		_ab_frames[phase].append(ms)
+
+
+## 단계 하나의 설정을 끄거나(on=true) 되돌린다(on=false).
+func _ab_set(phase: int, on: bool) -> void:
+	var scene := World.current_scene()
+	if phase < 0 or not is_instance_valid(scene):
+		return
+	var vp := get_viewport()
+	match phase:
+		1:
+			for l: DirectionalLight3D in scene.find_children("*", "DirectionalLight3D", true, false):
+				if on:
+					_ab_saved[l] = l.shadow_enabled
+					l.shadow_enabled = false
+				elif _ab_saved.has(l):
+					l.shadow_enabled = _ab_saved[l]
+		2:
+			for we: WorldEnvironment in scene.find_children("*", "WorldEnvironment", true, false):
+				if we.environment == null:
+					continue
+				if on:
+					_ab_saved["glow"] = we.environment.glow_enabled
+					we.environment.glow_enabled = false
+				else:
+					we.environment.glow_enabled = _ab_saved.get("glow", we.environment.glow_enabled)
+			if on:
+				_ab_saved["msaa"] = vp.msaa_3d
+				vp.msaa_3d = Viewport.MSAA_DISABLED
+			else:
+				vp.msaa_3d = _ab_saved.get("msaa", vp.msaa_3d)
+		3:
+			if on:
+				_ab_saved["scale"] = vp.scaling_3d_scale
+				vp.scaling_3d_scale = maxf(vp.scaling_3d_scale * 0.7, 0.25)
+			else:
+				vp.scaling_3d_scale = _ab_saved.get("scale", vp.scaling_3d_scale)
+		4:
+			for g: MultiMeshInstance3D in scene.find_children("*", "MultiMeshInstance3D", true, false):
+				if String(g.name).to_lower().contains("grass") or String(g.get_parent().name).to_lower().contains("grass"):
+					if on:
+						_ab_saved[g] = g.visible
+						g.visible = false
+					elif _ab_saved.has(g):
+						g.visible = _ab_saved[g]
+
+
+static func _median(a: PackedFloat32Array) -> float:
+	if a.is_empty():
+		return 0.0
+	var v := a.duplicate()
+	v.sort()
+	return v[v.size() / 2]
+
+
+static func _pct(a: PackedFloat32Array, q: float) -> float:
+	if a.is_empty():
+		return 0.0
+	var v := a.duplicate()
+	v.sort()
+	return v[mini(int(v.size() * q), v.size() - 1)]
 
 
 ## 이번 프레임에 처음 화면(카메라 시야)에 들어온 그림 종류를 모은다.
@@ -236,6 +349,9 @@ func _finish() -> void:
 	_done = true
 	if _held != &"":
 		Input.action_release(_held)
+	if ab:
+		_ab_set(_ab_phase, false)
+		Quality.auto_adjust = _ab_saved.get("auto", Quality.auto_adjust)
 	var v := _frames.duplicate()
 	v.sort()
 	var n := v.size()
@@ -250,7 +366,17 @@ func _finish() -> void:
 		"long": _spikes.size(), "long_playing": playing.size(), "long_with_new": with_new.size(),
 		"kinds_seen": _seen_kinds.size(), "renderer": RenderingServer.get_video_adapter_name(),
 		"spikes": _spikes,
+		"script_ms": _median(_script_ms), "script_p95_ms": _pct(_script_ms, 0.95),
+		"draws": _draws, "prims": _prims, "quality_log": _quality_log,
 	}
+	if ab:
+		var phases := []
+		for i in AB_PHASES.size():
+			phases.append({"name": AB_PHASES[i], "frames": _ab_frames[i].size(),
+				"median_ms": _median(_ab_frames[i]), "p95_ms": _pct(_ab_frames[i], 0.95)})
+		summary["ab"] = phases
+	for line in _ab_lines(summary):
+		print("[Probe] " + line)
 	print("[Probe] 끝: 프레임 %d개(%.0ffps), 중앙 %.1fms, 99%% %.1fms, 최대 %.0fms, %.0fms 넘은 프레임 %d개(플레이 중 %d, 그중 처음 보인 그림과 겹침 %d)" % [
 		n, summary["fps"], summary["median_ms"], summary["p99_ms"], summary["max_ms"], LONG_MS, _spikes.size(), playing.size(), with_new.size()])
 	var top := playing.duplicate()
@@ -285,9 +411,26 @@ func report_text(summary: Dictionary, top: Array) -> String:
 		lines.append("시작 화질 %s" % Quality.start_reason)  # notr (보고서는 개발용)
 	lines.append("%.0ffps, 중앙 %.1fms, 95%% %.1fms, 99%% %.1fms, 최대 %.0fms" % [summary["fps"], summary["median_ms"], summary["p95_ms"], summary["p99_ms"], summary["max_ms"]])  # notr (보고서는 개발용)
 	lines.append("%.0fms 넘은 프레임 %d개(플레이 중 %d, 처음 보인 그림과 겹침 %d)" % [LONG_MS, summary["long"], summary["long_playing"], summary["long_with_new"]])  # notr (보고서는 개발용)
+	lines.append("스크립트·물리 중앙 %.1fms(95%% %.1fms), 그리기 %d번, 삼각형 %d" % [summary["script_ms"], summary["script_p95_ms"], summary["draws"], summary["prims"]])  # notr (보고서는 개발용)
+	if not (summary["quality_log"] as PackedStringArray).is_empty():
+		lines.append("화질 바뀜: " + ", ".join(summary["quality_log"]))  # notr
+	lines.append_array(_ab_lines(summary))
 	for s_: Dictionary in top:
 		lines.append("- %.0fms %.0f초 %s %s [%s] 새그림 %d" % [s_["ms"], s_["t"], s_["loc"], s_["clock"], s_["tags"], s_["new_n"]])  # notr (보고서는 개발용)
 	return "\n".join(lines)
+
+
+## 비교 모드 결과: 단계마다 중앙·95% 프레임 시간과 기본 대비 차이
+static func _ab_lines(summary: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not summary.has("ab"):
+		return out
+	var phases: Array = summary["ab"]
+	var base: float = phases[0]["median_ms"]
+	for p: Dictionary in phases:
+		var d: float = p["median_ms"] - base
+		out.append("비교 %s: 중앙 %.1fms, 95%% %.1fms (%s%.1fms, %d프레임)" % [p["name"], p["median_ms"], p["p95_ms"], "+" if d >= 0.0 else "", d, p["frames"]])  # notr (보고서는 개발용)
+	return out
 
 
 func _show_result(summary: Dictionary, top: Array) -> void:

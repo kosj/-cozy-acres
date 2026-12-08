@@ -68,6 +68,10 @@ var _bench_frames := 0
 var _watch_time := 0.0
 var _watch_frames := 0
 var _slow_windows := 0
+var _benched := false
+## 지금 재는 구간의 프레임 시간(초). 평균 대신 중앙값을 써서 한두 번의 긴 끊김(셰이더 컴파일)에 휘둘리지 않는다.
+var _bench_dts: PackedFloat32Array = []
+var _watch_dts: PackedFloat32Array = []
 ## 시작할 때 고른 근거(성능 재기 보고용): 칩 이름과 등급
 var gpu_name := ""
 var start_reason := ""
@@ -162,8 +166,13 @@ func _on_size_changed() -> void:
 	vp.scaling_3d_scale = scale_for(vp.size)
 
 
-## 게임 씬이 준비되면 호출. 평균 FPS가 목표의 85%보다 낮으면 한 단계 내린다.
+## 게임 씬이 준비되면 호출. 프레임 시간 중앙값으로 잰 FPS가 목표의 85%보다 낮으면 한 단계 내린다.
+## 한 번 켤 때 처음 한 번만 잰다(농장에 돌아올 때마다 재면 장소를 막 읽은 끊김 때문에 자꾸 내려간다).
+## 메뉴에서 화질을 직접 골랐으면 재지 않는다.
 func benchmark() -> void:
+	if not auto_adjust or _benched:
+		return
+	_benched = true
 	_bench_state = _Bench.WARMUP
 	_bench_time = 0.0
 	_bench_frames = 0
@@ -180,16 +189,27 @@ func _process(delta: float) -> void:
 				_bench_state = _Bench.MEASURE
 				_bench_time = 0.0
 				_bench_frames = 0
+				_bench_dts.clear()
 		_Bench.MEASURE:
 			_bench_time += delta
 			_bench_frames += 1
+			_bench_dts.append(delta)
 			if _bench_time >= BENCH_SECONDS:
 				_bench_state = _Bench.IDLE
-				var fps := _bench_frames / _bench_time
+				var fps := steady_fps(_bench_dts)
 				var target: float = value("target_fps")
 				if fps < target * 0.85 and preset > Preset.LOW:
 					print("Quality: 평균 %.1f fps, 목표 %.0f fps에 못 미쳐 한 단계 낮춤" % [fps, target])
 					apply((preset - 1) as Preset)
+
+
+## 프레임 시간(초) 목록의 중앙값으로 본 FPS. 가끔 있는 긴 프레임은 무시하고 평소 속도를 본다.
+static func steady_fps(dts: PackedFloat32Array) -> float:
+	if dts.is_empty():
+		return 0.0
+	var v := dts.duplicate()
+	v.sort()
+	return 1.0 / maxf(v[v.size() / 2], 0.0001)
 
 
 ## 게임이 돌아가는 동안(멈춤·창이 아닐 때) 계속 재서, 느린 구간이 이어지면 한 단계씩 낮춘다.
@@ -198,14 +218,17 @@ func _watch(delta: float) -> void:
 	if not auto_adjust or get_tree().paused or _bench_state != _Bench.IDLE:
 		_watch_time = 0.0
 		_watch_frames = 0
+		_watch_dts.clear()
 		return
 	_watch_time += delta
 	_watch_frames += 1
+	_watch_dts.append(delta)
 	if _watch_time < WATCH_SECONDS:
 		return
-	var fps := _watch_frames / _watch_time
+	var fps := steady_fps(_watch_dts)
 	_watch_time = 0.0
 	_watch_frames = 0
+	_watch_dts.clear()
 	var target: float = value("target_fps")
 	_slow_windows = _slow_windows + 1 if fps < target * 0.8 else 0
 	if _slow_windows < 2:

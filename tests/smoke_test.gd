@@ -55,6 +55,13 @@ func _ready() -> void:
 	_expect(QS.start_preset("", true) == Quality.Preset.LOW and QS.start_preset("", false) == Quality.Preset.MEDIUM, "칩 이름을 모르면 휴대폰 LOW, PC MEDIUM")
 	_expect(QS.start_preset("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)", false) == Quality.Preset.HIGH, "PC 외장 그래픽은 HIGH로 시작")
 	_expect(QS.start_preset("ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)", false) == Quality.Preset.MEDIUM, "PC 내장 그래픽은 MEDIUM으로 시작")
+	# 자동 화질은 평소 프레임 시간(중앙값)으로 본다: 60fps 중 긴 끊김 몇 번은 느리다고 보지 않는다
+	var dts := PackedFloat32Array()
+	for i in 180:
+		dts.append(1.0 / 60.0)
+	for i in 4:
+		dts.append(0.6)
+	_expect(QS.steady_fps(dts) > 55.0, "끊김 몇 번 섞인 60fps는 그대로 60fps로 본다 (%.0f)" % QS.steady_fps(dts))
 	var phone := Quality.scale_for(Vector2i(1170, 2532))
 	_expect(phone < 0.5 and phone >= Quality.MIN_SCALE, "휴대폰 화면에서 3D 해상도가 픽셀 예산에 맞춰진다 (%.2f배, %.2f백만 픽셀)" % [phone, 1170 * 2532 * phone * phone / 1e6])
 

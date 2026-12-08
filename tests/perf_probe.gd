@@ -31,6 +31,20 @@ func _ready() -> void:
 		p.global_position = Vector3(float(xz[0]), 0.0, float(xz[1]))
 		scene.get_node("CameraRig").global_position = p.global_position
 	GameClock.minutes = 10 * 60
+	if args.has("fill"):
+		# 밭을 다 자란 작물로 가득 채운다(게임 후반 모습)
+		var grid: Node = scene.get_node("FarmGrid")
+		var ids: Array = ItemDB.crops.keys()
+		var i := 0
+		for x in range(grid.area.position.x, grid.area.end.x):
+			for y in range(grid.area.position.y, grid.area.end.y):
+				var c := Vector2i(x, y)
+				if grid.is_water(c) or grid.debris_at(c) != &"":
+					continue
+				grid.cells[c] = {"tilled": true, "watered": false, "crop": ids[i % ids.size()], "age": 99}
+				grid._changed(c)
+				i += 1
+		await get_tree().process_frame
 	if args.has("no-shadows"):
 		for l in scene.find_children("*", "DirectionalLight3D", true, false):
 			(l as DirectionalLight3D).shadow_enabled = false
@@ -41,6 +55,8 @@ func _ready() -> void:
 	if args.has("no-glow"):
 		for we in scene.find_children("*", "WorldEnvironment", true, false):
 			(we as WorldEnvironment).environment.glow_enabled = false
+	if args.has("lod"):
+		get_viewport().mesh_lod_threshold = float(args["lod"])
 	var vp := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	await get_tree().create_timer(1.0).timeout
@@ -48,6 +64,7 @@ func _ready() -> void:
 	var frames := 0
 	var t0 := Time.get_ticks_usec()
 	var cpu := 0.0
+	var ticks0 := _cpu_ticks()
 	var gpu := 0.0
 	var proc := 0.0
 	while Time.get_ticks_usec() - t0 < seconds * 1e6:
@@ -57,15 +74,26 @@ func _ready() -> void:
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 		proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 	var elapsed := (Time.get_ticks_usec() - t0) / 1e6
+	# 이 프로세스가 실제로 쓴 CPU 시간(리눅스, 잠든 시간 제외) — 헤드리스에서 게임 로직 비용을 보려고
+	var proc_cpu_ms := (_cpu_ticks() - ticks0) * 10.0 / frames
 	var rs := RenderingServer
 	var flags := PackedStringArray()
-	for f in ["no-shadows", "no-grass", "no-glow", "scale", "at"]:
+	for f in ["no-shadows", "no-grass", "no-glow", "scale", "at", "lod", "fill"]:
 		if args.has(f):
 			flags.append(f + ("=" + args[f] if args[f] != "1" else ""))
-	print("PERF location=%s quality=%s %s frame_ms=%.1f script_ms=%.2f render_cpu_ms=%.2f render_gpu_ms=%.2f draws=%d prims=%d objects=%d" % [
-		location, q, ",".join(flags), elapsed * 1000.0 / frames, proc / frames, cpu / frames, gpu / frames,
+	print("PERF location=%s quality=%s %s frame_ms=%.1f proc_cpu_ms=%.2f script_ms=%.2f render_cpu_ms=%.2f render_gpu_ms=%.2f draws=%d prims=%d objects=%d" % [
+		location, q, ",".join(flags), elapsed * 1000.0 / frames, proc_cpu_ms, proc / frames, cpu / frames, gpu / frames,
 		rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 		rs.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
 	])
 	get_tree().quit()
+
+
+## /proc/self/stat 의 utime+stime(1/100초 단위). 리눅스가 아니면 0
+func _cpu_ticks() -> int:
+	var f := FileAccess.open("/proc/%d/stat" % OS.get_process_id(), FileAccess.READ)
+	if f == null:
+		return 0
+	var parts := f.get_line().split(") ")[1].split(" ")
+	return int(parts[11]) + int(parts[12])
