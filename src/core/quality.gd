@@ -171,6 +171,8 @@ func choose(name: String) -> void:
 		auto_adjust = false
 		budget_factor = 1.0
 		scale_factor = 1.0
+		_soft_prev_fps = 0.0
+		_soft_done = false
 		apply(NAMES[name])
 	else:
 		auto_adjust = true
@@ -203,6 +205,31 @@ func benchmark() -> void:
 	_bench_state = _Bench.WARMUP
 	_bench_time = 0.0
 	_bench_frames = 0
+
+
+## 3D 해상도를 한 단계(SOFT_STEP) 낮춘다. 바로 앞에서 낮췄는데 빨라지지 않았으면(5% 미만) 그래픽 칩이 아니라
+## 다른 데(CPU·브라우저)가 막는 것이니 그 단계를 되돌리고 이번 실행 동안은 더 낮추지 않는다.
+var _soft_prev_fps := 0.0
+var _soft_done := false
+
+
+func _soft_step(fps: float) -> void:
+	var v := get_viewport()
+	if _soft_prev_fps > 0.0 and fps < _soft_prev_fps * 1.05:
+		_soft_done = true
+		scale_factor = minf(scale_factor / SOFT_STEP, 1.0)
+		v.scaling_3d_scale = scale_for(v.size)
+		print("Quality: 해상도를 낮춰도 빨라지지 않음(%.1f → %.1f fps) → %.2f배로 되돌리고 그만" % [_soft_prev_fps, fps, v.scaling_3d_scale])
+		scale_changed.emit(v.scaling_3d_scale)
+		return
+	if v.scaling_3d_scale * SOFT_STEP < SOFT_FLOOR:
+		_soft_done = true
+		return
+	_soft_prev_fps = fps
+	scale_factor *= SOFT_STEP
+	v.scaling_3d_scale = scale_for(v.size)
+	print("Quality: 중앙 %.1f fps(주사율 못 미침) → 3D 해상도 %.2f배" % [fps, v.scaling_3d_scale])
+	scale_changed.emit(v.scaling_3d_scale)
 
 
 func _notification(what: int) -> void:
@@ -248,9 +275,14 @@ func _process(delta: float) -> void:
 				_bench_state = _Bench.IDLE
 				var fps := steady_fps(_bench_dts)
 				var target: float = value("target_fps")
-				if fps < target * 0.85 and preset > Preset.LOW:
-					print("Quality: 평균 %.1f fps, 목표 %.0f fps에 못 미쳐 한 단계 낮춤" % [fps, target])
+				# 막 켠 참이라 뒤에서 마을 묶음을 받고 읽느라 평소보다 느릴 수 있다. 크게 모자랄 때(60% 미만)만
+				# 프리셋을 내리고, 조금 모자라면 3D 해상도만 한 번 낮춘다(나머지는 게임 중 감시가 맞춘다).
+				# 노트북 Radeon 610M: 중간 화질로 평소 51fps인데 켠 직후 잰 값 때문에 낮음으로 떨어졌다(2026-12-08).
+				if fps < target * 0.6 and preset > Preset.LOW:
+					print("Quality: 중앙 %.1f fps, 목표 %.0f fps에 크게 못 미쳐 한 단계 낮춤" % [fps, target])
 					apply((preset - 1) as Preset)
+				elif fps < target * 0.85:
+					_soft_step(fps)
 
 
 ## 프레임 시간(초) 목록의 중앙값으로 본 FPS. 가끔 있는 긴 프레임은 무시하고 평소 속도를 본다.
@@ -281,15 +313,10 @@ func _watch(delta: float) -> void:
 	_watch_dts.clear()
 	var target: float = value("target_fps")
 	_slow_windows = _slow_windows + 1 if fps < target * 0.8 else 0
-	_soft_windows = _soft_windows + 1 if fps < SMOOTH_FPS and _slow_windows == 0 else 0
+	_soft_windows = _soft_windows + 1 if fps < SMOOTH_FPS and _slow_windows == 0 and not _soft_done else 0
 	if _soft_windows >= 2:
 		_soft_windows = 0
-		var v := get_viewport()
-		if v.scaling_3d_scale * SOFT_STEP >= SOFT_FLOOR:
-			scale_factor *= SOFT_STEP
-			v.scaling_3d_scale = scale_for(v.size)
-			print("Quality: 중앙 %.1f fps(주사율 못 미침) → 3D 해상도 %.2f배" % [fps, v.scaling_3d_scale])
-			scale_changed.emit(v.scaling_3d_scale)
+		_soft_step(fps)
 		return
 	if _slow_windows < 2:
 		return
@@ -303,5 +330,7 @@ func _watch(delta: float) -> void:
 	elif preset > Preset.LOW:
 		budget_factor = 1.0
 		scale_factor = 1.0
+		_soft_prev_fps = 0.0
+		_soft_done = false
 		print("Quality: 평균 %.1f fps → 프리셋 한 단계 낮춤" % fps)
 		apply((preset - 1) as Preset)

@@ -70,6 +70,19 @@ func _ready() -> void:
 	Quality.scale_factor = 0.88
 	_expect(absf(Quality.scale_for(Vector2i(800, 1200)) - base_sc * 0.88) < 0.001 or Quality.scale_for(Vector2i(800, 1200)) == Quality.MIN_SCALE, "부드럽게 맞추기 배율이 3D 해상도에 곱해진다")
 	Quality.scale_factor = sf0
+	# 해상도를 낮춰도 빨라지지 않으면 되돌리고 그만 낮춘다
+	var keep := [Quality.scale_factor, Quality._soft_prev_fps, Quality._soft_done, get_viewport().scaling_3d_scale]
+	Quality.scale_factor = 1.0
+	Quality._soft_prev_fps = 0.0
+	Quality._soft_done = false
+	Quality._soft_step(45.0)
+	var after_one: float = Quality.scale_factor
+	Quality._soft_step(46.0)
+	_expect(after_one < 1.0 and Quality.scale_factor == 1.0 and Quality._soft_done, "빨라지지 않은 해상도 낮춤은 되돌리고 멈춘다 (%.2f → %.2f)" % [after_one, Quality.scale_factor])
+	Quality.scale_factor = keep[0]
+	Quality._soft_prev_fps = keep[1]
+	Quality._soft_done = keep[2]
+	get_viewport().scaling_3d_scale = keep[3]
 	var phone := Quality.scale_for(Vector2i(1170, 2532))
 	_expect(phone < 0.5 and phone >= Quality.MIN_SCALE, "휴대폰 화면에서 3D 해상도가 픽셀 예산에 맞춰진다 (%.2f배, %.2f백만 픽셀)" % [phone, 1170 * 2532 * phone * phone / 1e6])
 

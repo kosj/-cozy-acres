@@ -154,7 +154,10 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var ms := (now - _last) / 1000.0
 	_last = now
-	if ms > Quality.AWAY_DT * 1000.0 and _was_away():
+	# 창이 가려졌거나, 브라우저가 1초에 한 번만 그린 프레임(앱 안 브라우저는 포커스가 채팅창으로 가면
+	# hidden 표시 없이 이렇게 늦춘다: 노트북 측정에서 1007~1010ms가 줄지어 나왔다)
+	var throttled := ms >= 980.0 and ms <= 1060.0
+	if ms > Quality.AWAY_DT * 1000.0 and (throttled or _was_away()):
 		# 자리 비움: 기기 속도가 아니니 기록에서 뺀다(측정 시간도 흐르지 않는다).
 		_away = false
 		_away_frames += 1
@@ -474,7 +477,7 @@ func report_text(summary: Dictionary, top: Array) -> String:
 	lines.append("%.0fms 넘은 프레임 %d개(플레이 중 %d, 처음 보인 그림과 겹침 %d)" % [LONG_MS, summary["long"], summary["long_playing"], summary["long_with_new"]])  # notr (보고서는 개발용)
 	lines.append("1초마다 가장 긴 스크립트·물리 중앙 %.1fms(95%% %.1fms), 그리기 %d번, 삼각형 %d" % [summary["script_ms"], summary["script_p95_ms"], summary["draws"], summary["prims"]])  # notr (보고서는 개발용)
 	if summary["away_frames"] > 0:
-		lines.append("창이 가려져 뺀 프레임 %d개(%.0f초)" % [summary["away_frames"], summary["away_sec"]])  # notr (보고서는 개발용)
+		lines.append("창이 가려졌거나 브라우저가 늦춰서 뺀 프레임 %d개(%.0f초)" % [summary["away_frames"], summary["away_sec"]])  # notr (보고서는 개발용)
 	if not (summary["quality_log"] as PackedStringArray).is_empty():
 		lines.append("화질 바뀜: " + ", ".join(summary["quality_log"]))  # notr
 	lines.append_array(_ab_lines(summary))
