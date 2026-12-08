@@ -332,7 +332,7 @@ func _test_music_choice() -> void:
 			ids[row[0]] = true
 	for id in ["mus_title", "mus_town", "mus_evening", "mus_night"] + Array(Location.SEASON_MUSIC):
 		_expect(ids.has(id), "소리 목록에 %s" % id)
-		var st := load("res://assets/audio/music/%s.ogg" % id) as AudioStreamOggVorbis
+		var st := load("res://assets/audio/music/%s.mp3" % id) as AudioStreamMP3
 		_expect(st != null and st.loop and st.get_length() > 120.0, "%s 파일이 있고 반복한다 (%.0f초)" % [id, st.get_length() if st else 0.0])
 	# 실제로 틀린다
 	var was := AudioDirector.unlocked

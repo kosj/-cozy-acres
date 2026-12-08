@@ -49,7 +49,9 @@ func _ready() -> void:
 	# 휴대폰(기기 픽셀 비율 3, 1170x2532)에서는 픽셀 예산에 맞춰 더 낮춘다.
 	# 웹 시작 화질: 칩 이름으로 고른다
 	var QS: Variant = Quality.get_script()
-	_expect(QS.start_preset("ANGLE (Qualcomm, Adreno (TM) 830, OpenGL ES 3.2)", true) == Quality.Preset.MEDIUM, "Adreno 830 휴대폰은 MEDIUM으로 시작")
+	_expect(QS.start_preset("ANGLE (Qualcomm, Adreno (TM) 830, OpenGL ES 3.2)", true) == Quality.Preset.HIGH, "Adreno 830 휴대폰은 HIGH로 시작")
+	_expect(QS.start_preset("ANGLE (Qualcomm, Adreno (TM) 750, OpenGL ES 3.2)", true) == Quality.Preset.HIGH, "Adreno 750 휴대폰은 HIGH로 시작")
+	_expect(QS.start_preset("ANGLE (Qualcomm, Adreno (TM) 730, OpenGL ES 3.2)", true) == Quality.Preset.MEDIUM and QS.start_preset("ANGLE (Qualcomm, Adreno (TM) 810, OpenGL ES 3.2)", true) == Quality.Preset.MEDIUM, "Adreno 730·810 휴대폰은 MEDIUM으로 시작")
 	_expect(QS.start_preset("ANGLE (Qualcomm, Adreno (TM) 619, OpenGL ES 3.2)", true) == Quality.Preset.LOW, "Adreno 619 휴대폰은 LOW로 시작")
 	_expect(QS.start_preset("Mali-G715 MC7", true) == Quality.Preset.MEDIUM and QS.start_preset("Mali-G57 MC2", true) == Quality.Preset.LOW, "Mali 세대로 시작 화질을 고른다")
 	_expect(QS.start_preset("", true) == Quality.Preset.LOW and QS.start_preset("", false) == Quality.Preset.MEDIUM, "칩 이름을 모르면 휴대폰 LOW, PC MEDIUM")

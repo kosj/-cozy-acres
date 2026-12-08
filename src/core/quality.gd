@@ -1,6 +1,8 @@
 extends Node
 ## 품질 프리셋. 웹은 그래픽 칩 이름(WEBGL_debug_renderer_info)으로 시작 단계를 고른다(gpu_tier):
-##   휴대폰 최신 칩(Adreno 730 이상, Mali-G710 이상·Immortalis) → MEDIUM, 그 밖의 휴대폰 → LOW,
+##   휴대폰 최상급 칩(Adreno 740~7xx·825 이상) → HIGH: Adreno 830에서 그림자·빛 번짐·해상도를 꺼도 프레임이 그대로
+##   (화면 주사율 60Hz에 묶여 16.5ms)라 그래픽 칩이 남았다(2026-12-08 비교 측정).
+##   휴대폰 최신 칩(Adreno 730·810, Mali-G710 이상·Immortalis, 아이폰) → MEDIUM, 그 밖의 휴대폰 → LOW,
 ##   PC 외장 그래픽(GeForce·Radeon·Apple M) → HIGH, 그 밖의 PC → MEDIUM. 네이티브(윈도우)는 HIGH.
 ## 느리면 아래 감시가 스스로 낮춘다(올리지는 않는다).
 ## - 3D 해상도는 화면 픽셀 수에 맞춰 정한다(pixel_budget). 휴대폰은 기기 픽셀 비율이 2~3이라
@@ -110,7 +112,14 @@ static func start_preset(gpu: String, mobile: bool) -> Preset:
 	var g := gpu.to_lower()
 	if mobile:
 		var m := RegEx.create_from_string("adreno[^0-9]*(\\d{3})").search(g)
-		if m and int(m.get_string(1)) >= 730:
+		if m:
+			var n := int(m.get_string(1))
+			# 8xx는 뒤 두 자리가 등급(810은 중급, 825·830은 최상급)
+			if (n >= 740 and n < 800) or n >= 825:
+				return Preset.HIGH
+			if n >= 730:
+				return Preset.MEDIUM
+		if g.contains("apple"):
 			return Preset.MEDIUM
 		var mali := RegEx.create_from_string("mali-g(\\d+)").search(g)
 		if g.contains("immortalis") or (mali and int(mali.get_string(1)) >= 710):

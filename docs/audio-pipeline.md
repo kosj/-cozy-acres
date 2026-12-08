@@ -48,7 +48,7 @@ VARCO Sound(NCSOFT)의 음악 생성으로 8곡을 만든다(연주곡, 생성 �
   Winter hearth melody_1, Village plaza melody_1, Golden sunset melody_1, Starry night serenity_1. 모두 146~185초, 합쳐 15MB.
 - 음량: 곡은 -16 LUFS 로 맞추고 Music 버스를 -10 dB 로 둬서 효과음 아래에 깔린다(환경음 버스 -6 dB, 환경음 파일 약 -33 LUFS).
 - 곡을 고르는 곳: `Location.music_at()`(장소의 `music` 이 `"season"` 이면 계절 곡). 10분마다 다시 묻고, 바뀌면 2초 교차 전환.
-- 다듬기: `tools/audio/normalize.sh <mp3> <id>` → -16 LUFS, 끝 4초 줄임, Vorbis q2(약 96kbps). 가져오기에서 Loop 를 켠다.
+- 다듬기: `tools/audio/normalize.sh <mp3> <id>` → -16 LUFS, 끝 4초 줄임, MP3 96kbps(2026-12-08 OGG에서 바꿈: Godot는 OGG를 불러올 때 쪽마다 쪼개 읽어 PC에서도 한 곡 14~290ms, 웹 휴대폰에서 0.4~1.8초 멈췄다. MP3는 2~4ms). 가져오기에서 Loop 를 켠다.
 - 웹: 첫 화면에 필요한 `mus_title`·`mus_spring`만 기본 묶음에, 나머지는 마을 묶음(town.pck)에 넣어 뒤에서 받는다.
   받기 전에는 그 곡 자리가 조용하고, 받은 뒤 다음 10분에 나온다.
 - 받기: VARCO 결과 파일은 S3 주소로 오는데, 작업 공간 네트워크 허용 목록에 없으면 VARCO 라이브러리에서 내려받아 넣는다.

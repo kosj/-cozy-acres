@@ -411,7 +411,7 @@ func report_text(summary: Dictionary, top: Array) -> String:
 		lines.append("시작 화질 %s" % Quality.start_reason)  # notr (보고서는 개발용)
 	lines.append("%.0ffps, 중앙 %.1fms, 95%% %.1fms, 99%% %.1fms, 최대 %.0fms" % [summary["fps"], summary["median_ms"], summary["p95_ms"], summary["p99_ms"], summary["max_ms"]])  # notr (보고서는 개발용)
 	lines.append("%.0fms 넘은 프레임 %d개(플레이 중 %d, 처음 보인 그림과 겹침 %d)" % [LONG_MS, summary["long"], summary["long_playing"], summary["long_with_new"]])  # notr (보고서는 개발용)
-	lines.append("스크립트·물리 중앙 %.1fms(95%% %.1fms), 그리기 %d번, 삼각형 %d" % [summary["script_ms"], summary["script_p95_ms"], summary["draws"], summary["prims"]])  # notr (보고서는 개발용)
+	lines.append("1초마다 가장 긴 스크립트·물리 중앙 %.1fms(95%% %.1fms), 그리기 %d번, 삼각형 %d" % [summary["script_ms"], summary["script_p95_ms"], summary["draws"], summary["prims"]])  # notr (보고서는 개발용)
 	if not (summary["quality_log"] as PackedStringArray).is_empty():
 		lines.append("화질 바뀜: " + ", ".join(summary["quality_log"]))  # notr
 	lines.append_array(_ab_lines(summary))
