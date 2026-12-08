@@ -57,6 +57,11 @@ const BUDGET_STEP := 0.7
 ## 부드럽게 맞추기: 목표보다는 빠르지만 화면 주사율(60Hz)에 못 미치면(중앙 SMOOTH_FPS 미만이 두 번)
 ## 3D 해상도만 조금씩(SOFT_STEP) 낮춘다. SOFT_FLOOR 아래로는 내리지 않는다.
 ## 노트북 Radeon 610M: 중간 화질 0.85배에서 51fps, 0.7배로 낮추면 66fps(2026-12-08 비교 측정).
+## 창이 뒤로 가거나 가려지면 브라우저가 그리기를 멈추거나 1초에 한 번으로 줄인다. 그런 프레임(AWAY_DT초 넘는)이
+## 끼었거나 창이 포커스를 잃었다 돌아오면 그 구간은 버리고 AWAY_COOLDOWN초 쉬었다 다시 잰다.
+## (노트북 측정 2026-12-08: 창을 뒤로 둔 동안의 1초 프레임 때문에 3D 해상도가 0.85→0.63배까지 내려갔다.)
+const AWAY_DT := 0.75
+const AWAY_COOLDOWN := 2.0
 const SMOOTH_FPS := 56.0
 const SOFT_STEP := 0.88
 const SOFT_FLOOR := 0.6
@@ -70,6 +75,7 @@ var budget_factor := 1.0
 ## 부드럽게 맞추기로 줄인 3D 해상도 배율(프리셋을 바꾸면 1로 돌아간다)
 var scale_factor := 1.0
 var _soft_windows := 0
+var _away_cool := 0.0
 ## 3D 해상도를 스스로 바꿨을 때(성능 재기 기록용)
 signal scale_changed(scale: float)
 ## 자동 조절을 끈다(테스트·사용자가 직접 고른 경우)
@@ -199,7 +205,30 @@ func benchmark() -> void:
 	_bench_frames = 0
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_RESUMED:
+		_forget_window()
+
+
+## 지금까지 재던 구간을 버리고 잠깐 쉰다(창이 가려졌던 동안의 프레임은 기기 속도가 아니다).
+func _forget_window() -> void:
+	_away_cool = AWAY_COOLDOWN
+	_watch_time = 0.0
+	_watch_frames = 0
+	_watch_dts.clear()
+	_slow_windows = 0
+	_soft_windows = 0
+	if _bench_state == _Bench.MEASURE:
+		_bench_state = _Bench.WARMUP
+		_bench_time = 0.0
+
+
 func _process(delta: float) -> void:
+	if delta > AWAY_DT:
+		_forget_window()
+	if _away_cool > 0.0:
+		_away_cool -= delta
+		return
 	_watch(delta)
 	match _bench_state:
 		_Bench.IDLE:

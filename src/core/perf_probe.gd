@@ -48,6 +48,10 @@ var _script_ms: PackedFloat32Array = []
 var _draws := 0
 var _prims := 0
 var _quality_log: PackedStringArray = []
+## 창이 뒤로 가거나 가려진 동안의 프레임(브라우저가 멈추거나 1초에 한 번만 그린다)은 따로 센다.
+var _away := false
+var _away_frames := 0
+var _away_ms := 0.0
 
 
 ## 주소나 명령줄에 probe 가 있으면 초 수, 없으면 0
@@ -80,6 +84,8 @@ func _ready() -> void:
 	for s in EventBus.get_signal_list():
 		var sig: String = s["name"]
 		EventBus.connect(sig, _on_event.bind(sig))
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(function(){if(window.__caAwayN!==undefined)return;window.__caAwayN=0;document.addEventListener('visibilitychange',function(){if(document.hidden)window.__caAwayN++;});})()", true)
 	ab = ab or requested_ab()
 	GameClock.game_minutes_per_second = GameClock.default_speed() * (1.0 if ab else 6.0)
 	# 긴 프레임의 원인 찾기: 이번 프레임에 새로 생긴 노드 종류
@@ -119,12 +125,44 @@ func _on_event(a: Variant = null, b: Variant = null, c: Variant = null, d: Varia
 			return
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_away = true
+
+
+## 이 긴 프레임 동안 창이 뒤로 가거나 포커스를 잃었는가
+func _was_away() -> bool:
+	if _away:
+		return true
+	if OS.has_feature("web"):
+		# 지금도 가려져 있으면 -1, 아니면 가려졌던 횟수
+		var n := int(JavaScriptBridge.eval("document.hidden?-1:(window.__caAwayN||0)", true))
+		if n < 0:
+			return true
+		if n != _away_seen:
+			_away_seen = n
+			return true
+	return false
+
+
+var _away_seen := 0
+
+
 func _process(delta: float) -> void:
 	if _done:
 		return
 	var now := Time.get_ticks_usec()
 	var ms := (now - _last) / 1000.0
 	_last = now
+	if ms > Quality.AWAY_DT * 1000.0 and _was_away():
+		# 자리 비움: 기기 속도가 아니니 기록에서 뺀다(측정 시간도 흐르지 않는다).
+		_away = false
+		_away_frames += 1
+		_away_ms += ms
+		_tags = PackedStringArray()
+		AudioDirector.loads_this_frame.clear()
+		return
+	_away = false
 	_watch_new()
 	if _t < WARMUP_SEC:
 		_t += delta
@@ -380,6 +418,7 @@ func _finish() -> void:
 		"spikes": _spikes,
 		"script_ms": _median(_script_ms), "script_p95_ms": _pct(_script_ms, 0.95),
 		"draws": _draws, "prims": _prims, "quality_log": _quality_log,
+		"away_frames": _away_frames, "away_sec": _away_ms / 1000.0,
 	}
 	if ab:
 		var phases := []
@@ -434,6 +473,8 @@ func report_text(summary: Dictionary, top: Array) -> String:
 	lines.append("%.0ffps, 중앙 %.1fms, 95%% %.1fms, 99%% %.1fms, 최대 %.0fms" % [summary["fps"], summary["median_ms"], summary["p95_ms"], summary["p99_ms"], summary["max_ms"]])  # notr (보고서는 개발용)
 	lines.append("%.0fms 넘은 프레임 %d개(플레이 중 %d, 처음 보인 그림과 겹침 %d)" % [LONG_MS, summary["long"], summary["long_playing"], summary["long_with_new"]])  # notr (보고서는 개발용)
 	lines.append("1초마다 가장 긴 스크립트·물리 중앙 %.1fms(95%% %.1fms), 그리기 %d번, 삼각형 %d" % [summary["script_ms"], summary["script_p95_ms"], summary["draws"], summary["prims"]])  # notr (보고서는 개발용)
+	if summary["away_frames"] > 0:
+		lines.append("창이 가려져 뺀 프레임 %d개(%.0f초)" % [summary["away_frames"], summary["away_sec"]])  # notr (보고서는 개발용)
 	if not (summary["quality_log"] as PackedStringArray).is_empty():
 		lines.append("화질 바뀜: " + ", ".join(summary["quality_log"]))  # notr
 	lines.append_array(_ab_lines(summary))
