@@ -93,7 +93,7 @@ func _build() -> void:
 		add_child(FestivalDecor.new(Festivals.today()["id"]))
 	# 진열대 차양 위 작은 간판, 갈림길 팻말. 카메라(위 52°)에서 읽히게 뒤로 눕힌다.
 	_add_sign(tr("잡화점\n9시~17시"), Vector3(-11.4, 2.75, -1.25), 0.32)
-	_add_sign(tr("농장 가는 길"), Vector3(2.2, 1.55, -18.25), 0.4)
+	_add_sign(tr("농장 가는 길"), Vector3(1.5, 2.4, -18.5), 0.36)  # 팻말(높이 1.8) 위에 띄워 판자와 겹치지 않게
 	# 게시판 앞: 주민 부탁(Requests)
 	var board := Node3D.new()
 	board.name = "NoticeBoard"

@@ -144,7 +144,7 @@ msgid "수확 품평회 %s! +%sG"
 msgstr ""
 
 #: src/core/forage.gd:99 src/ui/dialogs.gd:206 src/world/player.gd:593 src/world/player.gd:658
-msgid "가방이 가득 찼습니다"
+msgid "가방이 가득 찼어요"
 msgstr ""
 
 #: src/core/forage.gd:103
@@ -748,7 +748,7 @@ msgid "%d개"
 msgstr ""
 
 #: src/ui/dialogs.gd:210
-msgid "돈이 모자랍니다"
+msgid "돈이 모자라요"
 msgstr ""
 
 #: src/ui/dialogs.gd:269
@@ -816,7 +816,7 @@ msgid "어제 출하 상자에 넣은 물건"
 msgstr ""
 
 #: src/ui/dialogs.gd:370
-msgid "어제는 출하한 물건이 없습니다."
+msgid "어제는 출하한 물건이 없어요."
 msgstr ""
 
 #: src/ui/dialogs.gd:383
@@ -1108,7 +1108,7 @@ msgid "처음 화면으로"
 msgstr ""
 
 #: src/ui/dialogs.gd:1511
-msgid "저장 파일을 내려받았습니다"
+msgid "저장 파일을 내려받았어요"
 msgstr ""
 
 #: src/ui/dialogs.gd:1511
@@ -1444,7 +1444,7 @@ msgid "게시판 (부탁 %d)"
 msgstr ""
 
 #: src/world/player.gd:381
-msgid "%s은(는) 출하 상자에 넣어 팔 수 있습니다"
+msgid "%s은(는) 출하 상자에 넣어 팔 수 있어요"
 msgstr ""
 
 #: src/world/player.gd:387
@@ -1460,11 +1460,11 @@ msgid "그만두기"
 msgstr ""
 
 #: src/world/player.gd:424 src/world/player.gd:466
-msgid "너무 지쳤습니다. 오늘은 쉬세요"
+msgid "너무 지쳤어요. 오늘은 쉬세요"
 msgstr ""
 
 #: src/world/player.gd:498
-msgid "물뿌리개를 가득 채웠습니다"
+msgid "물뿌리개를 가득 채웠어요"
 msgstr ""
 
 #: src/world/player.gd:546
@@ -1488,7 +1488,7 @@ msgid "물뿌리개가 비었어요. 분수가 얼었으니 농장 연못에서 
 msgstr ""
 
 #: src/world/player.gd:587
-msgid "괭이로 간 땅에만 심을 수 있습니다"
+msgid "괭이로 간 땅에만 심을 수 있어요"
 msgstr ""
 
 #: src/world/player.gd:701
@@ -1500,11 +1500,11 @@ msgid "가방에 출하할 물건이 없어요"
 msgstr ""
 
 #: src/world/shipping_bin.gd:37
-msgid "%s은(는) 출하할 수 없습니다"
+msgid "%s은(는) 출하할 수 없어요"
 msgstr ""
 
 #: src/world/shipping_bin.gd:42
-msgid "%s %d개를 출하 상자에 넣었습니다"
+msgid "%s %d개를 출하 상자에 넣었어요"
 msgstr ""
 
 #: src/world/storage_chest.gd:94

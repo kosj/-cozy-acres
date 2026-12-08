@@ -34,12 +34,12 @@ func ship_slot(index: int) -> bool:
 	if item == null:
 		return false
 	if item.sell_price <= 0 or item.kind == ItemData.Kind.TOOL:
-		EventBus.toast.emit(tr("%s은(는) 출하할 수 없습니다") % tr(item.display_name))
+		EventBus.toast.emit(tr("%s은(는) 출하할 수 없어요") % tr(item.display_name))
 		AudioDirector.play_ui("ui_error")
 		return false
 	var stack := Inventory.take_stack(index)
 	contents.append({"id": stack["id"], "count": int(stack["count"])})
-	EventBus.toast.emit(tr("%s %d개를 출하 상자에 넣었습니다") % [tr(item.display_name), stack["count"]])
+	EventBus.toast.emit(tr("%s %d개를 출하 상자에 넣었어요") % [tr(item.display_name), stack["count"]])
 	AudioDirector.play_sfx("sfx_shipping_bin")
 	EventBus.item_shipped.emit(stack["id"], int(stack["count"]))
 	return true

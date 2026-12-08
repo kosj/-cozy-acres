@@ -96,7 +96,7 @@ func pick(loc: StringName, index: int) -> StringName:
 		return &""
 	var id: StringName = placed[key]
 	if Inventory.add_item(id, 1) > 0:
-		EventBus.toast.emit(tr("가방이 가득 찼습니다"))
+		EventBus.toast.emit(tr("가방이 가득 찼어요"))
 		return &""
 	placed.erase(key)
 	found[id] = int(found.get(id, 0)) + 1

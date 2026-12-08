@@ -37,10 +37,10 @@ msgstr "×%d"
 msgid "닫기"
 msgstr "Close"
 
-msgid "가방이 가득 찼습니다"
+msgid "가방이 가득 찼어요"
 msgstr "Your bag is full"
 
-msgid "돈이 모자랍니다"
+msgid "돈이 모자라요"
 msgstr "Not enough money"
 
 msgid "하루 시작"
@@ -91,7 +91,7 @@ msgstr "Shipping Slip"
 msgid "어제 출하 상자에 넣은 물건"
 msgstr "What went in the shipping bin yesterday"
 
-msgid "어제는 출하한 물건이 없습니다."
+msgid "어제는 출하한 물건이 없어요."
 msgstr "Nothing was shipped yesterday."
 
 msgid "합계"

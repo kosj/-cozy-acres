@@ -231,7 +231,7 @@ msgstr "Back up save"
 msgid "처음 화면으로"
 msgstr "Title screen"
 
-msgid "저장 파일을 내려받았습니다"
+msgid "저장 파일을 내려받았어요"
 msgstr "Save file downloaded"
 
 msgid "아직 저장한 적이 없어요. 잠자리에 들면 저장돼요"

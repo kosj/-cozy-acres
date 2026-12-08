@@ -80,7 +80,7 @@ func _ready() -> void:
 	col2.add_child(note)
 	var slip := PanelContainer.new()
 	slip.theme_type_variation = &"SlipPanel"
-	slip.add_child(Look.body("돈이 모자랍니다", Look.SIZE_M))
+	slip.add_child(Look.body("돈이 모자라요", Look.SIZE_M))
 	col2.add_child(slip)
 
 	var col3 := VBoxContainer.new()

@@ -105,7 +105,7 @@ func take_to_bag(i: int) -> bool:
 	var count := int(slots[i]["count"])
 	var left := Inventory.add_item(id, count)
 	if left == count:
-		EventBus.toast.emit(tr("가방이 가득 찼습니다"))
+		EventBus.toast.emit(tr("가방이 가득 찼어요"))
 		return false
 	slots[i] = {} if left == 0 else {"id": id, "count": left}
 	return true

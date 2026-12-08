@@ -280,7 +280,7 @@ func _ready() -> void:
 				PlayerState.money = 3000
 				dialogs.call("open_shop")
 			"toast":
-				EventBus.toast.emit(tr("돈이 모자랍니다"))
+				EventBus.toast.emit(tr("돈이 모자라요"))
 				EventBus.prompt_changed.emit(tr("출하 상자"))
 	await get_tree().create_timer(1.5).timeout
 	await RenderingServer.frame_post_draw

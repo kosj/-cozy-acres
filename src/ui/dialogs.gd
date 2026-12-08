@@ -205,11 +205,11 @@ func _on_buy_pressed(item: ItemData, count: int) -> void:
 func _buy(item: ItemData, count: int, refresh: Callable) -> void:
 	var price := ItemDB.shop_price(item) * count
 	if not Inventory.can_add(item.id, count):
-		EventBus.toast.emit(tr("가방이 가득 찼습니다"))
+		EventBus.toast.emit(tr("가방이 가득 찼어요"))
 		AudioDirector.play_ui("ui_error")
 		return
 	if not PlayerState.spend(price):
-		EventBus.toast.emit(tr("돈이 모자랍니다"))
+		EventBus.toast.emit(tr("돈이 모자라요"))
 		AudioDirector.play_ui("ui_error")
 		return
 	Inventory.add_item(item.id, count)
@@ -369,7 +369,7 @@ func _receipt(summary: Dictionary, lines: Array) -> PanelContainer:
 	v.add_child(gap)
 	if lines.is_empty():
 		var none := Look.body("", Look.SIZE_M, Look.INK_SOFT)
-		none.text = _wrap(tr("어제는 출하한 물건이 없습니다."), none, Look.SIZE_M, 320.0)
+		none.text = _wrap(tr("어제는 출하한 물건이 없어요."), none, Look.SIZE_M, 320.0)
 		v.add_child(none)
 	else:
 		for line: Dictionary in lines:
@@ -1026,8 +1026,10 @@ func open_journal() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(Look.body(tr("출하로 번 돈 %sG") % Look.number(Journal.total_earned), Look.SIZE_M, Look.INK_SOFT))
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 26)
+	# 세로 화면에서는 목표 위, 도감·일정 아래로 쌓는다(가로로 두면 화면 밖으로 넘친다).
+	var portrait := Platform.is_portrait()
+	var cols: BoxContainer = VBoxContainer.new() if portrait else HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 14 if portrait else 26)
 	vbox.add_child(cols)
 
 	var goals := VBoxContainer.new()
@@ -1038,7 +1040,7 @@ func open_journal() -> void:
 	# 목표가 많아 화면을 넘으므로 목록만 굴린다(이룬 것은 아래로).
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = 440.0
+	scroll.custom_minimum_size.y = 330.0 if portrait else 440.0
 	goals.add_child(scroll)
 	_journal_scroll = scroll
 	var list := VBoxContainer.new()
@@ -1072,12 +1074,12 @@ func open_journal() -> void:
 	var forage := Forage.all_items()
 	book.add_child(Look.hand(tr("도감: 작물 %d/%d · 채집 %d/%d") % [Journal.shipped.size(), items.size(), Forage.found.size(), forage.size()], Look.SIZE_M, Look.INK_SOFT))
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = clampi(int((vbox.custom_minimum_size.x + 6.0) / 54.0), 5, 10) if portrait else 5
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	book.add_child(grid)
 	var name_line := Look.body("", Look.SIZE_S, Look.INK_SOFT)
-	name_line.custom_minimum_size.x = 5 * 54.0
+	name_line.custom_minimum_size.x = grid.columns * 54.0
 	name_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var entries: Array = []
 	for it in items:
@@ -1537,7 +1539,7 @@ func open_menu() -> void:
 			open_social()
 		"backup":
 			SaveGame.export_to_download()
-			EventBus.toast.emit(tr("저장 파일을 내려받았습니다") if SaveGame.has_save() else tr("아직 저장한 적이 없어요. 잠자리에 들면 저장돼요"))
+			EventBus.toast.emit(tr("저장 파일을 내려받았어요") if SaveGame.has_save() else tr("아직 저장한 적이 없어요. 잠자리에 들면 저장돼요"))
 		"credits":
 			_open_credits()
 		"title":

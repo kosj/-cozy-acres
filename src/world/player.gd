@@ -68,6 +68,10 @@ var _yaw_target := 0.0
 var _mouse_cell := Vector2i.ZERO
 
 
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set(&"see_through_at", Vector3(0, -1000, 0))
+
+
 func _ready() -> void:
 	add_to_group(&"player")
 	_anim = _visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -175,6 +179,8 @@ func debug_action_length(anim: StringName, tool: int) -> float:
 func _process(delta: float) -> void:
 	_busy = maxf(_busy - delta, 0.0)
 	_smooth_visual(delta)
+	# 건물이 주인공을 가리면 그 둘레를 비워 보이게 한다(building.gdshader)
+	RenderingServer.global_shader_parameter_set(&"see_through_at", view_position() + Vector3(0, 0.9, 0))
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if _busy > 0.0:
 		pass  # 한 번 하는 동작이 재생 중
@@ -378,7 +384,7 @@ func use_tool() -> void:
 		ItemData.Kind.PLACEABLE:
 			_place(item, cell)
 		_:
-			EventBus.toast.emit(tr("%s은(는) 출하 상자에 넣어 팔 수 있습니다") % tr(item.display_name))
+			EventBus.toast.emit(tr("%s은(는) 출하 상자에 넣어 팔 수 있어요") % tr(item.display_name))
 
 
 ## 스프링클러 놓기: 빈 땅에만. 곡괭이로 다시 주울 수 있다.
@@ -421,7 +427,7 @@ func _use_tool_item(item: ItemData, cell: Vector2i) -> void:
 	elif action == &"clear" and PlayerState.half_energy(item.id):
 		cost = maxi(1, cost / 2)
 	if not PlayerState.use_energy(cost):
-		EventBus.toast.emit(tr("너무 지쳤습니다. 오늘은 쉬세요"))
+		EventBus.toast.emit(tr("너무 지쳤어요. 오늘은 쉬세요"))
 		return
 	var debris_kind := grid.debris_at(cell)
 	# 손본 괭이는 같은 방향으로 이어진 칸도 함께 간다(기력은 한 번만).
@@ -463,7 +469,7 @@ func _use_watering_can(cell: Vector2i) -> void:
 	if not grid.can_water(cell):
 		return
 	if not PlayerState.use_energy(Balance.data.tool_energy):
-		EventBus.toast.emit(tr("너무 지쳤습니다. 오늘은 쉬세요"))
+		EventBus.toast.emit(tr("너무 지쳤어요. 오늘은 쉬세요"))
 		return
 	# 손본 물뿌리개는 같은 방향으로 이어진 칸에도 물을 준다(칸마다 물 한 번, 기력은 한 번만).
 	var targets: Array[Vector2i] = []
@@ -495,7 +501,7 @@ func _refill(spot: Variant) -> void:
 		PlayerState.refill_water()
 		if spot is Vector2i:
 			EventBus.fx_requested.emit(&"water", spot)
-		EventBus.toast.emit(tr("물뿌리개를 가득 채웠습니다"))
+		EventBus.toast.emit(tr("물뿌리개를 가득 채웠어요"))
 		AudioDirector.play_sfx("sfx_water_refill"))
 
 
@@ -584,13 +590,13 @@ func _plant(item: ItemData, cell: Vector2i) -> void:
 			EventBus.fx_requested.emit(&"dirt", cell)
 			AudioDirector.play_sfx("sfx_seed_plant"))
 	elif not grid.is_tilled(cell):
-		EventBus.toast.emit(tr("괭이로 간 땅에만 심을 수 있습니다"))
+		EventBus.toast.emit(tr("괭이로 간 땅에만 심을 수 있어요"))
 
 
 func _give(id: StringName, count: int) -> bool:
 	var left := Inventory.add_item(id, count)
 	if left > 0:
-		EventBus.toast.emit(tr("가방이 가득 찼습니다"))
+		EventBus.toast.emit(tr("가방이 가득 찼어요"))
 		return false
 	AudioDirector.play_sfx("sfx_item_pickup")
 	return true
@@ -655,7 +661,7 @@ func _harvest(cell: Vector2i) -> void:
 	var crop := ItemDB.crop(crop_id)
 	# 가방에 자리가 없으면 수확하지 않는다.
 	if not Inventory.can_add(crop.product_id, crop.harvest_count + (1 if crop.extra_chance > 0.0 else 0)):
-		EventBus.toast.emit(tr("가방이 가득 찼습니다"))
+		EventBus.toast.emit(tr("가방이 가득 찼어요"))
 		return
 	_act(&"pull", -1, _apply_harvest.bind(cell, crop_id))
 

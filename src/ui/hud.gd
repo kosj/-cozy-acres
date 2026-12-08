@@ -129,6 +129,12 @@ func _process(delta: float) -> void:
 		_open_journal()
 
 
+## 세로 화면: 알림이 떠 있는 동안 창이 열리거나 닫히면(게임이 멈추거나 풀리면) 알림 자리를 다시 잡는다.
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_PAUSED or what == NOTIFICATION_UNPAUSED) and is_node_ready() and Platform.is_portrait() and _toast.modulate.a > 0.0:
+		_place_toast.call_deferred()
+
+
 func _dialogs_open() -> bool:
 	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
 	return dialogs != null and dialogs.call("is_open")
@@ -198,10 +204,33 @@ func _place_pack_chip() -> void:
 	_pack_chip.position = Vector2(_calendar.position.x + _calendar.size.x - _pack_chip.size.x, _calendar.position.y + _calendar.size.y + 8.0)
 
 
+## 주민·가방·일지 버튼을 그림만(true) 또는 그림+글자(false)로
+func _set_compact(on: bool) -> void:
+	for pair: Array in [[_menu, "주민"], [_bag, "가방"], [_journal, "일지"]]:
+		var b: Button = pair[0]
+		b.text = "" if on else tr(pair[1])
+		b.tooltip_text = tr(pair[1]) if on else ""
+		b.custom_minimum_size.x = 54.0 if on else 0.0
+		b.reset_size()
+
+
+func _button_row_end() -> float:
+	var x := MARGIN
+	for b: Button in [_menu, _bag, _journal, _pause]:
+		b.reset_size()
+		x += b.size.x + 10.0
+	return x - 10.0
+
+
 ## 화면 크기와 입력 방식에 맞춰 자리를 잡는다.
 ## 세로 화면 + 터치일 때는 핫바가 조이스틱·버튼과 겹치므로 그 위로 올린다.
 func _layout() -> void:
 	var view := size
+	_calendar.reset_size()
+	# 좁은 화면(세로 휴대폰)에서 버튼 줄이 일력에 가리면 글자를 빼고 그림만 남긴다(글자는 풍선 도움말로).
+	_set_compact(false)
+	if _button_row_end() + 12.0 > view.x - _calendar.size.x - MARGIN:
+		_set_compact(true)
 	_menu.reset_size()
 	_bag.reset_size()
 	_bag.position = Vector2(_menu.position.x + _menu.size.x + 10.0, MARGIN)
@@ -228,7 +257,10 @@ func _place_toast() -> void:
 	# 세로 화면 위쪽은 일력과 할 일 꼬리표가 차지하므로 행동 안내 위에 띄운다(엄지 가까이).
 	var top := MARGIN + 4.0
 	var x := (size.x - _toast.size.x) * 0.5
-	if Platform.is_portrait():
+	if Platform.is_portrait() and _dialogs_open():
+		# 창이 열려 있으면 창 버튼을 가리지 않게 버튼 줄 바로 아래(위쪽)에 띄운다.
+		top = MARGIN + _menu.size.y + 12.0
+	elif Platform.is_portrait():
 		top = _hotbar.position.y - 44.0 - 56.0 - _toast.size.y - 16.0
 	else:
 		# 왼쪽 위 버튼 줄과 오른쪽 위 일력 사이에 들어가면 그 사이 가운데, 아니면 버튼 줄 아래로 내린다.

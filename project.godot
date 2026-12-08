@@ -109,3 +109,7 @@ night_glow={
 "type": "float",
 "value": 0.0
 }
+see_through_at={
+"type": "vec3",
+"value": Vector3(0, -1000, 0)
+}
