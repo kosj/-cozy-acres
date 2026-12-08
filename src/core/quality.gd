@@ -54,6 +54,12 @@ const BENCH_SECONDS := 3.0
 const WATCH_SECONDS := 4.0
 ## 3D 해상도를 낮출 때 픽셀 예산에 곱하는 값과 가장 작은 배율
 const BUDGET_STEP := 0.7
+## 부드럽게 맞추기: 목표보다는 빠르지만 화면 주사율(60Hz)에 못 미치면(중앙 SMOOTH_FPS 미만이 두 번)
+## 3D 해상도만 조금씩(SOFT_STEP) 낮춘다. SOFT_FLOOR 아래로는 내리지 않는다.
+## 노트북 Radeon 610M: 중간 화질 0.85배에서 51fps, 0.7배로 낮추면 66fps(2026-12-08 비교 측정).
+const SMOOTH_FPS := 56.0
+const SOFT_STEP := 0.88
+const SOFT_FLOOR := 0.6
 const MIN_SCALE := 0.4
 
 enum _Bench { IDLE, WARMUP, MEASURE }
@@ -61,6 +67,11 @@ enum _Bench { IDLE, WARMUP, MEASURE }
 var preset: Preset = Preset.MEDIUM
 ## 자동으로 낮춘 픽셀 예산 배수(1이면 프리셋 그대로)
 var budget_factor := 1.0
+## 부드럽게 맞추기로 줄인 3D 해상도 배율(프리셋을 바꾸면 1로 돌아간다)
+var scale_factor := 1.0
+var _soft_windows := 0
+## 3D 해상도를 스스로 바꿨을 때(성능 재기 기록용)
+signal scale_changed(scale: float)
 ## 자동 조절을 끈다(테스트·사용자가 직접 고른 경우)
 var auto_adjust := true
 
@@ -153,6 +164,7 @@ func choose(name: String) -> void:
 	if NAMES.has(name):
 		auto_adjust = false
 		budget_factor = 1.0
+		scale_factor = 1.0
 		apply(NAMES[name])
 	else:
 		auto_adjust = true
@@ -167,7 +179,7 @@ func scale_for(size: Vector2i) -> float:
 	var s: Dictionary = PRESETS[preset]
 	var pixels := maxf(float(size.x) * float(size.y), 1.0)
 	var budget: float = s["pixel_budget"] * budget_factor
-	return clampf(minf(s["scale_3d"], sqrt(budget / pixels)), MIN_SCALE, 1.0)
+	return clampf(minf(s["scale_3d"], sqrt(budget / pixels)) * scale_factor, MIN_SCALE, 1.0)
 
 
 func _on_size_changed() -> void:
@@ -240,6 +252,16 @@ func _watch(delta: float) -> void:
 	_watch_dts.clear()
 	var target: float = value("target_fps")
 	_slow_windows = _slow_windows + 1 if fps < target * 0.8 else 0
+	_soft_windows = _soft_windows + 1 if fps < SMOOTH_FPS and _slow_windows == 0 else 0
+	if _soft_windows >= 2:
+		_soft_windows = 0
+		var v := get_viewport()
+		if v.scaling_3d_scale * SOFT_STEP >= SOFT_FLOOR:
+			scale_factor *= SOFT_STEP
+			v.scaling_3d_scale = scale_for(v.size)
+			print("Quality: 중앙 %.1f fps(주사율 못 미침) → 3D 해상도 %.2f배" % [fps, v.scaling_3d_scale])
+			scale_changed.emit(v.scaling_3d_scale)
+		return
 	if _slow_windows < 2:
 		return
 	_slow_windows = 0
@@ -247,8 +269,10 @@ func _watch(delta: float) -> void:
 	if scale_for(vp.size) > MIN_SCALE + 0.01:
 		budget_factor *= BUDGET_STEP
 		vp.scaling_3d_scale = scale_for(vp.size)
+		scale_changed.emit(vp.scaling_3d_scale)
 		print("Quality: 평균 %.1f fps → 3D 해상도 %.2f배" % [fps, vp.scaling_3d_scale])
 	elif preset > Preset.LOW:
 		budget_factor = 1.0
+		scale_factor = 1.0
 		print("Quality: 평균 %.1f fps → 프리셋 한 단계 낮춤" % fps)
 		apply((preset - 1) as Preset)

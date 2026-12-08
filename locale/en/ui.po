@@ -679,3 +679,6 @@ msgstr "Copy"
 
 msgid "복사했어요"
 msgstr "Copied"
+
+msgid "복사가 안 돼요. 화면을 캡처해 주세요"
+msgstr "Couldn't copy. Please take a screenshot"

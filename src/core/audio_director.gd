@@ -62,6 +62,10 @@ func _on_pack_ready(_id: StringName) -> void:
 	preload_all()
 
 
+## 이번 프레임에 읽은 소리(id와 걸린 시간). PerfProbe가 읽고 비운다.
+var loads_this_frame: PackedStringArray = []
+
+
 func preload_all() -> void:
 	_preload = _paths.keys().filter(func(id: String) -> bool: return not _cache.has(id))
 
@@ -177,8 +181,11 @@ func _stream(id: String) -> AudioStream:
 	var path: String = _paths.get(id, "")
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return null
+	var t := Time.get_ticks_usec()
 	var s := load(path) as AudioStream
 	_cache[id] = s
+	# 성능 재기(PerfProbe)가 긴 프레임 옆에 무엇을 읽었는지 적을 수 있게 남긴다.
+	loads_this_frame.append("%s %.0fms" % [id, (Time.get_ticks_usec() - t) / 1000.0])
 	return s
 
 

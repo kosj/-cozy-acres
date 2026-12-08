@@ -82,6 +82,14 @@ func _ready() -> void:
 		EventBus.connect(sig, _on_event.bind(sig))
 	ab = ab or requested_ab()
 	GameClock.game_minutes_per_second = GameClock.default_speed() * (1.0 if ab else 6.0)
+	# 긴 프레임의 원인 찾기: 이번 프레임에 새로 생긴 노드 종류
+	get_tree().node_added.connect(func(n: Node) -> void:
+		if _t >= WARMUP_SEC and not _done and not (n is Control) and _tags.size() < 24:
+			var k := "+" + n.get_class()
+			if not _tags.has(k):
+				_tags.append(k))
+	Quality.scale_changed.connect(func(sc: float) -> void:
+		_quality_log.append("%.0f초 3D %.2f배" % [_t, sc]))  # notr
 	EventBus.quality_changed.connect(func(p: int) -> void:
 		_quality_log.append("%.0f초 %s %.2f배" % [_t, Quality.NAMES.find_key(p), get_viewport().scaling_3d_scale]))  # notr
 	if ab:
@@ -122,9 +130,13 @@ func _process(delta: float) -> void:
 		_t += delta
 		_tags = PackedStringArray()
 		_new_now = PackedStringArray()
+		AudioDirector.loads_this_frame.clear()
 		_bot(delta)
 		return
 	_frames.append(ms)
+	for l in AudioDirector.loads_this_frame:
+		_tags.append("소리 " + l)  # notr
+	AudioDirector.loads_this_frame.clear()
 	_script_ms.append((Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0)
 	if ab:
 		_ab_step(delta, ms)
@@ -392,6 +404,16 @@ func _finish() -> void:
 		get_tree().quit(0)
 
 
+## 클립보드에 넣는다. 웹은 브라우저마다 막는 길이 달라서(앱 안 브라우저·iframe) 숨긴 글상자 + execCommand 로 먼저 하고,
+## 안 되면 navigator.clipboard 를 쓴다. 성공 여부를 돌려준다(웹에서 비동기 쪽은 성공으로 친다).
+static func copy_text(text: String) -> bool:
+	if not OS.has_feature("web"):
+		DisplayServer.clipboard_set(text)
+		return true
+	var js := "(function(t){try{var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=document.execCommand('copy');document.body.removeChild(a);if(ok)return true;}catch(e){}try{if(navigator.clipboard){navigator.clipboard.writeText(t);return true;}}catch(e){}return false;})(%s)" % JSON.stringify(text)
+	return bool(JavaScriptBridge.eval(js, true))
+
+
 ## 한 줄 요약(복사해서 보내기 좋게). 기기·화질·화면 크기와 프레임 시간.
 func report_text(summary: Dictionary, top: Array) -> String:
 	var vp := get_viewport()
@@ -469,8 +491,7 @@ func _show_result(summary: Dictionary, top: Array) -> void:
 	var copy := Button.new()
 	copy.text = tr("복사")
 	copy.pressed.connect(func() -> void:
-		DisplayServer.clipboard_set(text)
-		copy.text = tr("복사했어요"))
+		copy.text = tr("복사했어요") if copy_text(text) else tr("복사가 안 돼요. 화면을 캡처해 주세요"))
 	row.add_child(copy)
 	var close := Button.new()
 	close.text = tr("닫기")

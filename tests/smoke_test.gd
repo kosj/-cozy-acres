@@ -64,6 +64,12 @@ func _ready() -> void:
 	for i in 4:
 		dts.append(0.6)
 	_expect(QS.steady_fps(dts) > 55.0, "끊김 몇 번 섞인 60fps는 그대로 60fps로 본다 (%.0f)" % QS.steady_fps(dts))
+	# 부드럽게 맞추기: 3D 해상도 배율을 곱한다
+	var sf0: float = Quality.scale_factor
+	var base_sc: float = Quality.scale_for(Vector2i(800, 1200))
+	Quality.scale_factor = 0.88
+	_expect(absf(Quality.scale_for(Vector2i(800, 1200)) - base_sc * 0.88) < 0.001 or Quality.scale_for(Vector2i(800, 1200)) == Quality.MIN_SCALE, "부드럽게 맞추기 배율이 3D 해상도에 곱해진다")
+	Quality.scale_factor = sf0
 	var phone := Quality.scale_for(Vector2i(1170, 2532))
 	_expect(phone < 0.5 and phone >= Quality.MIN_SCALE, "휴대폰 화면에서 3D 해상도가 픽셀 예산에 맞춰진다 (%.2f배, %.2f백만 픽셀)" % [phone, 1170 * 2532 * phone * phone / 1e6])
 
