@@ -69,6 +69,17 @@ static func requested_seconds() -> float:
 	return 0.0
 
 
+## 주소의 &clock=1659 처럼 시작 시각(시분)을 정한다(시간 바뀌는 순간 재기용). 없으면 -1
+static func requested_clock() -> int:
+	if not OS.has_feature("web"):
+		return -1
+	var m := RegEx.create_from_string("[?&]clock=(\\d{3,4})").search(str(JavaScriptBridge.eval("window.location.search", true)))
+	if m == null:
+		return -1
+	var v := int(m.get_string(1))
+	return (v / 100) * 60 + v % 100
+
+
 static func requested_ab() -> bool:
 	if OS.has_feature("web"):
 		return RegEx.create_from_string("[?&]ab(?:[=&]|$)").search(str(JavaScriptBridge.eval("window.location.search", true))) != null
@@ -87,6 +98,7 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("(function(){if(window.__caAwayN!==undefined)return;window.__caAwayN=0;document.addEventListener('visibilitychange',function(){if(document.hidden)window.__caAwayN++;});})()", true)
 	ab = ab or requested_ab()
+	_clock = requested_clock()
 	GameClock.game_minutes_per_second = GameClock.default_speed() * (1.0 if ab else 6.0)
 	# 긴 프레임의 원인 찾기: 이번 프레임에 새로 생긴 노드 종류
 	get_tree().node_added.connect(func(n: Node) -> void:
@@ -146,6 +158,7 @@ func _was_away() -> bool:
 
 
 var _away_seen := 0
+var _clock := -1
 
 
 func _process(delta: float) -> void:
@@ -174,6 +187,9 @@ func _process(delta: float) -> void:
 		AudioDirector.loads_this_frame.clear()
 		_bot(delta)
 		return
+	if _clock >= 0:
+		GameClock.minutes = _clock
+		_clock = -1
 	_frames.append(ms)
 	for l in AudioDirector.loads_this_frame:
 		_tags.append("소리 " + l)  # notr
@@ -431,6 +447,8 @@ func _finish() -> void:
 		summary["ab"] = phases
 	for line in _ab_lines(summary):
 		print("[Probe] " + line)
+	var mp: AudioStreamPlayer = AudioDirector._music[AudioDirector._music_idx]
+	print("[Probe] 배경음 %s 재생 중 %s, 위치 %.1f초 / 튼 뒤 %.1f초, 소리 켜짐 %s" % [AudioDirector._music_id, mp.playing, mp.get_playback_position(), (Time.get_ticks_msec() - AudioDirector.music_started_ms) / 1000.0, AudioDirector.unlocked])
 	print("[Probe] 끝: 프레임 %d개(%.0ffps), 중앙 %.1fms, 99%% %.1fms, 최대 %.0fms, %.0fms 넘은 프레임 %d개(플레이 중 %d, 그중 처음 보인 그림과 겹침 %d)" % [
 		n, summary["fps"], summary["median_ms"], summary["p99_ms"], summary["max_ms"], LONG_MS, _spikes.size(), playing.size(), with_new.size()])
 	var top := playing.duplicate()

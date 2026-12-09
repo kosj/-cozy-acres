@@ -20,6 +20,8 @@ var _amb: Array[AudioStreamPlayer] = []
 var _music_idx := 0
 var _amb_idx := 0
 var _music_id := ""
+## 지금 배경음을 튼 시각(ms). 성능 재기에서 소리가 밀리지 않고 나오는지 볼 때 쓴다.
+var music_started_ms := 0
 var _amb_id := ""
 var _sfx: Array[AudioStreamPlayer] = []
 var _ui: AudioStreamPlayer
@@ -49,8 +51,8 @@ func _ready() -> void:
 		if packs:
 			packs.pack_ready.connect(_on_pack_ready)).call_deferred()
 	for i in 2:
-		_music.append(_make_player(&"Music"))
-		_amb.append(_make_player(&"Ambience"))
+		_music.append(_make_player(&"Music", true))
+		_amb.append(_make_player(&"Ambience", true))
 	for i in SFX_VOICES:
 		_sfx.append(_make_player(&"SFX"))
 	_ui = _make_player(&"UI")
@@ -88,6 +90,7 @@ func play_music(id: String, fade: float = DEFAULT_FADE) -> void:
 		return
 	_music_id = id
 	_music_idx = _crossfade(_music, _music_idx, id, fade)
+	music_started_ms = Time.get_ticks_msec()
 
 
 func play_ambience(id: String, fade: float = DEFAULT_FADE) -> void:
@@ -168,7 +171,11 @@ func _crossfade(players: Array[AudioStreamPlayer], current: int, id: String, fad
 		return next_idx
 	new.stream = stream
 	new.volume_db = -60.0
+	var t := Time.get_ticks_usec()
 	new.play()
+	var ms := (Time.get_ticks_usec() - t) / 1000.0
+	if ms >= 5.0:
+		loads_this_frame.append("틀기 %s %.0fms" % [id, ms])  # notr (성능 기록용)
 	create_tween().tween_property(new, "volume_db", 0.0, fade)
 	return next_idx
 
@@ -189,9 +196,15 @@ func _stream(id: String) -> AudioStream:
 	return s
 
 
-func _make_player(bus: StringName) -> AudioStreamPlayer:
+## long=true(배경음·환경음)는 조금씩 풀면서 튼다(PLAYBACK_TYPE_STREAM).
+## 웹의 기본(Sample)은 처음 틀 때 곡 전체를 한꺼번에 풀어 브라우저에 넘겨서, 2~3분 곡 하나에 PC 브라우저 0.4초,
+## 휴대폰 0.5초 멈췄고(17:00 저녁 곡, 20:00 밤 곡) 곡마다 PCM 40MB가 넘게 들었다(2026-12-09).
+## 짧은 효과음은 Sample 그대로(지연이 적고 화면이 끊겨도 소리가 안 끊긴다).
+func _make_player(bus: StringName, long := false) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.bus = bus
+	if long:
+		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(p)
 	return p
 

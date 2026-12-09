@@ -26,6 +26,7 @@ config/custom_user_dir_name="CozyAcres"
 [audio]
 
 buses/default_bus_layout="res://default_bus_layout.tres"
+driver/output_latency.web=150
 
 [autoload]
 
