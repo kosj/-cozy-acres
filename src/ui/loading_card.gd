@@ -31,6 +31,14 @@ func _ready() -> void:
 	st.content_margin_bottom = 16
 	_card.add_theme_stylebox_override("panel", st)
 	add_child(_card)
+	# 그림 아이콘을 모두 한 번씩 카드 뒤에 아주 작고 흐리게 그려 둔다. 처음 그리는 모양(예: 밤이 되어
+	# 일력에 처음 뜨는 달)은 그 순간 브라우저가 그리기 셰이더를 새로 만들어 휴대폰에서 0.2초 멈췄다(2026-12-09 19:57).
+	var warm := HBoxContainer.new()
+	warm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	warm.modulate.a = 0.02
+	for k in InkIcon.Kind.values():
+		warm.add_child(InkIcon.new(k, 3.0))
+	_card.add_child(warm)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 8)
