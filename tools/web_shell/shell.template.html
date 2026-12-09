@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
@@ -62,7 +62,9 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
-  const ko = (navigator.language || '').toLowerCase().startsWith('ko');
+  // 게임에서 고른 언어(Locale 이 localStorage 에 남긴다). 처음이면 영어.
+  let ko = false;
+  try { ko = localStorage.getItem('cozyAcresLang') === 'ko'; } catch (e) {}
   const T = ko
     ? { loading: '불러오는 중', preparing: '밭을 고르는 중', failed: '게임을 열지 못했어요' }
     : { loading: 'Loading', preparing: 'Preparing the farm', failed: "The game couldn't start" };

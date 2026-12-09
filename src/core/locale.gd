@@ -1,13 +1,13 @@
 extends Node
 ## 게임 언어(한국어/영어) 고르기와 저장.
 ## 코드의 글은 한국어 원문을 그대로 쓰고 tr("…")로 감싼다. 영어는 locale/en/*.po 에 있다.
-## 처음에는 저장된 설정을, 없으면 기기(웹은 브라우저) 언어를 보고 고른다: 한국어면 ko, 아니면 en.
+## 처음에는 저장된 설정을 쓰고, 없으면 영어로 시작한다(기본 언어 영어, 2026-12-10). 한국어는 설정에서 고른다.
 
 signal language_changed(code: String)
 
-const LANGUAGES := {"ko": "한국어", "en": "English"}  # notr: 언어 이름은 그 언어로 쓴다
+const LANGUAGES := {"en": "English", "ko": "한국어"}  # notr: 언어 이름은 그 언어로 쓴다
 const SETTINGS_PATH := "user://settings.cfg"
-const FALLBACK := "ko"
+const FALLBACK := "en"
 
 var _language := FALLBACK
 
@@ -44,14 +44,17 @@ func set_language(code: String, save := true) -> void:
 		language_changed.emit(code)
 
 
-## 기기 언어로 고른다. 한국어가 아니면 영어.
+## 처음 켤 때 언어: 기기 언어와 상관없이 영어.
 static func detect() -> String:
-	return "ko" if OS.get_locale_language() == "ko" else "en"
+	return "en"
 
 
 func _apply(code: String) -> void:
 	_language = code
 	TranslationServer.set_locale(code)
+	# 웹 첫 화면(엔진이 뜨기 전 불러오기 카드)이 같은 언어로 나오게 브라우저에 남긴다(tools/web_shell).
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{localStorage.setItem('cozyAcresLang','%s')}catch(e){}" % code, true)
 
 
 func _load_saved() -> String:

@@ -14,7 +14,8 @@
 
 `Locale` 자동 로드(`src/core/locale.gd`)가 정한다.
 - 저장된 설정(`user://settings.cfg`)이 있으면 그 언어.
-- 없으면 기기 언어(웹은 브라우저 언어)가 한국어면 한국어, 아니면 영어.
+- 없으면 영어로 시작한다(기기·브라우저 언어와 상관없이, 2026-12-10). 한국어는 첫 화면이나 설정에서 고른다.
+- 웹: 고른 언어를 localStorage `cozyAcresLang` 에도 남겨, 엔진이 뜨기 전 불러오기 카드(web/shell.html)도 같은 언어로 나온다.
 - `Locale.set_language("en")`으로 바꾸면 저장되고 `Locale.language_changed`가 나간다.
 
 대신 보여 줄 언어(`internationalization/locale/fallback`)는 비워 둔다(`""`). 번역이 없으면 원문(한국어)이 나온다.
