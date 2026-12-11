@@ -99,8 +99,11 @@ func _ready() -> void:
 		if f.ends_with(".import") or f.ends_with(".uid"):
 			continue
 		var rel := f.trim_prefix("res://")
+		# 배경음은 묶음 대신 빌드 옆 music/ 에 둔다(브라우저 <audio> 가 받는다, src/core/audio_director.gd).
+		if rel.begins_with("assets/audio/music/"):
+			continue
 		for pat in web_excl:
-			if rel.match(pat) and not town_files.has(f):
+			if rel.match(pat) and not town_files.has(f) and not missing_town.has(rel):
 				missing_town.append(rel)
 	_expect(web_excl.size() > 5 and missing_town.is_empty(), "웹에서 뺀 파일이 모두 마을 묶음에 있다%s" % ("" if missing_town.is_empty() else " — 빠짐: " + ", ".join(missing_town)))
 
