@@ -72,11 +72,18 @@ VARCO Sound(NCSOFT)의 음악 생성으로 8곡을 만든다(연주곡, 생성 �
 
 출시 게임에 쓰기 전에 사용 중인 ElevenLabs 요금제의 상업 이용 조건을 확인한다.
 
-## 웹 재생 방식(2026-12-09)
+## 웹 재생 방식(2026-12-11)
 
-- 배경음·환경음은 `PLAYBACK_TYPE_STREAM`(조금씩 풀며 틀기), 효과음·UI음은 웹 기본 Sample.
-  Sample은 처음 틀 때 곡 전체를 한꺼번에 풀어 브라우저에 넘긴다: PC 브라우저에서 저녁 곡 412ms, 밤 곡 460ms,
-  밤 환경음 79ms 멈췄고 휴대폰은 17:00·20:00에 0.5초씩 멈췄다. 곡마다 PCM 40MB 넘게 든다.
-- 스레드 없는 웹 빌드는 스트림 소리를 메인 루프에서 섞으므로 프레임이 오래 멈추면 음악이 잠깐 끊길 수 있다.
-  그래서 `audio/driver/output_latency.web=150`(기본 50)으로 여유를 둔다. 효과음은 Sample이라 이 지연과 상관없다.
-- 성능 재기 보고서에 5ms 넘게 걸린 `틀기 <id>`가 찍힌다. `&clock=1658`로 시작 시각을 정해 바뀌는 순간을 잴 수 있다.
+참고: Godot "Web export in 4.3" 진행 보고 — 스레드 없는 웹 빌드에서 Stream 재생은 메인 스레드에서 프레임마다 섞어서
+프레임이 떨어지면 소리가 깨진다. 그래서 웹 기본이 Sample 이고, 느린 기기는 레벨을 불러올 때
+`AudioServer.register_stream_as_sample()` 로 미리 바꿔 두라고 권한다.
+
+- 배경음: 웹 첫 화면(`tools/web_shell/shell.template.html`)의 `window.cozyMusic` 이 브라우저 `<audio>` 로
+  빌드 옆 `music/*.mp3` 를 받아 가며 튼다(Web Audio 게인으로 크기·교차 전환, iOS 도 됨). 게임 묶음(.pck)에서 뺐다
+  (첫 묶음 25.4→21.4MB, 마을 묶음 27.4→15.3MB). 빌드할 때 `assets/audio/music/*.mp3` 를 `build/web/music/` 에 복사한다.
+  전체·배경음 크기 설정은 0.25초마다 `cozyMusic.setVolume` 으로 옮긴다. 첫 터치(pointerdown·keydown 등) 때 소리를 연다.
+- 효과음·UI음·환경음: 웹 기본 Sample. 첫 화면에 머무는 동안 효과음을 한 프레임에 하나씩, 나머지(환경음, 게임 중 받은 소리)는
+  불러오기 카드가 떠 있을 때 한꺼번에 Sample 로 바꾼다(`register_pending_samples`, PC 브라우저 58개 약 1초).
+- 2026-12-09 에 배경음·환경음을 Stream 으로 바꿨다가(17:00·20:00 멈춤 때문) 게임 중 소리가 끊겨 위 방식으로 바꿨다.
+- PC(윈도우)판은 그대로: 소리 스레드가 따로 돌아 Stream 으로 문제없다.
+- 웹 검사(`tests/web/smoke.py`)가 마을에서 키를 누른 뒤 배경음이 실제로 흐르는지(`cozyMusic.state()`) 본다.

@@ -6,6 +6,14 @@ extends Node
 ##
 ## 웹 브라우저는 사용자가 화면을 누르기 전에는 소리를 내지 않으므로,
 ## 첫 화면(boot)에서 탭을 받은 뒤 unlock()을 부른다.
+##
+## 웹(스레드 없는 빌드)에서 소리 내는 법(2026-12-11, 참고: Godot "Web export in 4.3" 글):
+## - 배경음: 웹 첫 화면(web/shell.html)의 window.cozyMusic 이 브라우저 <audio> 로 music/*.mp3 를 받아 가며 튼다.
+##   Godot 의 Stream 재생은 메인 스레드에서 프레임마다 섞어서 프레임이 늦으면 소리가 끊기고, 기본 Sample 재생은
+##   처음 틀 때 곡 전체를 풀어 0.4~0.5초 멈춘다. 배경음 파일은 게임 묶음(.pck)에 넣지 않고 빌드 옆 music/ 에 둔다.
+## - 효과음·UI음·환경음: 웹 기본 Sample(브라우저 Web Audio 가 따로 튼다, 화면이 늦어도 안 끊김).
+##   처음 틀 때 Sample 로 바꾸는(풀어 넘기는) 시간이 걸리므로, 불러오기 카드가 떠 있는 동안 미리 바꿔 둔다
+##   (register_pending_samples, World 가 부른다).
 
 const MANIFEST_PATH := "res://data/audio_manifest.csv"
 const SFX_VOICES := 12
@@ -28,6 +36,12 @@ var _ui: AudioStreamPlayer
 var _sfx_next := 0
 ## 미리 불러 둘 소리 id(첫 화면에서 조금씩). 처음 나는 소리마다 파일을 읽느라 멈칫하지 않게 한다.
 var _preload: Array = []
+## 웹: 배경음을 브라우저 <audio>(window.cozyMusic)로 트는가
+var web_music := false
+var _web_gain := -1.0
+var _web_gain_t := 0.0
+## 웹: 불러왔지만 아직 Sample 로 바꾸지 않은 소리 id(불러오기 카드가 뜰 때 바꾼다)
+var _unregistered: Array[String] = []
 
 
 ## 메뉴의 소리 묶음: 효과음(효과·UI), 배경음(음악·환경음). 버스 기본 크기(default_bus_layout)에 곱한다.
@@ -45,14 +59,16 @@ func _ready() -> void:
 		_apply_group(group)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_manifest()
+	if OS.has_feature("web"):
+		web_music = bool(JavaScriptBridge.eval("!!window.cozyMusic", true))
 	# 뒤 순서 autoload 라 다음 프레임에 잇는다.
 	(func() -> void:
 		var packs := get_node_or_null("/root/ContentPacks")
 		if packs:
 			packs.pack_ready.connect(_on_pack_ready)).call_deferred()
 	for i in 2:
-		_music.append(_make_player(&"Music", true))
-		_amb.append(_make_player(&"Ambience", true))
+		_music.append(_make_player(&"Music"))
+		_amb.append(_make_player(&"Ambience"))
 	for i in SFX_VOICES:
 		_sfx.append(_make_player(&"SFX"))
 	_ui = _make_player(&"UI")
@@ -69,15 +85,70 @@ var loads_this_frame: PackedStringArray = []
 
 
 func preload_all() -> void:
-	_preload = _paths.keys().filter(func(id: String) -> bool: return not _cache.has(id))
+	_preload = _paths.keys().filter(func(id: String) -> bool: return not _cache.has(id) and not _is_web_music(id))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if web_music:
+		_sync_web_volume(delta)
 	if _preload.is_empty():
+		# 웹: 첫 화면(아직 장소가 없을 때)에서는 효과음을 한 프레임에 하나씩 Sample 로 바꿔 둔다(작아서 몇 ms).
+		# 게임 중에 받은 소리는 다음 불러오기 카드 때 바꾼다(register_pending_samples).
+		# 환경음(긴 소리, 0.1초 넘게 걸린다)은 불러오기 카드 때로 미룬다.
+		if OS.has_feature("web") and World.current_scene() == null:
+			for i in range(_unregistered.size() - 1, -1, -1):
+				if _unregistered[i].begins_with("amb_"):
+					continue
+				var s: AudioStream = _cache.get(_unregistered[i])
+				_unregistered.remove_at(i)
+				if s and not AudioServer.is_stream_registered_as_sample(s):
+					AudioServer.register_stream_as_sample(s)
+				break
 		return
 	var start := Time.get_ticks_usec()
 	while not _preload.is_empty() and Time.get_ticks_usec() - start < 3000:
 		_stream(_preload.pop_back())
+
+
+## 웹: 배경음 id 는 게임 묶음에 없고 브라우저가 직접 받는다
+func _is_web_music(id: String) -> bool:
+	return web_music and id.begins_with("mus_")
+
+
+## 웹: Master·Music 버스 크기(설정 슬라이더·끄기)를 브라우저 배경음에 옮긴다(0.25초마다).
+func _sync_web_volume(delta: float) -> void:
+	_web_gain_t -= delta
+	if _web_gain_t > 0.0:
+		return
+	_web_gain_t = 0.25
+	var music := AudioServer.get_bus_index(&"Music")
+	var g := 0.0
+	if not AudioServer.is_bus_mute(0) and (music < 0 or not AudioServer.is_bus_mute(music)):
+		g = db_to_linear(AudioServer.get_bus_volume_db(0) + (AudioServer.get_bus_volume_db(music) if music >= 0 else 0.0))
+	if absf(g - _web_gain) > 0.001:
+		_web_gain = g
+		JavaScriptBridge.eval("window.cozyMusic.setVolume(%f)" % g, true)
+
+
+## 웹: 불러온 효과음·환경음을 Sample 로 바꿔 둔다(한 번에 다). 불러오기 카드가 떠 있을 때 부른다.
+## 바꾸지 않은 소리는 처음 틀 때 바뀌며 그 프레임이 멈칫한다(환경음 하나에 휴대폰 0.1~0.2초).
+func register_pending_samples() -> void:
+	if not OS.has_feature("web"):
+		return
+	# 아직 안 읽은 소리도 지금 읽는다(카드가 가리고 있으니 멈춰도 괜찮다).
+	for id: String in _preload:
+		_stream(id)
+	_preload.clear()
+	var t := Time.get_ticks_usec()
+	var n := 0
+	for id in _unregistered:
+		var s: AudioStream = _cache.get(id)
+		if s and not AudioServer.is_stream_registered_as_sample(s):
+			AudioServer.register_stream_as_sample(s)
+			n += 1
+	_unregistered.clear()
+	if n > 0:
+		print("[AudioDirector] 소리 %d개를 미리 Sample 로 바꿈 %.0fms" % [n, (Time.get_ticks_usec() - t) / 1000.0])
 
 
 func unlock() -> void:
@@ -85,6 +156,16 @@ func unlock() -> void:
 
 
 func play_music(id: String, fade: float = DEFAULT_FADE) -> void:
+	if web_music:
+		if id == _music_id:
+			return
+		var path: String = _paths.get(id, "")
+		if path.is_empty():
+			return
+		_music_id = id
+		music_started_ms = Time.get_ticks_msec()
+		JavaScriptBridge.eval("window.cozyMusic.play(%s, %f)" % [JSON.stringify("music/" + path.get_file()), fade], true)
+		return
 	# 같은 곡이 이미 나오면 그대로. 파일이 아직 없어(웹 마을 묶음을 받는 중) 못 틀었으면 다음에 다시 시도한다.
 	if id == _music_id and _music[_music_idx].playing:
 		return
@@ -191,20 +272,18 @@ func _stream(id: String) -> AudioStream:
 	var t := Time.get_ticks_usec()
 	var s := load(path) as AudioStream
 	_cache[id] = s
+	if OS.has_feature("web") and s:
+		_unregistered.append(id)
 	# 성능 재기(PerfProbe)가 긴 프레임 옆에 무엇을 읽었는지 적을 수 있게 남긴다.
 	loads_this_frame.append("%s %.0fms" % [id, (Time.get_ticks_usec() - t) / 1000.0])
 	return s
 
 
-## long=true(배경음·환경음)는 조금씩 풀면서 튼다(PLAYBACK_TYPE_STREAM).
-## 웹의 기본(Sample)은 처음 틀 때 곡 전체를 한꺼번에 풀어 브라우저에 넘겨서, 2~3분 곡 하나에 PC 브라우저 0.4초,
-## 휴대폰 0.5초 멈췄고(17:00 저녁 곡, 20:00 밤 곡) 곡마다 PCM 40MB가 넘게 들었다(2026-12-09).
-## 짧은 효과음은 Sample 그대로(지연이 적고 화면이 끊겨도 소리가 안 끊긴다).
-func _make_player(bus: StringName, long := false) -> AudioStreamPlayer:
+## 재생 방식은 기본값: 웹은 Sample(브라우저가 따로 튼다), PC 는 Stream(소리 스레드).
+## 2026-12-09 에 웹 배경음·환경음을 Stream 으로 바꿨다가, 스레드 없는 웹에서 프레임이 늦으면 소리가 끊겨 되돌렸다.
+func _make_player(bus: StringName) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.bus = bus
-	if long:
-		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(p)
 	return p
 

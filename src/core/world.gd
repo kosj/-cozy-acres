@@ -358,6 +358,8 @@ func _show_loading() -> void:
 	# 다음 프레임 처리 직전이면 앞 프레임이 그려진 뒤다(헤드리스에서도 멈추지 않게 frame_post_draw 대신).
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# 카드가 화면을 가린 동안 웹 소리를 미리 Sample 로 바꿔 둔다(처음 틀 때 멈칫하지 않게).
+	AudioDirector.register_pending_samples()
 
 
 ## 지금 "불러오는 중" 카드가 떠 있는지(검사용)

@@ -147,7 +147,9 @@ jobs:
           json.dump({"town": {"file": "town.pck", "sha256": sha, "bytes": os.path.getsize(p)}}, open("build/web/packs.json", "w"))
           print(open("build/web/packs.json").read())
           EOF
-          ls -la build/web
+          # 배경음은 묶음에 넣지 않고 빌드 옆에 둔다. 브라우저 <audio> 가 받아 가며 튼다(src/core/audio_director.gd).
+          mkdir -p build/web/music && cp assets/audio/music/*.mp3 build/web/music/
+          ls -la build/web build/web/music
 
       - name: Pack split test (main pack + town pack are complete)
         # 프로젝트 폴더 밖에서 돌려야 한다(안에서 돌리면 res:// 가 폴더의 파일도 보여서 묶음 검사가 틀린다).

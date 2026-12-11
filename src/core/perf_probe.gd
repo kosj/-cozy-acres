@@ -447,8 +447,11 @@ func _finish() -> void:
 		summary["ab"] = phases
 	for line in _ab_lines(summary):
 		print("[Probe] " + line)
-	var mp: AudioStreamPlayer = AudioDirector._music[AudioDirector._music_idx]
-	print("[Probe] 배경음 %s 재생 중 %s, 위치 %.1f초 / 튼 뒤 %.1f초, 소리 켜짐 %s" % [AudioDirector._music_id, mp.playing, mp.get_playback_position(), (Time.get_ticks_msec() - AudioDirector.music_started_ms) / 1000.0, AudioDirector.unlocked])
+	if AudioDirector.web_music:
+		print("[Probe] 배경음 %s 브라우저 %s" % [AudioDirector._music_id, str(JavaScriptBridge.eval("window.cozyMusic.state()", true))])
+	else:
+		var mp: AudioStreamPlayer = AudioDirector._music[AudioDirector._music_idx]
+		print("[Probe] 배경음 %s 재생 중 %s, 위치 %.1f초 / 튼 뒤 %.1f초, 소리 켜짐 %s" % [AudioDirector._music_id, mp.playing, mp.get_playback_position(), (Time.get_ticks_msec() - AudioDirector.music_started_ms) / 1000.0, AudioDirector.unlocked])
 	print("[Probe] 끝: 프레임 %d개(%.0ffps), 중앙 %.1fms, 99%% %.1fms, 최대 %.0fms, %.0fms 넘은 프레임 %d개(플레이 중 %d, 그중 처음 보인 그림과 겹침 %d)" % [
 		n, summary["fps"], summary["median_ms"], summary["p99_ms"], summary["max_ms"], LONG_MS, _spikes.size(), playing.size(), with_new.size()])
 	var top := playing.duplicate()

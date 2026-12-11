@@ -55,6 +55,84 @@ $GODOT_HEAD_INCLUDE
     <p class="cozy-error" id="cozy-error"></p>
   </div>
 </div>
+<script>
+// 웹 배경음: 브라우저 자체 오디오(<audio>)가 music/*.mp3 를 조금씩 받아 풀면서 튼다(2026-12-11).
+// 스레드 없는 웹 빌드에서 Godot 의 Stream 재생은 메인 스레드에서 프레임마다 섞어서 프레임이 늦으면 소리가 끊기고,
+// 기본 Sample 재생은 처음 틀 때 곡 전체를 한꺼번에 풀어 0.4~0.5초 멈춘다. <audio> 는 둘 다 없다.
+// 소리 크기·교차 전환은 Web Audio 게인으로 한다(iOS 는 <audio>.volume 을 바꿀 수 없다).
+// 게임(AudioDirector)이 play(url, 초)·setVolume(0~)·state() 를 부른다.
+window.cozyMusic = (function () {
+  let ctx = null, master = null, cur = -1, pending = null, vol = 1, armed = false;
+  const chans = [];
+  // 아주 짧은 무음 wav: 첫 터치 때 <audio> 를 한 번 틀어 두어야 iOS 가 나중에 소리를 낸다.
+  const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  function setup() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = vol;
+    master.connect(ctx.destination);
+    for (let i = 0; i < 2; i++) {
+      const el = new Audio();
+      el.loop = true;
+      el.preload = 'auto';
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      ctx.createMediaElementSource(el).connect(g);
+      g.connect(master);
+      chans.push({ el: el, g: g, url: '' });
+    }
+  }
+  function arm() {
+    setup();
+    if (!ctx) return;
+    if (ctx.state !== 'running') ctx.resume();
+    if (!armed) {
+      armed = true;
+      chans.forEach(function (c) { if (!c.url) { c.el.src = SILENT; c.el.play().catch(function () {}); } });
+    }
+    if (pending) { const p = pending; pending = null; play(p.url, p.fade); }
+  }
+  ['pointerdown', 'mousedown', 'touchend', 'keydown'].forEach(function (e) {
+    window.addEventListener(e, arm, { capture: true });
+  });
+  function ramp(g, to, f) {
+    const t = ctx.currentTime;
+    g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(to, t + f);
+  }
+  function play(url, fade) {
+    if (!armed || !ctx) { pending = { url: url, fade: fade }; return; }
+    if (cur >= 0 && chans[cur].url === url) return;
+    const f = Math.max(Number(fade) || 0, 0.01);
+    if (cur >= 0) {
+      const o = chans[cur];
+      ramp(o.g, 0, f);
+      setTimeout(function () { if (chans[cur] !== o) { o.el.pause(); o.url = ''; } }, f * 1000 + 200);
+    }
+    cur = (cur + 1) % 2;
+    const c = chans[cur];
+    c.url = url;
+    c.el.src = url;
+    c.el.play().catch(function () { if (c.url === url) { c.url = ''; pending = { url: url, fade: fade }; } });
+    c.g.gain.setValueAtTime(0, ctx.currentTime);
+    ramp(c.g, 1, f);
+  }
+  function setVolume(v) {
+    vol = v;
+    if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+  }
+  function state() {
+    const c = cur >= 0 ? chans[cur] : null;
+    return JSON.stringify({ url: c ? c.url : '', t: c ? c.el.currentTime : 0, paused: c ? c.el.paused : true,
+      ctx: ctx ? ctx.state : 'none', pending: pending ? pending.url : '' });
+  }
+  return { play: play, setVolume: setVolume, state: state, arm: arm };
+})();
+</script>
 <script src="$GODOT_URL"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
