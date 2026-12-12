@@ -75,3 +75,8 @@ mus_winter,music,music/mus_winter.mp3,varco,1,150,,"Gentle snowy winter backgrou
 mus_town,music,music/mus_town.mp3,varco,1,150,,"Friendly small village plaza background music for a cozy farming game, accordion and acoustic guitar, light bouncy rhythm, 105 BPM, warm, instrumental, loop-friendly",in_game
 mus_evening,music,music/mus_evening.mp3,varco,1,150,,"Calm evening farm music, soft piano and warm cello, slow, 72 BPM, reflective and cozy, instrumental, loop-friendly",in_game
 mus_night,music,music/mus_night.mp3,varco,1,150,,"Quiet night music, music box and soft pad, very slow, 60 BPM, sleepy and peaceful, instrumental, loop-friendly",in_game
+sfx_dog_bark,animal,sfx/sfx_dog_bark.wav,varco,0,0.5,,"Single happy yip from a small puppy",done
+sfx_dog_happy,animal,sfx/sfx_dog_happy.wav,varco,0,1.2,,"Happy whimpering of a small puppy being petted",done
+sfx_letter_open,ui,sfx/sfx_letter_open.wav,varco,0,1.15,,"Soft rustling of a paper letter being unfolded",done
+sfx_cook,home,sfx/sfx_cook.wav,varco,0,1.4,,"Sizzle and gentle bubbling sounds from an iron pot",done
+sfx_mailbox,home,sfx/sfx_mailbox.wav,varco,0,0.5,,"Opening a small wooden mailbox lid with a light creak",done

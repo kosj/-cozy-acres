@@ -105,9 +105,14 @@ func rest(passed_out: bool, bed_minutes: int = 0) -> void:
 
 # ---------------------------------------------------------------- 먹기
 
-## 이 물건을 먹으면 차는 기력. 0 이면 못 먹는다. 거둔 작물만 먹을 수 있고, 비쌀수록 많이 찬다.
+## 이 물건을 먹으면 차는 기력. 0 이면 못 먹는다. 거둔 작물(비쌀수록 많이)과 요리만 먹을 수 있다.
 static func eat_energy(item: ItemData) -> int:
-	if item == null or item.kind != ItemData.Kind.PRODUCE:
+	if item == null:
+		return 0
+	# 요리는 정해진 만큼 찬다(가마솥 요리, Cooking)
+	if item.kind == ItemData.Kind.FOOD:
+		return item.energy
+	if item.kind != ItemData.Kind.PRODUCE:
 		return 0
 	# 물고기는 날로 먹지 않는다(팔거나 선물한다)
 	if Fishing.FISH.has(item.id):
@@ -138,6 +143,13 @@ func eat(index: int) -> bool:
 ## 바우가 만들어 주는 물건: 값, 재료, 설명. 몇 개든 만들 수 있다.
 const CRAFTS := {
 	&"sprinkler": {"cost": 250, "items": {&"wood": 5, &"stone": 5}, "text": "밭에 놓으면 아침마다 둘레 네 칸에 물을 줘요"},
+	&"wooden_geese": {"cost": 2000, "items": {&"wood": 30}, "text": "혼례 때 주고받는 나무 기러기 한 쌍. 사귀는 사람이 10하트가 되면 건네 청혼해요"},
+	&"deco_lantern": {"cost": 900, "items": {&"wood": 8, &"fiber": 10}, "text": "마당에 세우는 청사초롱. 밤이면 은은하게 빛나요"},
+	&"deco_scarecrow": {"cost": 700, "items": {&"wood": 10, &"fiber": 20}, "text": "밭가를 지키는 허수아비. 마당 꾸미기용이에요"},
+	&"deco_cairn": {"cost": 600, "items": {&"stone": 30}, "text": "소원을 비는 돌탑. 마당 어디에든 놓아요"},
+	&"deco_sotdae": {"cost": 1200, "items": {&"wood": 15}, "text": "오리 세 마리가 앉은 솟대. 집을 지켜 준대요"},
+	&"deco_jangdok": {"cost": 1500, "items": {&"stone": 25}, "text": "옹기 셋을 올린 장독대"},
+	&"deco_pyeongsang": {"cost": 1800, "items": {&"wood": 30}, "text": "여름밤에 쉬어 가는 평상(2×2칸)"},
 }
 
 

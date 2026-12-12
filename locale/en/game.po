@@ -445,8 +445,8 @@ msgstr "All the porridge delivered! Your neighbors feel warm inside."
 msgid "팥죽을 건넸어요 (%d/%d)"
 msgstr "Porridge delivered (%d/%d)"
 
-msgid "동지에 팥죽 세 그릇 날라 주기"
-msgstr "Deliver three bowls of porridge on the solstice"
+msgid "동지에 팥죽 다섯 그릇 날라 주기"
+msgstr "Deliver five bowls of porridge on the solstice"
 
 msgid "동지 팥죽(솔)"
 msgstr "Solstice porridge (Sol)"

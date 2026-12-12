@@ -1,0 +1,18 @@
+{
+  "name": "pet_puppy",
+  "source": "decimate",
+  "high": "pet_puppy_raw.glb",
+  "high_tris": 150000,
+  "low_tris": 3000,
+  "budget_tris": 3000,
+  "texture_px": 1024,
+  "normal_map": true,
+  "dimensions_m": [
+    0.311,
+    0.504,
+    0.501
+  ],
+  "islands_before_cleanup": 2,
+  "faces_removed_as_debris": 68,
+  "out": "assets/models/characters/pet_puppy.glb"
+}

@@ -5,12 +5,13 @@
 
 import re
 
-NAME_RE = re.compile(r"^(char|npc|bld|prop|crop|tool|tree|rock|tile|fx)_[a-z0-9]+(_[a-z0-9]+)*$")
+NAME_RE = re.compile(r"^(char|npc|pet|bld|prop|crop|tool|tree|rock|tile|fx)_[a-z0-9]+(_[a-z0-9]+)*$")
 
 # 종류: (최대 삼각형 수, 최대 텍스처 한 변 px, 권장 높이 범위 m)
 BUDGETS = {
     "char": (12000, 1024, (1.4, 1.9)),
     "npc": (8000, 1024, (1.2, 1.9)),
+    "pet": (3000, 1024, (0.2, 1.0)),
     "bld": (8000, 1024, (2.0, 9.0)),
     "prop": (1500, 1024, (0.05, 3.0)),
     "crop": (1500, 1024, (0.05, 1.5)),

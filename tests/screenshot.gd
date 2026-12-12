@@ -56,6 +56,29 @@ func _ready() -> void:
 		var hm0: PackedStringArray = args["time"].split(":")
 		GameClock.minutes = int(hm0[0]) * 60 + int(hm0[1])
 	Forage.on_new_day()  # 그날 채집물(장소를 만들 때 세운다)
+	# --life → 강아지·마당 꾸미기·안 읽은 편지·아는 요리(농장 마을 살이 화면). --spouse=id → 결혼한 상태
+	# --projects → 마을 가꾸기 셋을 다 지은 상태. --wedding=id → 오늘이 그 사람과의 혼례 날
+	if args.has("life"):
+		Pet.adopted = true
+		Pet.set_name_index(0)
+		Cooking.learn(&"potato_pancake")
+		Mail.send(&"welcome", 0)
+		var spots := {Vector2i(-11, -2): &"deco_jangdok", Vector2i(-9, 1): &"deco_pyeongsang", Vector2i(-9, -2): &"deco_lantern",
+			Vector2i(-6, 0): &"deco_sotdae", Vector2i(-11, 4): &"deco_scarecrow", Vector2i(-3, 1): &"deco_cairn"}
+		for a: Vector2i in spots:
+			Decorations.placed[a] = {"id": spots[a], "rot": 0}
+	if args.has("spouse"):
+		Romance.spouse = StringName(args["spouse"])
+		Romance.married_on = 0
+	if args.has("projects"):
+		for id: StringName in TownProjects.ORDER:
+			TownProjects.finished[id] = -1
+	if args.has("wedding"):
+		for id: StringName in Relationships.npcs:
+			Relationships.met[id] = true
+		Romance.partner = StringName(args["wedding"])
+		Romance.engaged = true
+		Romance.wedding_day = GameClock.total_days()
 	var farm: Node = load("res://scenes/%s.tscn" % location).instantiate()
 	add_child(farm)
 	await get_tree().process_frame
@@ -219,6 +242,26 @@ func _ready() -> void:
 				dialogs.call("choose", npc, tr("어서 와요! 뭐가 필요해요?"), PackedStringArray([tr("물건 사기"), tr("이야기하기"), tr("선물하기")]))
 			"menu":
 				dialogs.call("open_menu")
+			"mail":
+				for id: StringName in [&"welcome", &"dodam_hello", &"recipe_potato_pancake", &"festival_flower"]:
+					Mail.send(id, 0, ["yunseul"] if id == &"recipe_potato_pancake" else [])
+				Mail.open_letter(Mail.inbox.size() - 1)
+				dialogs.call("open_mail")
+			"letter":
+				Mail.send(&"recipe_potato_pancake", 0, ["yunseul"], {"recipe": &"potato_pancake"})
+				dialogs.call("_letter", 0)
+			"cooking":
+				for r: StringName in [&"potato_pancake", &"grilled_corn", &"braised_carp", &"roasted_sweet_potato"]:
+					Cooking.learn(r)
+				Inventory.add_item(&"potato", 4)
+				Inventory.add_item(&"sweet_potato", 1)
+				Inventory.add_item(&"wood", 3)
+				dialogs.call("open_cooking")
+			"projects":
+				PlayerState.money = 15000
+				Inventory.add_item(&"wood", 22)
+				TownProjects.given[&"flowers"] = {"money": 7000, "items": {&"fiber": 30}}
+				dialogs.call("open_projects", Relationships.npc(&"sol"))
 			"controls":
 				dialogs.call("open_controls")
 			"board":

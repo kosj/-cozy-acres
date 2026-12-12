@@ -14,7 +14,11 @@ const BUILDINGS := [
 	{"model": "buildings/bld_cottage_a.glb", "pos": Vector3(9.5, 0, -6.6), "yaw": 0.0, "box": Vector3(5.4, 4.0, 5.4), "color": Color(0.93, 0.84, 0.55)},
 	# 솔의 집은 모델 문이 +X 쪽이라 -90° 돌려 문이 남쪽(화면 앞)을 보게 한다. 상자는 모델 기준 크기.
 	{"model": "buildings/bld_cottage_b.glb", "pos": Vector3(13.5, 0, 5.2), "yaw": -90.0, "box": Vector3(5.2, 4.0, 6.6), "color": Color(0.72, 0.72, 0.7)},
+	# 윤슬의 국숫집: 광장 남서쪽, 차양이 광장을 보게
+	{"model": "buildings/bld_noodle_shop.glb", "pos": NOODLE_POS, "yaw": NOODLE_YAW, "box": Vector3(3.4, 3.0, 2.6), "color": Color(0.55, 0.7, 0.85)},
 ]
+const NOODLE_POS := Vector3(-12.6, 0, 6.4)
+const NOODLE_YAW := 30.0
 ## 소품: 모델, 위치, 방향(도), 충돌 상자(ZERO = 없음)
 const PROPS := [
 	{"model": "props/prop_fountain.glb", "pos": Vector3(0, 0, 0), "yaw": 0.0, "box": Vector3.ZERO, "radius": 1.75},
@@ -31,10 +35,13 @@ const PROPS := [
 	{"model": "props/prop_signpost.glb", "pos": Vector3(2.2, 0, -18.5), "yaw": 0.0, "box": Vector3(0.4, 1.8, 0.4)},
 	# 가게 앞 진열대. 진열창 앞(문 왼쪽)에 두고, 미라는 진열대 오른쪽(문 쪽)에 서서 카메라에 보이게 한다.
 	{"model": "props/prop_seed_stand.glb", "pos": Vector3(-11.4, 0, -1.6), "yaw": 0.0, "box": Vector3(1.8, 0.9, 0.9)},
+	# 빨간 우체통: 북쪽 길 들머리(도담이 아침마다 편지를 걷어 간다)
+	{"model": "props/prop_postbox.glb", "pos": Vector3(-2.6, 0, -9.2), "yaw": 15.0, "box": Vector3(0.6, 1.3, 0.5)},
 ]
 ## 마을 사람이 피해 가는 둥근 장애물 (x, z, 반지름)
 const OBSTACLES: Array[Vector3] = [
 	Vector3(0, 0, 1.8), Vector3(3.6, -8.6, 1.0), Vector3(-4.8, -4.4, 1.0), Vector3(4.8, -4.4, 1.0), Vector3(-11.4, -1.6, 1.1),
+	Vector3(-12.6, 6.4, 1.9), Vector3(-2.6, -9.2, 0.6),
 ]
 ## 일과 표식: 이름 → [위치, 바라보는 방향(도, 0 = 남쪽/화면 앞)]
 ## 오래 서 있는 자리는 얼굴이 카메라 쪽(0 ± 60°)이나 옆모습(±90°)이 보이게 둔다. 문 표식은 문 바로 앞.
@@ -54,6 +61,25 @@ const MARKERS := {
 	&"NoticeBoard": [Vector3(2.3, 0, -8.1), 90.0],
 	&"BenchWest": [Vector3(-4.2, 0, -3.8), 47.0],
 	&"BenchEast": [Vector3(4.2, 0, -3.8), -47.0],
+	# 국숫집: 윤슬은 차양 아래 계산대 안쪽, 손님(도담의 점심)은 계산대 앞
+	&"NoodleCounter": [Vector3(-12.05, 0, 7.35), 30.0],
+	&"NoodleDoor": [Vector3(-12.9, 0, 5.9), 30.0],
+	&"NoodleGuest": [Vector3(-10.6, 0, 8.3), -150.0],
+	&"PostboxFront": [Vector3(-1.8, 0, -8.5), 0.0],
+	&"SquareWest": [Vector3(-3.2, 0, 2.4), 60.0],
+	&"SquareEast": [Vector3(3.4, 0, 2.2), -60.0],
+	# 정자(마을 가꾸기, TownProjects): 오후에 쉬러 오는 자리
+	&"Pavilion": [Vector3(6.2, 0, 10.5), 10.0],
+	&"PavilionB": [Vector3(7.6, 0, 10.9), -30.0],
+}
+## 정자 자리(다 지으면 보인다)
+const PAVILION_POS := Vector3(6.9, 0, 10.6)
+## 마을 가꾸기 소품: [모델, 자리, 방향]
+const PROJECT_PROPS := {
+	&"flowers": [["decor/prop_lantern.glb", Vector3(-7.6, 0, 0.8), 90.0], ["decor/prop_lantern.glb", Vector3(7.6, 0, 0.8), -90.0],
+		["decor/prop_lantern.glb", Vector3(-2.4, 0, 7.8), 160.0], ["decor/prop_lantern.glb", Vector3(2.4, 0, 7.8), -160.0]],
+	&"gate": [["decor/prop_sotdae.glb", Vector3(-1.3, 0, -14.6), 10.0], ["decor/prop_sotdae.glb", Vector3(3.2, 0, -14.6), -10.0],
+		["decor/prop_cairn.glb", Vector3(-2.8, 0, -13.2), 0.0], ["decor/prop_jangdok.glb", Vector3(-15.2, 0, 3.6), 60.0]],
 }
 const TREE_SPOTS := [
 	Vector3(-18, 0, -21), Vector3(-13, 0, -22), Vector3(-6, 0, -21), Vector3(6, 0, -21), Vector3(13, 0, -22), Vector3(18, 0, -20),
@@ -87,12 +113,16 @@ func _build() -> void:
 			body.add_child(FountainWater.new())
 	for t: Vector3 in TREE_SPOTS:
 		spawn_tree($Props, TREE, t, rng)
+	_build_projects()
 	_dress()
-	# 축제 날: 광장 장식(Festivals)
+	# 축제 날: 광장 장식(Festivals). 혼례 날에는 혼례 장식(Romance).
 	if Festivals.is_today():
 		add_child(FestivalDecor.new(Festivals.today()["id"]))
+	elif Romance.wedding_today():
+		add_child(FestivalDecor.new(&"wedding"))
 	# 진열대 차양 위 작은 간판, 갈림길 팻말. 카메라(위 52°)에서 읽히게 뒤로 눕힌다.
 	_add_sign(tr("잡화점\n9시~17시"), Vector3(-11.4, 2.75, -1.25), 0.32)
+	_add_sign(tr("국숫집\n9시 반~20시"), NOODLE_POS + Vector3(1.4, 3.3, 2.0), 0.3)
 	_add_sign(tr("농장 가는 길"), Vector3(1.5, 2.4, -18.5), 0.36)  # 팻말(높이 1.8) 위에 띄워 판자와 겹치지 않게
 	# 게시판 앞: 주민 부탁(Requests)
 	var board := Node3D.new()
@@ -112,6 +142,127 @@ func _build() -> void:
 		npc.markers = $Markers
 		npc.obstacles = OBSTACLES
 		$Npcs.add_child(npc)
+	if Romance.wedding_today() and not Festivals.is_today():
+		_wedding.call_deferred()
+
+
+## 마을 가꾸기(TownProjects)로 생긴 것들. 다 모인 다음 날부터 보인다.
+func _build_projects() -> void:
+	for id: StringName in PROJECT_PROPS:
+		if not TownProjects.is_built(id):
+			continue
+		for p: Array in PROJECT_PROPS[id]:
+			var scene := _model(p[0])
+			var body := spawn_prop($Props, scene, p[1], p[2], Vector3(0.5, 1.4, 0.5))
+			if String(p[0]).contains("lantern"):
+				body.add_child(LampGlow.new(1.35, 0.8, 3.6))
+	if TownProjects.is_built(&"pavilion"):
+		var scene := _model("buildings/bld_pavilion.glb")
+		var body := spawn_prop($Props, scene, PAVILION_POS, 0.0, Vector3.ZERO)
+		# 기둥 여섯 개만 막는다(안으로 들어가 앉을 수 있게)
+		for i in 6:
+			var a := TAU * i / 6.0 + PI / 6.0
+			var shape := CollisionShape3D.new()
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.2
+			cyl.height = 2.4
+			shape.shape = cyl
+			shape.position = Vector3(cos(a) * 1.95, 1.2, sin(a) * 1.95)
+			body.add_child(shape)
+		body.add_child(LampGlow.new(2.4, 1.2, 5.0))
+
+
+# ---------------------------------------------------------------- 혼례
+
+## 혼례 자리(광장 분수 남쪽)
+const WEDDING_SPOT := Vector3(0.0, 0.0, 4.4)
+
+
+## 혼례 날 마을에 오면: 주민들이 분수 둘레에 모이고, 솔이 혼례를 열고, 두 사람이 맞절하고, 모두 축하한다.
+func _wedding() -> void:
+	await get_tree().create_timer(0.8).timeout
+	if not is_inside_tree() or not Romance.wedding_today() or GameClock.minutes >= 21 * 60:
+		return
+	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+	if dialogs == null:
+		return
+	var partner := Relationships.npc(Romance.partner)
+	var host := Relationships.npc(&"sol")
+	# 분수 남쪽에 모인다(바로 옮겨 세운다): 솔이 분수를 등지고 서고, 두 사람이 솔을 마주 보고,
+	# 이웃들은 양옆에 반원으로 선다(카메라가 남쪽에서 보므로 앞을 가리지 않게).
+	var center := WEDDING_SPOT
+	var guests: Array = $Npcs.get_children()
+	var others: Array = guests.filter(func(n: Npc) -> bool: return n.data.id != Romance.partner and n.data.id != &"sol")
+	for n: Npc in guests:
+		n.visible = true
+		var pos := center + Vector3(0, 0, -1.5)
+		var look := Vector3.BACK
+		if n.data.id == Romance.partner:
+			pos = center + Vector3(0.55, 0, 0.0)
+			look = Vector3.FORWARD
+		elif n.data.id != &"sol":
+			var k := others.find(n)
+			var side := -1.0 if k % 2 == 0 else 1.0
+			var row := float(k / 2)
+			pos = center + Vector3(side * (2.3 + row * 0.35), 0, -0.9 + row * 1.0)
+			look = center - pos
+		n.call("stand_at", pos, look)
+	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	if player:
+		player.global_position = center + Vector3(-0.55, 0, 0.0)
+		player.call("face_direction", Vector3.FORWARD)
+		# 대화 중에는 게임이 멈춰 카메라가 따라오지 않으니 바로 옮겨 둔다
+		var rig := get_node_or_null("CameraRig") as Node3D
+		if rig:
+			rig.global_position = player.global_position
+	AudioDirector.play_ui("ui_quest_done")
+	for line in Dialogue.lines(&"sol", "wedding_open"):
+		await dialogs.show_dialogue(host, line.replace("{npc}", tr(partner.display_name)))
+	for line in Dialogue.lines(partner.id, "wedding_vow"):
+		await dialogs.show_dialogue(partner, line)
+	for line in Dialogue.lines(&"sol", "wedding_close"):
+		await dialogs.show_dialogue(host, line.replace("{npc}", tr(partner.display_name)))
+	_confetti()
+	AudioDirector.play_ui("ui_quest_done")
+	Romance.finish_wedding()
+	EventBus.toast.emit(tr("%s와(과) 혼례를 올렸어요! 내일부터 농장에서 함께 살아요") % tr(partner.display_name))
+	for n: Npc in guests:
+		n.call("resume_day")
+
+
+func _confetti() -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = 80
+	p.lifetime = 3.0
+	p.explosiveness = 0.8
+	p.position = WEDDING_SPOT + Vector3(0, 3.0, 0)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 1.5
+	p.direction = Vector3.UP
+	p.spread = 60.0
+	p.gravity = Vector3(0, -1.2, 0)
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 2.5
+	var q := QuadMesh.new()
+	q.size = Vector2(0.12, 0.08)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	p.mesh = q
+	var g := Gradient.new()
+	g.set_color(0, Color("#E8574A"))
+	g.add_point(0.25, Color("#F2C230"))
+	g.add_point(0.5, Color("#3F7FD0"))
+	g.add_point(0.75, Color("#FFFFFF"))
+	g.set_color(1, Color("#5FA34A"))
+	p.color_initial_ramp = g
+	p.angular_velocity_min = -300.0
+	p.angular_velocity_max = 300.0
+	add_child(p)
+	p.emitting = true
 
 
 ## 가로등 불빛: 밤에만 켜진다. 실제 조명은 웹(Compatibility)에서 물체마다 패스가 늘어 비싸서 쓰지 않고,

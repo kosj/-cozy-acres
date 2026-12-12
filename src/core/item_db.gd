@@ -32,6 +32,9 @@ func shop_items(season: int = -1, day: int = 99) -> Array[ItemData]:
 	for it: ItemData in items.values():
 		if it.buy_price <= 0 or it.shop_from_day > day or (day <= 28 and it.shop_until_day < day):
 			continue
+		# 꽃다발은 누군가와 사귈 만큼 친해지면(결혼 후보가 7하트) 들어온다
+		if it.kind == ItemData.Kind.GIFT and not Romance.bouquet_on_sale():
+			continue
 		if season >= 0 and it.kind == ItemData.Kind.SEED:
 			var c := crop(it.crop_id)
 			if c == null or not c.seasons.has(season):

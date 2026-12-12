@@ -31,7 +31,13 @@ GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다. 태그(v
 - 괭이로 밭을 갈고, 씨를 뿌리고, 물을 주고, 거둬서 출하 상자에 넣으면 밤사이 팔려요.
 - 봄·여름·가을·겨울: 작물 12가지와 계절마다 바뀌는 풍경, 겨울에는 눈이 내려요.
 - 풀밭에서 반짝이는 들것을 주워요: 달래, 산딸기, 알밤, 표고버섯, 겨울딸기…
-- 마을 주민 네 명과 이야기하고 선물하며 친해지면, 저마다의 이야기와 선물을 들려줘요.
+- 마을 주민 여섯 명과 이야기하고 선물하며 친해지면, 저마다의 이야기와 선물을 들려줘요. 생일에는 선물이 세 배로 반가워요.
+- 아주 가까워진 사람에게 꽃다발을 건네 사귀고, 나무 기러기로 청혼해 마을 광장에서 혼례를 올려요. 배우자는 농장에서 함께 살며 아침마다 조금씩 도와줘요.
+- 우체부 도담이 아침마다 우체통에 편지를 넣어 줘요: 축제 초대, 생일 소식, 이웃들의 요리법.
+- 집 옆 가마솥에서 감자전·매운탕·호박죽 같은 요리 열 가지를 만들어 먹고 선물해요. 국숫집 윤슬에게 잔치국수도 한 그릇.
+- 길에서 온 하얀 진돗개 강아지에게 이름을 지어 주고 날마다 쓰다듬어요.
+- 장독대·청사초롱·솟대·평상으로 마당을 꾸미고, 이장 솔과 함께 마을에 꽃밭·솟대·정자를 세워요.
+- 여름엔 윤슬네 낚시 대회, 겨울엔 꽁꽁 언 연못에서 얼음낚시.
 - 계절마다 하루, 광장에서 축제가 열려요: 꽃 축제, 수박 잔치, 수확 품평회, 밤하늘 별빛 축제.
 - 게시판 부탁을 들어주고, 목수 바우에게 도구를 손보고 스프링클러를 만들어 달라고 해요.
 - 바우에게 맡겨 무너진 온실을 다시 세우면 겨울에도 농사를 지어요.
@@ -54,7 +60,13 @@ Spend a year on a small farm next to Wildflower Village in **Cozy Acres**.
 - Till, sow, water and harvest, then drop your crops in the shipping bin to sell them overnight.
 - Spring, summer, fall and winter: 12 crops, changing scenery and snowy winters.
 - Pick up sparkling wild finds in the grass: wild chives, raspberries, chestnuts, shiitake, winter strawberries…
-- Chat with four villagers and give them gifts. Grow close and they'll share their stories, and a few perks.
+- Chat with six villagers and give them gifts. Grow close and they'll share their stories, and a few perks. Birthday gifts count triple.
+- Give a bouquet to someone very dear, propose with a pair of wooden geese and marry in the village square. Your spouse moves to the farm and lends a hand most mornings.
+- Dodam the mail carrier fills your mailbox each morning: festival invitations, birthday reminders and your neighbors' recipes.
+- Cook ten dishes at the iron pot by your house, from potato pancakes to pumpkin porridge, or grab a bowl of noodles at Yunseul's shop.
+- Name the little white Jindo puppy that wandered in from the road, and give it a pat every day.
+- Decorate your yard with crock stands, silk lanterns, sotdae poles and a wooden platform, and help Sol build flower beds, a village gate and a pavilion.
+- A summer fishing contest, and ice fishing on the frozen pond in winter.
 - A festival in the plaza every season: the Flower Festival, the Watermelon Feast, the Harvest Fair and the Starlight Festival at night.
 - Help with requests on the notice board, and have Bau the carpenter upgrade your tools and build sprinklers.
 - Have Bau rebuild the old greenhouse and keep farming through the winter.
@@ -72,4 +84,4 @@ Windows version: the program isn't code-signed, so if "Windows protected your PC
 
 ### 태그 후보
 
-farming, cozy, relaxing, 3D, life-simulation, cute, singleplayer, Korean, festivals, foraging, seasons
+farming, cozy, relaxing, 3D, life-simulation, cute, singleplayer, Korean, festivals, foraging, seasons, romance, cooking, fishing, pets

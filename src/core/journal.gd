@@ -13,7 +13,7 @@ const GOALS := {
 	&"ship_all": ["작물 12가지 모두 출하하기", 12, 2000],
 	&"day_1000": ["하루에 1,000G 넘게 벌기", 1000, 300],
 	&"earn_10000": ["출하로 모두 10,000G 벌기", 10000, 1000],
-	&"friends_2": ["주민 네 명 모두와 2하트", 4, 400],
+	&"friends_2": ["주민 여섯 명 모두와 2하트", 6, 500],
 	&"friend_6": ["주민 한 명과 6하트", 6, 500],
 	&"friend_10": ["주민 한 명과 10하트", 10, 1500],
 	&"requests_5": ["게시판 부탁 5개 들어주기", 5, 500],
@@ -24,11 +24,20 @@ const GOALS := {
 	&"winter_harvest": ["겨울에 온실에서 작물 거두기", 1, 500],
 	&"snowman": ["집 앞에 눈사람 만들기", 1, 200],
 	&"kimjang": ["김장 날 솔 거들기", 1, 300],
-	&"dongji": ["동지에 팥죽 세 그릇 날라 주기", 1, 300],
+	&"dongji": ["동지에 팥죽 다섯 그릇 날라 주기", 1, 300],
 	&"forage_8": ["채집물 8가지 모두 줍기", 8, 800],
 	&"fish_first": ["처음으로 물고기 낚기", 1, 100],
 	&"fish_5": ["물고기 5가지 낚기", 5, 500],
 	&"fish_all": ["물고기 10가지 모두 낚기", 10, 2000],
+	&"cook_first": ["가마솥에서 처음으로 요리하기", 1, 100],
+	&"cook_5": ["요리 다섯 가지 만들어 보기", 5, 800],
+	&"cook_all": ["요리 열 가지 모두 만들어 보기", 10, 2000],
+	&"decor_5": ["마당에 꾸미기 물건 다섯 개 놓기", 5, 500],
+	&"pet_5": ["강아지와 정 듬뿍 들기(하트 다섯)", 5, 500],
+	&"project_1": ["솔과 마을 가꾸기 하나 마치기", 1, 500],
+	&"project_all": ["마을 가꾸기 세 가지 모두 마치기", 3, 3000],
+	&"dating": ["마음에 둔 사람에게 꽃다발 건네기", 1, 300],
+	&"married": ["마을 광장에서 혼례 올리기", 1, 2000],
 	&"year_2": ["한 해를 다 보내고 두 번째 봄 맞기", 1, 1000],
 }
 
@@ -54,6 +63,11 @@ func _ready() -> void:
 	Buildings.changed.connect(check)
 	WinterDays.changed.connect(check)
 	Fishing.changed.connect(check)
+	Cooking.changed.connect(check)
+	Decorations.changed.connect(check)
+	Pet.changed.connect(check)
+	TownProjects.changed.connect(check)
+	Romance.changed.connect(check)
 	EventBus.crop_harvested.connect(func(_crop: StringName, _cell: Vector2i) -> void:
 		if GameClock.season == GameClock.Season.WINTER:
 			winter_harvests += 1
@@ -106,6 +120,8 @@ func upcoming(n: int = 5) -> Array:
 		if c and c.seasons.has(season):
 			var one_day := it.shop_until_day == it.shop_from_day
 			out.append([it.shop_from_day, (tr("잡화점에 %s 하루만") if one_day else tr("잡화점에 %s 들어옴")) % tr(it.display_name)])
+	if int(season) == Fishing.CONTEST_SEASON and Fishing.CONTEST_DAY >= today and Fishing.rod_given:
+		out.append([Fishing.CONTEST_DAY, tr("윤슬네 낚시 대회(가장 큰 물고기)")])
 	if season == GameClock.Season.WINTER:
 		if WinterDays.KIMJANG_DAY >= today:
 			out.append([WinterDays.KIMJANG_DAY, tr("마을 김장 날(솔)")])
@@ -187,6 +203,18 @@ func progress(id: StringName) -> int:
 			return Forage.found.size()
 		&"fish_first", &"fish_5", &"fish_all":
 			return Fishing.kinds()
+		&"cook_first", &"cook_5", &"cook_all":
+			return Cooking.kinds_cooked()
+		&"decor_5":
+			return Decorations.count()
+		&"pet_5":
+			return Pet.hearts()
+		&"project_1", &"project_all":
+			return TownProjects.finished.size()
+		&"dating":
+			return 1 if Romance.partner != &"" or Romance.is_married() else 0
+		&"married":
+			return 1 if Romance.is_married() else 0
 		&"year_2":
 			return 1 if GameClock.year >= 2 else 0
 	return 0

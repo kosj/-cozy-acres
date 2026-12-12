@@ -26,12 +26,20 @@ var _reach_cursors: Array[MeshInstance3D] = []
 func _build() -> void:
 	_player.grid = _grid
 	_register_pond()
+	_apply_pond_season()
+	add_to_group(&"pond")
+	EventBus.season_changed.connect(func(_s: int) -> void: _apply_pond_season())
 	_place_fences()
 	_spawn_trees()
 	_place_town_sign()
 	_place_chest()
 	_place_greenhouse()
 	_place_snowman()
+	_place_mailbox()
+	_place_cauldron()
+	_place_doghouse()
+	_place_markers()
+	_register_decor_blocks()
 	_dress()
 	for i in 4:
 		var ghost := _cursor.duplicate() as MeshInstance3D
@@ -45,6 +53,14 @@ func _build() -> void:
 	_player.facing_cell_changed.connect(_refresh_cursor.unbind(1))
 	_on_target_changed(_player.target_cell)
 	EventBus.request_sleep.connect(_on_request_sleep)
+	_build_decor()
+	Decorations.changed.connect(_build_decor)
+	_spawn_pet()
+	_spawn_spouse()
+	Romance.changed.connect(_spawn_spouse)
+	Pet.changed.connect(_spawn_pet)
+	EventBus.day_started.connect(_on_day_started_help)
+	Romance.apply_farm_help(_grid)
 	Quality.benchmark()
 
 
@@ -63,9 +79,13 @@ func _on_target_changed(cell: Vector2i) -> void:
 		# 스프링클러를 들고 있으면 물이 닿을 둘레 네 칸을 보여 준다.
 		for d in FarmGrid.SPRINKLER_REACH:
 			cells.append(cell + d)
+	var decor := item != null and item.kind == ItemData.Kind.DECOR
+	if decor:
+		# 꾸미기 물건을 들고 있으면 차지할 칸을 보여 준다.
+		cells = Decorations.cells_of(cell, item.id, 0).slice(1)
 	for i in _reach_cursors.size():
 		var ghost: MeshInstance3D = _reach_cursors[i]
-		ghost.visible = i < cells.size() and _grid.in_area(cells[i])
+		ghost.visible = i < cells.size() and (decor or _grid.in_area(cells[i]))
 		if ghost.visible:
 			ghost.position = Player.cell_center(cells[i]) + Vector3(0.0, 0.06, 0.0)
 
@@ -111,6 +131,41 @@ func _register_pond() -> void:
 				_grid.water_cells[cell] = true
 
 
+## 겨울 얼음 연못: 기본 얼음 구멍은 집 쪽 물가에 하나. 낚싯대를 던지면 그 자리에 구멍을 낸다(open_hole).
+const ICE_HOLE := Vector3(-5.6, 0.0, 5.5)
+
+
+func _pond_material() -> ShaderMaterial:
+	var water := get_node_or_null("Props/Pond/Water") as MeshInstance3D
+	if water == null or water.mesh == null:
+		return null
+	return water.mesh.surface_get_material(0) as ShaderMaterial
+
+
+func _apply_pond_season() -> void:
+	var mat := _pond_material()
+	if mat == null:
+		return
+	var frozen := GameClock.season == GameClock.Season.WINTER
+	mat.set_shader_parameter("frozen", 1.0 if frozen else 0.0)
+	mat.set_shader_parameter("hole", ICE_HOLE)
+
+
+## 얼음낚시: 찌가 떨어질 자리에 얼음 구멍을 낸다(FishingSession 이 부른다). 구멍은 물가에서 조금 안쪽에 낸다.
+## 찌를 둘 자리를 돌려준다(겨울이 아니면 그대로).
+func open_hole(at: Vector3) -> Vector3:
+	var mat := _pond_material()
+	if mat == null or GameClock.season != GameClock.Season.WINTER:
+		return at
+	var d := Vector3(at.x - POND_CENTER.x, 0.0, at.z - POND_CENTER.z)
+	var max_r := POND_RADIUS - 0.6
+	if d.length() > max_r:
+		d = d.normalized() * max_r
+	var spot := Vector3(POND_CENTER.x + d.x, at.y, POND_CENTER.z + d.z)
+	mat.set_shader_parameter("hole", Vector3(spot.x, 0.0, spot.z))
+	return spot
+
+
 ## 집 앞 왼쪽 모서리에 보관 상자(storage_chest.gd).
 const CHEST_POS := Vector3(-8.1, 0.0, -3.7)
 
@@ -136,6 +191,164 @@ func _place_greenhouse() -> void:
 	var gh := Greenhouse.new()
 	gh.setup(_grid)
 	add_child(gh)
+
+
+## 집 길가 우체통(mailbox.gd), 집 서쪽 아궁이와 가마솥(cauldron.gd), 집 동쪽 개집.
+const MAILBOX_POS := Vector3(0.9, 0.0, -4.5)
+const CAULDRON_POS := Vector3(-9.9, 0.0, -5.6)
+const DOGHOUSE_POS := Vector3(-0.5, 0.0, -7.0)
+const DOGHOUSE_MODEL := "res://assets/models/props/prop_doghouse.glb"
+## 배우자가 농장에서 서 있는 자리: 이름 → [위치, 바라보는 방향(도)]
+const FARM_MARKERS := {
+	&"FarmPorch": [Vector3(-3.9, 0, -3.5), 15.0],
+	&"FarmDoor": [Vector3(-5.4, 0, -4.3), 0.0],
+	&"FarmGate": [Vector3(7.0, 0, 18.6), 180.0],
+	&"FarmYard": [Vector3(-1.9, 0, -1.4), -20.0],
+}
+
+
+func _place_mailbox() -> void:
+	var box := StaticBody3D.new()
+	box.name = "Mailbox"
+	box.set_script(preload("res://src/world/mailbox.gd"))
+	box.position = MAILBOX_POS
+	box.rotation.y = deg_to_rad(-10.0)
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(0.45, 1.2, 0.45)
+	shape.shape = b
+	shape.position.y = 0.6
+	box.add_child(shape)
+	$Props.add_child(box)
+
+
+func _place_cauldron() -> void:
+	var c := StaticBody3D.new()
+	c.name = "Cauldron"
+	c.set_script(preload("res://src/world/cauldron.gd"))
+	c.position = CAULDRON_POS
+	c.rotation.y = deg_to_rad(20.0)
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(1.1, 1.0, 1.1)
+	shape.shape = b
+	shape.position.y = 0.5
+	c.add_child(shape)
+	$Props.add_child(c)
+
+
+## 개집은 강아지가 오는 날부터 보인다.
+var _doghouse: Node3D
+
+
+func _place_doghouse() -> void:
+	var scene: PackedScene = ResKeep.load_kept(DOGHOUSE_MODEL) if ResourceLoader.exists(DOGHOUSE_MODEL) else null
+	_doghouse = spawn_prop($Props, scene, DOGHOUSE_POS, -15.0, Vector3(1.0, 1.0, 0.9))
+	_doghouse.name = "Doghouse"
+	if scene == null:
+		_doghouse.add_child(MeshInstance3D.new())
+	_doghouse.visible = Pet.adopted
+	(_doghouse.get_child(0) as CollisionShape3D).disabled = not Pet.adopted
+
+
+func _place_markers() -> void:
+	var markers := Node3D.new()
+	markers.name = "Markers"
+	add_child(markers)
+	for id: StringName in FARM_MARKERS:
+		var m := Marker3D.new()
+		m.name = String(id)
+		m.position = FARM_MARKERS[id][0]
+		m.rotation_degrees.y = FARM_MARKERS[id][1]
+		markers.add_child(m)
+
+
+## 꾸미기 물건을 놓지 못하는 칸: 집과 문 앞, 상자·출하 상자·우체통·가마솥·개집·눈사람 자리, 마을 가는 길.
+func _register_decor_blocks() -> void:
+	var b := Decorations.blocked
+	b.clear()
+	var rects := [Rect2i(-9, -12, 9, 9), Rect2i(-7, -4, 4, 3), Rect2i(-9, -5, 2, 2), Rect2i(-2, -4, 2, 2),
+		Rect2i(0, -5, 2, 2), Rect2i(-11, -7, 2, 3), Rect2i(-2, -8, 3, 3), Rect2i(-8, -2, 2, 3),
+		Rect2i(5, 15, 5, 7), Rect2i(-1, -4, 5, 2)]
+	for r: Rect2i in rects:
+		for x in range(r.position.x, r.end.x):
+			for z in range(r.position.y, r.end.y):
+				b[Vector2i(x, z)] = true
+	# 나무 둘레(줄기와 잎 그늘 아래는 놓아도 가려 보이지 않는다)
+	for t: Vector3 in TREE_SPOTS:
+		var c := Vector2i(floori(t.x), floori(t.z))
+		for x in range(-2, 2):
+			for z in range(-2, 2):
+				b[c + Vector2i(x, z)] = true
+
+
+# ---------------------------------------------------------------- 꾸미기·강아지·배우자
+
+func _on_day_started_help(_d: int) -> void:
+	Romance.apply_farm_help(_grid)
+
+
+var _decor_root: Node3D
+
+
+func _build_decor() -> void:
+	if _decor_root:
+		_decor_root.queue_free()
+	_decor_root = Node3D.new()
+	_decor_root.name = "Decorations"
+	$Props.add_child(_decor_root)
+	for a: Vector2i in Decorations.placed:
+		var e: Dictionary = Decorations.placed[a]
+		var piece := DecorPiece.new()
+		piece.setup(a, e["id"], int(e["rot"]), _grid)
+		_decor_root.add_child(piece)
+
+
+var _pet: Node3D
+
+
+func _spawn_pet() -> void:
+	if _doghouse:
+		_doghouse.visible = Pet.adopted
+		(_doghouse.get_child(0) as CollisionShape3D).disabled = not Pet.adopted
+	if not Pet.adopted or _pet != null:
+		return
+	_pet = PetDog.new()
+	_pet.home = DOGHOUSE_POS + Vector3(0.1, 0, 0.9)
+	_pet.player = _player
+	add_child(_pet)
+
+
+var _spouse: Npc
+
+
+func _spawn_spouse() -> void:
+	if not Romance.is_married() or _spouse != null:
+		return
+	# 웹: 주민 모델은 마을 묶음에 있다. 아직 못 받았으면 받은 뒤에 세운다.
+	if not ContentPacks.is_ready(&"town"):
+		if not ContentPacks.pack_ready.is_connected(_on_pack_ready):
+			ContentPacks.pack_ready.connect(_on_pack_ready)
+		return
+	var base := Relationships.npc(Romance.spouse)
+	if base == null:
+		return
+	var data := base.duplicate() as NpcData
+	data.home = &"FarmDoor"
+	data.shop_marker = &""
+	data.service = &""
+	data.schedule = Romance.farm_steps(base, false)
+	data.rain_schedule = Romance.farm_steps(base, true)
+	_spouse = Npc.new()
+	_spouse.data = data
+	_spouse.markers = $Markers
+	_spouse.at_farm = true
+	add_child(_spouse)
+
+
+func _on_pack_ready(id: StringName) -> void:
+	if id == &"town" and is_inside_tree():
+		_spawn_spouse()
 
 
 ## 집 앞 서쪽 마당의 눈더미 → 눈사람(겨울, snowman.gd).
@@ -202,6 +415,12 @@ func _dress() -> void:
 	d.avoid_rects = [field, Rect2(-2.0, -3.8, 1.6, 1.6), Rect2(6.5, 18.5, 1.0, 1.0), Greenhouse.outline().grow(0.6),
 		Rect2(SNOWMAN_POS.x - 0.8, SNOWMAN_POS.z - 0.8, 1.6, 1.6)]
 	d.avoid_circles = [Vector3(POND_CENTER.x, POND_CENTER.z, POND_RADIUS + 0.5)]
+	# 우체통·가마솥·개집과 배우자가 서는 자리는 비워 둔다
+	for p: Vector3 in [MAILBOX_POS, CAULDRON_POS, DOGHOUSE_POS]:
+		d.avoid_circles.append(Vector3(p.x, p.z, 1.1))
+	for id: StringName in FARM_MARKERS:
+		var m: Vector3 = FARM_MARKERS[id][0]
+		d.avoid_rects.append(Rect2(m.x - 0.6, m.z - 0.6, 1.2, 1.2))
 	for t: Vector3 in TREE_SPOTS:
 		d.avoid_circles.append(Vector3(t.x, t.z, 0.9))
 

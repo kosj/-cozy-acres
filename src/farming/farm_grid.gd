@@ -298,6 +298,21 @@ func advance_day() -> void:
 
 
 ## 비 오는 아침: 갈린 땅이 모두 젖는다(온실 안은 지붕이 있어 젖지 않는다).
+## 물이 마른 작물 칸에 최대 n칸 물을 준다(배우자가 도울 때). 준 칸 수.
+func water_dry_crops(n: int) -> int:
+	var done := 0
+	var keys := cells.keys()
+	keys.sort()
+	for cell: Vector2i in keys:
+		if done >= n:
+			break
+		if has_crop(cell) and not is_dead(cell) and can_water(cell):
+			cells[cell]["watered"] = true
+			_changed(cell)
+			done += 1
+	return done
+
+
 func water_all() -> void:
 	for cell: Vector2i in cells:
 		if cells[cell]["tilled"] and not in_greenhouse(cell):

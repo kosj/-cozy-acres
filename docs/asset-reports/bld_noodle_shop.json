@@ -1,0 +1,18 @@
+{
+  "name": "bld_noodle_shop",
+  "source": "decimate",
+  "high": "bld_noodle_shop_raw.glb",
+  "high_tris": 100000,
+  "low_tris": 6498,
+  "budget_tris": 8000,
+  "texture_px": 1024,
+  "normal_map": true,
+  "dimensions_m": [
+    3.766,
+    2.986,
+    3.609
+  ],
+  "islands_before_cleanup": 2,
+  "faces_removed_as_debris": 498,
+  "out": "assets/models/buildings/bld_noodle_shop.glb"
+}

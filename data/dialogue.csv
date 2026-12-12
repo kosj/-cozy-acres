@@ -212,3 +212,191 @@ sol,dongji,오늘부터 낮이 조금씩 길어져요. 겨울도 반은 넘긴 �
 mira,dongji_got,"어머, 솔 언니 팥죽! 새알심도 들었네요. 날라 줘서 고마워요.","Oh, Sol's red bean porridge! It even has rice balls in it. Thanks for bringing it."
 bau,dongji_got,팥죽이구먼. 이걸 먹어야 한 살 더 먹는 기분이 나지. 고맙네.,"Red bean porridge, eh. Doesn't feel like another year without it. Thank you."
 hanul,dongji_got,"와, 아직 따뜻해요! 붓 내려놓고 지금 바로 먹을게요.","Wow, it's still warm! I'm putting down my brush and eating it right now."
+yunseul,intro,"어머, 새로 오신 농부님이죠? 저는 윤슬이에요. 할머니가 하시던 국숫집을 다시 열었어요.\n아침 9시 반부터 저녁 8시까지 해요. 출출하면 잔치국수 드시러 와요!","Oh, you must be the new farmer! I'm Yunseul. I reopened my grandma's noodle shop.\nI'm open from 9:30 in the morning to 8 in the evening. Come by for a bowl of noodles when you're peckish!"
+yunseul,day,오늘 육수는 멸치를 넉넉히 넣었어요. 냄새 좋죠?,"I put plenty of anchovies in today's broth. Smells good, right?"
+yunseul,day,"도시에서 요리를 배웠는데, 결국 제일 맛있는 건 할머니 국수더라고요.","I learned to cook in the city, but in the end my grandma's noodles are still the best."
+yunseul,day,좋은 재료가 반이에요. 농부님 밭 채소 들어오는 날은 국물부터 달라요.,"Good ingredients are half the dish. On days your vegetables come in, even the broth tastes different."
+yunseul,day,도담 씨는 매일 점심때 꼭 와요. 국수 한 그릇에 편지 이야기 한 바가지!,"Dodam comes by every day at lunch. One bowl of noodles, one bucketful of stories about letters!"
+yunseul,day,"가마솥은 불 조절이 반이에요. 약한 불에 오래, 그게 비결이에요.","With an iron pot, half of it is managing the fire. Low and slow, that's the secret."
+yunseul,day_s0,봄 달래는 향이 제일 좋아요. 조금만 넣어도 국수가 확 살아나요.,Spring wild chives smell the best. Just a little brings the whole bowl to life.
+yunseul,day_s1,여름엔 열무국수를 하고 싶은데… 시원한 게 당기죠?,In summer I want to make cold radish-leaf noodles… don't you crave something cool?
+yunseul,day_s2,가을엔 버섯 육수를 내요. 표고 하나면 국물이 깊어져요.,In fall I make mushroom broth. A single shiitake makes it so much deeper.
+yunseul,day_s3,겨울엔 국숫집이 제일 따뜻한 곳이에요. 언 손 녹이고 가요.,In winter the noodle shop is the warmest place around. Come warm your hands.
+yunseul,rain,비 오는 날엔 손님이 더 많아요. 다들 따뜻한 국물이 생각나나 봐요.,More customers come on rainy days. I guess everyone wants something warm.
+yunseul,rain,빗소리 들으면서 면 삶는 게 좋아요. 마음이 차분해져요.,I love boiling noodles while listening to the rain. It calms me down.
+yunseul,h2,농부님 오면 면을 조금 더 넣게 돼요. 비밀이에요!,"When you come, I end up adding a few more noodles. That's a secret!"
+yunseul,h4,할머니가 그러셨어요. 밥 잘 먹는 사람이 일도 잘한다고요. 농부님이 딱 그래요.,Grandma used to say people who eat well work well. That's exactly you.
+yunseul,h6,가게 문 닫고 나면 혼자 국수 한 그릇 먹는데… 요즘은 농부님 생각이 나요.,"After I close up, I eat a bowl of noodles alone… lately I find myself thinking of you."
+yunseul,h8,언젠가 농부님 밭 채소로만 상을 차려 보고 싶어요. 제일 맛있는 상이 될 거예요.,Someday I want to set a whole table using only vegetables from your farm. It'd be the most delicious table ever.
+yunseul,again,"또 왔어요? 국수 한 그릇 더? 농담이에요, 헤헤.","Back again? Another bowl? Just kidding, hehe."
+yunseul,again,밭일 하다 출출하면 언제든 와요.,Come by any time you get hungry out in the field.
+yunseul,gift_loved,"세상에, 이걸로 뭘 만들지 벌써 머릿속에 그려져요! 정말 고마워요!","Oh my, I can already picture what I'll make with this! Thank you so much!"
+yunseul,gift_liked,좋은 재료네요. 내일 국물에 넣어 볼게요!,What a nice ingredient. I'll try it in tomorrow's broth!
+yunseul,gift_neutral,고마워요. 잘 쓸게요.,Thank you. I'll put it to good use.
+yunseul,gift_disliked,음… 이건 국수에 넣기가 좀 어렵겠는데요?,"Hmm… this would be a bit hard to put in noodles, don't you think?"
+yunseul,gift_done,오늘은 벌써 받았잖아요. 마음만으로도 배불러요!,You already gave me something today. Your kindness alone fills me up!
+yunseul,closed,지금은 가게 문 닫았어요. 아침 9시 반에 다시 열어요!,The shop's closed right now. I open again at 9:30 in the morning!
+yunseul,noodles,"자, 잔치국수 나왔어요! 국물까지 싹 비우고 가요.",Here's your banquet noodles! Make sure you finish every drop of broth.
+yunseul,noodles,오늘은 고명을 조금 더 올렸어요. 맛있게 드세요!,I added a bit more garnish today. Enjoy!
+yunseul,ev_h3,마침 잘 왔어요! 새 반찬을 해 봤는데 맛 좀 봐 줄래요?,Perfect timing! I made a new side dish. Will you give it a taste?
+yunseul,ev_h3,"…어때요? 할머니 공책에 적힌 대로 했는데, 농부님 감자라서 더 맛있는 것 같아요.","…How is it? I followed Grandma's notebook, but I think it's even better because it's your potatoes."
+yunseul,ev_h3,남은 건 싸 줄게요. 일하다 출출할 때 먹어요.,I'll pack up the rest for you. Eat it when you get hungry while working.
+yunseul,ev_h6,"있잖아요, 오늘 할머니 공책 마지막 장을 읽었어요.","You know, today I read the last page of Grandma's notebook."
+yunseul,ev_h6,"'국수는 혼자 먹으면 배만 부르고, 같이 먹으면 마음이 부르다.' 그렇게 쓰여 있더라고요.","It said, 'Eat noodles alone and only your belly is full. Eat them together and your heart is full.'"
+yunseul,ev_h6,그래서 정했어요. 농부님한테는 앞으로 국수 반값이에요. 자주 와서 같이 먹어요!,"So I've decided. From now on, noodles are half price for you. Come often and eat with me!"
+yunseul,ev_h8,"봄에 할머니 산소에 다녀왔어요. 국숫집 다시 연 거, 잘했다고 말씀하시는 것 같았어요.",I visited Grandma's grave this spring. It felt like she was telling me I did well reopening the shop.
+yunseul,ev_h8,할머니가 키우시던 마늘 씨앗이에요. 농부님 밭이라면 잘 자랄 거예요.,These are garlic seeds from the kind Grandma used to grow. They'll do well in your field.
+yunseul,ev_h10,"농부님, 우리 가게 비법 하나 알려 줄게요. 아무한테도 안 알려 준 거예요.","Farmer, I'll tell you one of our shop's secrets. I've never told anyone."
+yunseul,ev_h10,재료를 다듬을 때 먹을 사람 얼굴을 떠올리는 거예요. 그럼 손이 저절로 정성스러워져요.,"When you prepare the ingredients, picture the face of whoever's going to eat it. Then your hands become careful all on their own."
+yunseul,ev_h10,농부님도 해 봐요. 이제 가마솥에서 요리하면 가끔 하나 더 만들어질 거예요.,"Try it too. From now on, when you cook at your pot, you'll sometimes make an extra portion."
+yunseul,fest_flower,꽃 축제 날엔 꽃잎 띄운 화전을 부쳐요. 하나 드셔 봐요!,On flower festival day I make pancakes with petals on top. Try one!
+yunseul,fest_melon,수박 잔치엔 시원한 화채가 빠질 수 없죠!,You can't have a watermelon feast without cold fruit punch!
+yunseul,fest_harvest,품평회 구경하다 보면 요리하고 싶은 재료가 산더미예요.,"Looking around the fair, I want to cook with everything I see."
+yunseul,fest_stars,별빛 축제엔 따끈한 어묵 국물이 최고예요. 손 녹이고 가요.,Hot fishcake broth is the best on starlight festival night. Warm your hands before you go.
+yunseul,kimjang,김장 날엔 수육을 삶아요. 김장 끝나면 다 같이 먹어요!,"On kimjang day I boil pork. When the kimchi's done, we all eat together!"
+yunseul,dongji,동지 팥죽은 솔 이장님 솜씨가 최고예요. 저도 한 수 배워야 해요.,Chief Sol's red bean porridge is the best. I still have a lot to learn from her.
+yunseul,birthday,"오늘 제 생일인 거 어떻게 알았어요? 미역국 끓여 먹었어요, 헤헤.","How did you know it's my birthday today? I made myself seaweed soup, hehe."
+yunseul,birthday_gift,생일 선물이에요? 너무 좋아요! 오늘 받은 것 중에 제일이에요!,A birthday present? I love it! It's the best thing I got today!
+yunseul,dating,오늘은 가게 일찍 닫고 같이 노을 보러 갈래요? …농담 아니에요.,Want to close up early and watch the sunset together? …I'm not joking.
+yunseul,dating,농부님 밥은 제가 챙길게요. 대신 저도 가끔 챙겨 줘요.,"I'll make sure you're fed. In return, look after me sometimes too."
+yunseul,engaged,혼례 날까지 며칠 안 남았어요. 떨려서 면을 두 번이나 불렸지 뭐예요.,Only a few days until the wedding. I'm so nervous I let the noodles go soggy twice!
+yunseul,bouquet_yes,이 꽃다발… 저한테 주는 거예요? 정말요?,This bouquet… is it for me? Really?
+yunseul,bouquet_yes,"…좋아요. 저도 사실 오래전부터 농부님이 좋았어요. 우리, 천천히 같이 걸어가요.","…Yes. Truth is, I've liked you for a long time too. Let's walk this road together, slowly."
+yunseul,bouquet_early,"어머, 예쁜 꽃이네요. 그런데 이건… 조금 더 친해지면 받을게요. 헤헤.","Oh, what pretty flowers. But this… I'll accept it once we're a little closer. Hehe."
+yunseul,bouquet_again,꽃다발은 벌써 받았잖아요. 지금도 가게 창가에 꽂아 뒀어요.,You already gave me a bouquet. It's still in a vase by the shop window.
+yunseul,bouquet_taken,"…농부님 마음에 다른 사람이 있는 거, 저도 알아요. 꽃은 그 사람한테 줘요.",…I know there's someone else in your heart. Give the flowers to them.
+yunseul,propose_yes,나무 기러기… 혼례 때 주고받는 그 기러기잖아요.,Wooden geese… the ones couples exchange at weddings.
+yunseul,propose_yes,"네. 좋아요. 평생 농부님 밥 지어 줄게요. 아니, 같이 지어 먹어요!","Yes. Yes! I'll cook for you for the rest of my life. No, let's cook together!"
+yunseul,propose_early,이건… 아직 조금 이른 것 같아요. 우리 조금만 더 알아 가요.,"This is… a little too soon, I think. Let's get to know each other a bit more."
+yunseul,propose_not_dating,나무 기러기요? 그건 아주 특별한 사이에서 주고받는 거예요.,Wooden geese? Those are exchanged only between very special people.
+yunseul,propose_again,혼례 준비 중이잖아요. 기러기는 그날 다시 보여 줘요!,We're already getting ready for the wedding. Show me the geese again on the day!
+yunseul,propose_taken,…이건 받을 수 없어요. 농부님에겐 이미 소중한 사람이 있잖아요.,…I can't accept this. You already have someone precious.
+yunseul,wedding_vow,"농부님, 아니 이제 우리 서방님… 아, 이 말 너무 쑥스러워요!","Farmer, I mean, my dear… oh, that sounds so embarrassing!"
+yunseul,wedding_vow,"매일 따뜻한 밥 같이 먹어요. 비 오는 날도, 눈 오는 날도요.",Let's eat a warm meal together every day. On rainy days and snowy days too.
+yunseul,spouse_morning,잘 잤어요? 아침 든든히 먹고 나가요. 국숫집 갔다가 저녁에 봐요!,"Sleep well? Eat a good breakfast before you go out. I'm off to the shop, see you this evening!"
+yunseul,spouse_morning,"오늘 밭에 뭐 심을 거예요? 제가 요리할 재료도 좀 키워 줘요, 헤헤.","What are you planting today? Grow some things for me to cook too, hehe."
+yunseul,spouse_morning,가마솥 불은 내가 봐 둘게요. 조심히 다녀와요.,I'll keep an eye on the fire under the pot. Take care out there.
+yunseul,spouse_evening,왔어요? 오늘 국숫집에 손님이 많았어요. 다리 좀 주물러 줄래요?,You're home? The shop was packed today. Will you rub my legs a little?
+yunseul,spouse_evening,저녁엔 우리 둘이 먹을 국수만 따로 말아요. 이게 제일 맛있어요.,In the evening I make a separate batch just for the two of us. That one tastes the best.
+yunseul,spouse_evening,마당 평상에 앉아서 별 보면 좋겠다… 내일은 일찍 들어와요.,It'd be nice to sit outside and watch the stars… come home early tomorrow.
+yunseul,spouse_rain,비 오니까 오늘은 국숫집이 바쁠 거예요. 우산 꼭 챙겨요!,"It's raining, so the shop will be busy today. Don't forget your umbrella!"
+dodam,intro,안녕하세요! 고개 너머 우체국에서 일하는 도담입니다. 들꽃 마을 편지는 제가 다 날라요.\n농장에 우체통이 있죠? 편지가 오면 아침마다 넣어 둘게요.,"Hello! I'm Dodam, from the post office over the hill. I carry all the mail for Wildflower Village.\nYou've got a mailbox at the farm, right? I'll drop your letters in every morning."
+dodam,day,오늘도 고개를 두 번 넘었어요. 다리가 튼튼해지는 일이에요.,I crossed the hill twice again today. This job keeps my legs strong.
+dodam,day,편지는 사람 마음을 싣고 다니는 거래요. 그래서 조심조심 날라요.,They say letters carry people's hearts. So I carry them very carefully.
+dodam,day,점심은 꼭 윤슬 씨 국숫집에서 먹어요. 하루 중 제일 기다려지는 시간이에요.,I always have lunch at Yunseul's noodle shop. It's the part of the day I look forward to most.
+dodam,day,주소 없이 '언덕 위 농장'이라고만 쓴 편지도 왔었어요. 바로 알아봤죠!,I once got a letter addressed only to 'the farm on the hill.' I knew right where to go!
+dodam,day,걷다 보면 길가 꽃이 계절마다 달라요. 그걸 보는 재미로 일해요.,"When you walk all day, the roadside flowers change with the seasons. That's what keeps the job fun."
+dodam,day_s0,봄엔 편지가 많아요. 다들 새해 계획을 적어 보내나 봐요.,There's a lot of mail in spring. I guess everyone writes about their plans for the year.
+dodam,day_s1,여름엔 가방이 땀에 젖을까 봐 편지를 기름종이에 싸요.,In summer I wrap the letters in wax paper so my sweat doesn't soak through the bag.
+dodam,day_s2,가을 고갯길 단풍이 정말 예뻐요. 언제 같이 걸어요.,The autumn leaves on the hill road are beautiful. Let's walk it together sometime.
+dodam,day_s3,눈 오는 날엔 발자국이 길을 알려 줘요. 제 발자국 따라오면 마을이에요.,"On snowy days, footprints show the way. Follow mine and you'll reach the village."
+dodam,rain,비가 와도 편지는 가야죠. 가방은 꽁꽁 싸매 놨어요!,"Rain or not, the letters have to go. I've wrapped my bag up tight!"
+dodam,rain,비 오는 날엔 우체통 앞에서 잠깐 쉬어요. 빗소리가 좋아서요.,On rainy days I rest a bit by the postbox. I like the sound of the rain.
+dodam,h2,농부님 앞으로 온 편지는 왠지 더 조심히 들고 가게 돼요.,"For some reason, I carry letters addressed to you extra carefully."
+dodam,h4,사실 어릴 때 꿈이 우체부였어요. 남의 기쁜 소식을 제일 먼저 들고 가는 사람이요.,"Actually, being a mail carrier was my childhood dream. The person who brings good news first."
+dodam,h6,요즘은 농부님 농장 가는 길이 제일 좋아요. 이유는… 비밀이에요.,These days the road to your farm is my favorite. The reason is… a secret.
+dodam,h8,언젠가 저도 누군가한테 편지를 써 보고 싶어요. 받는 사람은… 이미 정해 뒀어요.,Someday I'd like to write a letter to someone myself. I've already decided who it's for.
+dodam,again,또 뵙네요! 오늘 편지 잘 받으셨어요?,Nice to see you again! Did you get your letters today?
+dodam,again,저는 아직 돌릴 편지가 남아서요. 이따 또 봬요!,I still have some letters to deliver. See you later!
+dodam,gift_loved,이거 제가 제일 좋아하는 거예요! 어떻게 아셨어요? 정말 고마워요!,This is my absolute favorite! How did you know? Thank you so much!
+dodam,gift_liked,"와, 고마워요. 고갯길 걸으면서 아껴 먹을게요.","Wow, thank you. I'll savor it while I walk the hill road."
+dodam,gift_neutral,고맙습니다. 잘 받을게요.,Thank you. I'll gladly take it.
+dodam,gift_disliked,"아… 마음은 고마운데, 이건 가방에 넣기가 좀…","Ah… I appreciate the thought, but this is a bit hard to fit in my bag…"
+dodam,gift_done,오늘은 벌써 받았어요. 너무 챙겨 주시면 제가 몸 둘 바를 몰라요.,"You already gave me something today. If you look after me this much, I won't know what to do with myself."
+dodam,ev_h3,농부님! 마침 잘 만났어요. 농부님 앞으로 소포가 하나 더 있었는데 제가 깜빡했지 뭐예요.,Farmer! Good timing. There was one more parcel for you and I completely forgot.
+dodam,ev_h3,"…사실 소포는 아니고, 우체국 사람들이 '들꽃 마을 새 농부님한테 응원 보내자'고 모은 거예요.","…Actually, it's not a parcel. The folks at the post office chipped in to send some encouragement to Wildflower Village's new farmer."
+dodam,ev_h3,얼마 안 되지만 씨앗값에 보태세요. 다들 농부님 이야기 좋아해요.,"It's not much, but put it toward seeds. Everyone loves hearing about you."
+dodam,ev_h6,길 잃은 편지 이야기 해 드릴까요? 받는 사람이 이사 가서 석 달을 헤맨 편지요.,Want to hear about a lost letter? One that wandered for three months because the person had moved.
+dodam,ev_h6,결국 찾아서 건넸더니 할머니가 우셨어요. 오십 년 만에 온 동생 소식이었대요.,"When I finally found her and handed it over, the old lady cried. It was news from her little brother after fifty years."
+dodam,ev_h6,그날 받은 수고비예요. 농부님이랑 나누고 싶어서 아껴 뒀어요.,This is the thank-you money I got that day. I saved it because I wanted to share it with you.
+dodam,ev_h8,저 사실 우체국장님한테 들꽃 마을 담당을 계속하겠다고 했어요.,I actually told the postmaster I want to keep handling Wildflower Village.
+dodam,ev_h8,다른 마을로 옮기면 월급이 조금 오르는데… 여기 사람들이 더 좋아서요. 특히…,If I transferred to another village I'd get a little raise… but I like the people here more. Especially…
+dodam,ev_h8,"아, 아무것도 아니에요! 이거 받으세요. 고갯마루 할아버지네서 얻은 씨앗이에요.","Ah, never mind! Here, take this. Seeds I got from the old man at the top of the pass."
+dodam,ev_h10,"농부님, 이거… 제가 쓴 첫 편지예요. 받는 사람이 농부님이에요.","Farmer, this… is the first letter I've ever written. It's addressed to you."
+dodam,ev_h10,직접 건네는 건 우체부 규칙 위반인데… 오늘만 봐주세요.,Delivering it by hand breaks the mail carrier's rules… just let it slide today.
+dodam,ev_h10,그리고 앞으로는 제가 편지 넣을 때 가끔 길에서 찾은 걸 같이 넣어 둘게요. 작은 선물이에요.,"And from now on, when I drop off your mail, I'll sometimes tuck in something I found on the road. A little gift."
+dodam,fest_flower,꽃 축제 날은 우체국도 쉬어요. 오늘은 편지 대신 꽃을 날라요!,The post office closes for the flower festival. Today I'm carrying flowers instead of letters!
+dodam,fest_melon,수박 잔치! 이웃 마을에도 소문이 났어요. 수박 크기로요.,The watermelon feast! Word's spread to the next village. Because of the size of the melons.
+dodam,fest_harvest,품평회 결과는 제가 고개 너머까지 전해 줄게요. 농부님이 일등하면 더 신나서 뛰어가겠죠?,"I'll carry the fair results over the hill. If you win first place, I'll run all the way, right?"
+dodam,fest_stars,별빛 축제 밤엔 소원 편지를 써요. 저는… 벌써 썼어요.,On starlight festival night we write wish letters. I… already wrote mine.
+dodam,kimjang,김장 날엔 저도 배추 나르러 와요. 편지보다 훨씬 무거워요!,On kimjang day I come to carry cabbages. They're way heavier than letters!
+dodam,dongji,동지엔 해가 짧아서 고갯길이 금방 어두워요. 오늘은 일찍 갈게요.,On the winter solstice the days are so short the hill road gets dark fast. I'll head out early today.
+dodam,birthday,제 생일이요? 우체국 사람들 빼고 챙겨 주신 건 처음이에요!,My birthday? You're the first one besides the post office folks to remember!
+dodam,birthday_gift,생일 선물까지… 저 오늘 고개를 날아서 넘을 것 같아요!,A birthday present too… I feel like I could fly over the hill today!
+dodam,dating,오늘은 일부러 농장 길로 한 바퀴 더 돌았어요. 얼굴 보고 싶어서요.,I took an extra lap past the farm today. Because I wanted to see your face.
+dodam,dating,편지 배달 끝나면 같이 연못가에 앉아 있을래요?,"When I'm done with my rounds, want to sit by the pond together?"
+dodam,engaged,혼례 날 생각하면 가방 끈을 자꾸 고쳐 매게 돼요. 떨려서요.,When I think about the wedding day I keep fiddling with my bag strap. I'm nervous.
+dodam,bouquet_yes,"이 꽃다발을… 저한테요? 잠깐만요, 숨 좀 고르고요.","This bouquet… for me? Hold on, let me catch my breath."
+dodam,bouquet_yes,저도 좋아해요. 첫 편지를 배달하던 날부터요. 앞으로 잘 부탁해요.,I like you too. Ever since the day I delivered your first letter. Please take care of me.
+dodam,bouquet_early,예쁜 꽃이네요! 그런데 이건… 저희가 조금 더 가까워지면 받을게요.,What pretty flowers! But this… I'll accept it when we're a bit closer.
+dodam,bouquet_again,"꽃다발은 우체국 책상에 꽂아 뒀어요. 다들 누가 줬냐고 물어요, 헤헤.","I put your bouquet on my desk at the post office. Everyone keeps asking who it's from, hehe."
+dodam,bouquet_taken,"…농부님한테 이미 소중한 사람이 있다는 거, 알고 있어요. 그 꽃은 그분께 드리세요.",…I know you already have someone precious. Give those flowers to them.
+dodam,propose_yes,나무 기러기… 이건 평생 함께하자는 뜻이잖아요.,Wooden geese… this means you want to be together for life.
+dodam,propose_yes,네! 평생 농부님 곁으로 편지 대신 저를 배달할게요.,"Yes! For the rest of my life, I'll deliver myself to your side instead of letters."
+dodam,propose_early,저도 같은 마음이 되고 싶은데… 조금만 더 시간을 주세요.,I want to feel the same… please give me just a little more time.
+dodam,propose_not_dating,나무 기러기는 아주 특별한 사이에서 주고받는 거예요. 저한테는… 아직 아니에요.,Wooden geese are exchanged only between very special people. For me… not yet.
+dodam,propose_again,혼례 준비하고 있잖아요. 그날 마을 광장에서 봬요!,We're already preparing for the wedding. See you in the village square that day!
+dodam,propose_taken,…이건 받을 수 없어요. 농부님 마음은 이미 다른 데 있잖아요.,…I can't accept this. Your heart is already with someone else.
+dodam,wedding_vow,"편지 수천 통을 날랐지만, 오늘 이 마음만큼 무거운 건 없었어요.","I've carried thousands of letters, but none were as heavy as what's in my heart today."
+dodam,wedding_vow,"평생 곁에 있을게요. 비 와도, 눈 와도, 고개가 아무리 높아도요.","I'll stay by your side forever. Through rain, through snow, however high the hill."
+dodam,spouse_morning,편지 돌리고 올게요. 오늘은 우리 집 우체통에 제일 먼저 넣었어요.,I'm off on my rounds. Today I put our mailbox first.
+dodam,spouse_morning,잘 잤어요? 강아지가 벌써 문 앞에서 기다려요.,Did you sleep well? The puppy's already waiting at the door.
+dodam,spouse_morning,고갯길 다녀올게요. 저녁엔 꼭 같이 밥 먹어요.,I'm heading over the hill. Let's be sure to have dinner together tonight.
+dodam,spouse_evening,다녀왔어요! 오늘은 고갯마루에서 노을이 정말 예뻤어요.,I'm home! The sunset from the top of the pass was beautiful today.
+dodam,spouse_evening,다리가 뻐근하지만 집에 오는 길은 늘 가벼워요.,"My legs are sore, but the walk home always feels light."
+dodam,spouse_evening,평상에 앉아서 오늘 배달한 편지 이야기 해 줄까요?,Want to sit outside while I tell you about today's letters?
+dodam,spouse_rain,비 오니까 우산 두 개 챙겼어요. 하나는 당신 거예요.,"It's raining, so I packed two umbrellas. One's for you."
+mira,dating,가게 문 닫고 같이 산책할래요? 오늘은 노을이 예쁠 것 같아요.,Want to take a walk after I close the shop? I think the sunset will be lovely today.
+mira,dating,하늘이가 요즘 저보고 자꾸 웃는대요. 누구 때문인지 알죠?,"Haneul says I keep smiling these days. You know who's to blame, right?"
+mira,engaged,혼례 날 입을 옷을 엄마 장롱에서 꺼냈어요. 떨려요!,I took out an outfit from my mother's wardrobe for the wedding day. I'm so nervous!
+mira,bouquet_yes,"어머… 이 꽃다발, 저한테 주는 거예요?","Oh… this bouquet, is it for me?"
+mira,bouquet_yes,…좋아요. 사실 가게에 오면 제일 먼저 당신 얼굴을 찾았어요. 우리 잘해 봐요.,"…Yes. To be honest, whenever you came by the shop, yours was the first face I looked for. Let's make this work."
+mira,bouquet_early,예쁜 꽃이네요! 그런데 그건… 조금 더 친해지면 받을게요.,What pretty flowers! But that… I'll accept it once we're a little closer.
+mira,bouquet_again,꽃다발은 벌써 받았잖아요. 계산대 옆에 꽂아 뒀어요.,You already gave me a bouquet. I put it right next to the counter.
+mira,bouquet_taken,"…당신 마음에 이미 누가 있다는 거, 알아요. 그 꽃은 그 사람한테 줘요.",…I know someone's already in your heart. Give those flowers to them.
+mira,propose_yes,나무 기러기잖아요… 엄마 혼례 사진에서 본 그 기러기요.,Wooden geese… just like the ones in my mother's wedding photo.
+mira,propose_yes,"네. 좋아요! 이제 가게도, 농장도 우리 둘이 같이 꾸려 가요.","Yes. Yes! From now on, let's run the shop and the farm together."
+mira,propose_early,저도 같은 마음이 되고 싶은데… 조금만 더 기다려 줄래요?,I want to feel the same… will you wait a little longer?
+mira,propose_not_dating,나무 기러기는 아주 특별한 사이에서 주는 거예요. 우린… 아직 아니죠?,"Wooden geese are given only between very special people. We're… not there yet, right?"
+mira,propose_again,혼례 준비하잖아요. 그날 광장에서 봐요!,We're getting ready for the wedding. See you at the square that day!
+mira,propose_taken,…이건 받을 수 없어요. 당신 곁엔 이미 소중한 사람이 있잖아요.,…I can't accept this. You already have someone precious by your side.
+mira,wedding_vow,엄마가 그랬어요. 좋은 사람 만나면 장부 맨 앞장에 이름을 적으라고요.,"My mother used to say, when you meet a good person, write their name on the very first page of the ledger."
+mira,wedding_vow,"오늘 적었어요. 맨 앞장에, 당신 이름을요. 평생 같이해요.","I wrote it today. On the first page, your name. Let's be together forever."
+mira,spouse_morning,잘 잤어요? 나는 가게 열러 갈게요. 하늘이가 기다려요.,Sleep well? I'm off to open the shop. Haneul's waiting for me.
+mira,spouse_morning,오늘 씨앗 들어오는 날이에요. 좋은 거 따로 빼 둘게요!,New seeds arrive today. I'll set the good ones aside for you!
+mira,spouse_morning,아침 먹었어요? 밭에 나가기 전에 꼭 챙겨 먹어요.,Did you eat breakfast? Make sure you eat before you head out to the field.
+mira,spouse_evening,왔어요? 오늘 장사 잘됐어요. 당신 채소가 제일 먼저 팔렸어요!,You're home? Business was good today. Your vegetables sold out first!
+mira,spouse_evening,"장부 정리는 내일 하고, 오늘은 그냥 같이 쉬어요.","I'll do the books tomorrow. Tonight, let's just rest together."
+mira,spouse_evening,저녁 바람 좋다… 우리 마당 정말 예뻐졌어요.,What a nice evening breeze… our yard has gotten so pretty.
+mira,spouse_rain,비 오는 날은 가게가 한가해요. 일찍 들어올게요.,The shop's quiet on rainy days. I'll come home early.
+mira,birthday,오늘 내 생일인 거 알았어요? 하늘이가 아침에 미역국 끓여 줬어요!,Did you know it's my birthday? Haneul made me seaweed soup this morning!
+mira,birthday_gift,"생일 선물이요? 세상에, 고마워요! 오늘 최고의 선물이에요!","A birthday present? Oh my, thank you! It's the best present today!"
+hanul,birthday,오늘 제 생일이에요! 누나가 그림물감 새로 사 줬어요.,It's my birthday today! My sister bought me new paints.
+hanul,birthday_gift,"생일 선물이에요? 와, 이건 그림으로 꼭 남길게요!","A birthday present? Wow, I'm definitely going to paint this!"
+bau,birthday,"허허, 내 생일을 다 챙기나. 이 나이에 생일은 무슨.","Heh, you remembered my birthday? At my age, what's a birthday."
+bau,birthday_gift,"생일 선물이라… 허허, 고맙네. 오랜만에 기분이 좋구먼.","A birthday present… heh, thank you. Haven't felt this good in a long while."
+sol,birthday,"어머, 내 생일을 어떻게 알았어요? 이장 하면서 생일 챙김 받는 건 처음이네요.","Oh my, how did you know it's my birthday? First time anyone's celebrated it since I became village head."
+sol,birthday_gift,생일 선물까지… 고마워요. 오늘은 마을 장부도 쉬어야겠어요.,A birthday present too… thank you. I think even the village ledger can take the day off.
+sol,wedding_open,"자, 모두 모였네요. 오늘은 우리 들꽃 마을에 아주 기쁜 날이에요.","Well, everyone's here. Today is a very happy day for Wildflower Village."
+sol,wedding_open,언덕 위 농장의 주인과 {npc}이(가) 오늘 혼례를 올립니다.,The owner of the farm on the hill and {npc} are getting married today.
+sol,wedding_open,"두 사람, 나무 기러기를 사이에 두고 마주 서세요. 기러기는 평생 짝을 바꾸지 않는대요.","You two, stand facing each other with the wooden geese between you. They say geese never change partners for life."
+sol,wedding_close,"서로 맞절하세요. …네, 이제 두 사람은 부부예요!","Bow to each other. …There, now you are married!"
+sol,wedding_close,마을 사람들 모두 박수! 오늘 국수는 윤슬네 국숫집에서 다 같이 먹어요!,"Everyone, a round of applause! Today we're all having noodles together at Yunseul's shop!"
+_any,bouquet_no,고마워요. 그런데 이건 마음에 둔 사람에게 주는 게 좋겠어요.,Thank you. But I think this should go to someone special to you.
+_any,propose_no,이건… 아주 특별한 사람에게 건네는 거예요. 마음은 고맙게 받을게요.,"This is… meant for someone very special. I'll gladly take the thought, though."
+_any,bouquet_taken,당신에겐 이미 소중한 사람이 있잖아요. 그 꽃은 그 사람에게 줘요.,You already have someone precious. Give those flowers to them.
+_any,propose_taken,당신에겐 이미 소중한 사람이 있잖아요.,You already have someone precious.
+yunseul,dongji_got,"솔 이장님 팥죽이네요! 새알심이 쫀득해요. 국숫집 손님들한테도 자랑해야지.","Chief Sol's red bean porridge! The rice balls are perfectly chewy. I'll have to brag to my customers."
+dodam,dongji_got,"팥죽이요? 고갯길 넘기 전에 든든하게 먹을게요. 고마워요!","Red bean porridge? I'll eat it to fuel up before crossing the hill. Thank you!"
+mira,y2,벌써 두 번째 해네요. 작년 이맘때 씨앗 고르던 얼굴이 아직도 생생해요.,It's already your second year. I can still picture your face picking out seeds this time last year.
+mira,y2,요즘 손님들이 다 언덕 위 농장 채소부터 찾아요. 이제 우리 가게 간판 상품이에요.,These days every customer asks for vegetables from the farm on the hill first. You're our star product now.
+bau,y2,한 해를 버텼으면 이제 진짜 농사꾼이지. 처음엔 사흘 가려나 했구먼.,"You made it through a whole year, so now you're a real farmer. At first I gave you three days."
+bau,y2,올해는 뭘 지을 텐가. 나무만 넉넉하면 내가 다 해 주지.,What are you building this year? Bring enough wood and I'll handle the rest.
+hanul,y2,작년에 그린 농장 그림이랑 지금이랑 비교해 봤어요. 완전히 다른 곳 같아요!,I compared my painting of your farm from last year with how it looks now. It's like a different place!
+hanul,y2,올해는 사계절 농장 그림을 한 장씩 다 그릴 거예요. 모델 해 줄 거죠?,"This year I'm going to paint your farm in every season. You'll be my model, right?"
+sol,y2,"한 해 동안 고마웠어요. 농장이 살아나니 마을에도 웃음이 늘었어요.","Thank you for this past year. With the farm alive again, there's more laughter in the village."
+sol,y2,올해 마을 장부는 작년보다 훨씬 두꺼워요. 다 좋은 일들로요.,This year's village ledger is much thicker than last year's. All good news.
+yunseul,y2,작년 첫 손님이 농부님이었던 거 기억나요? 그날 국수 맛은 아직도 미안해요. 헤헤.,Remember you were my first customer last year? I'm still sorry about how those noodles tasted. Hehe.
+yunseul,y2,올해는 메뉴를 하나 더 늘릴까 봐요. 재료는 농부님만 믿어요!,"I'm thinking of adding a new dish this year. I'm counting on you for ingredients!"
+dodam,y2,농부님 앞으로 온 편지가 작년보다 세 배는 많아요. 인기인이시네요!,You're getting three times as much mail as last year. Quite the popular one!
+dodam,y2,고갯길도 이제 두 번째 해예요. 길가 돌 하나하나가 다 친구 같아요.,"It's my second year on the hill road too. Every stone along the way feels like a friend."

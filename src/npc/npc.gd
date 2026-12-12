@@ -7,11 +7,18 @@ extends Interactable
 const TALK_HOLD := 3.5
 const SHOP_OPEN := 9 * 60
 const SHOP_CLOSE := 17 * 60
+const NOODLE_OPEN := 9 * 60 + 30
+const NOODLE_CLOSE := 20 * 60
+## 국수 한 그릇: 값, 차는 기력(하루 한 번)
+const NOODLE_PRICE := 150
+const NOODLE_ENERGY := 60
 const GIFT_VOICE := {&"loved": "vo_npc_yay", &"liked": "vo_npc_oh", &"neutral": "vo_npc_hmm", &"disliked": "vo_npc_sigh"}
 ## 모델 없는 임시 모습의 피부색
 const SKIN := Color(0.96, 0.8, 0.66)
 
 var data: NpcData
+## 농장에 사는 배우자(Romance)면 true: 축제 일과를 쓰지 않고, 말을 걸면 배우자 대사를 한다.
+var at_farm := false
 ## 일과 표식(Marker3D)들이 들어 있는 노드.
 var markers: Node3D
 ## 피해 갈 둥근 장애물 (x, z, 반지름).
@@ -47,8 +54,55 @@ func _ready() -> void:
 # ---------------------------------------------------------------- 일과
 
 func _plan_day() -> void:
-	_steps = Festivals.npc_steps(data) if Festivals.is_today() else data.steps(World.is_raining())
+	if at_farm:
+		_steps = data.steps(World.is_raining())
+	elif Festivals.is_today():
+		_steps = Festivals.npc_steps(data)
+		if Romance.spouse == data.id:
+			_steps[-1]["to"] = &"TownGate"
+	elif Romance.spouse == data.id:
+		_steps = Romance.town_steps(data, World.is_raining())
+	else:
+		_steps = _with_pavilion(data.steps(World.is_raining()))
 	_sync_to_time(GameClock.minutes)
+
+
+## 정자(마을 가꾸기)가 생기면 맑은 날 오후에 정자에 들러 쉰다: 주민 → [자리, 오는 때, 떠나는 때]
+const PAVILION_VISIT := {
+	&"bau": [&"Pavilion", 14 * 60, 15 * 60 + 30],
+	&"sol": [&"PavilionB", 14 * 60 + 10, 15 * 60 + 30],
+	&"hanul": [&"PavilionB", 16 * 60, 17 * 60],
+}
+
+
+func _with_pavilion(steps: Array[Dictionary]) -> Array[Dictionary]:
+	if World.is_raining() or not TownProjects.is_built(&"pavilion") or not PAVILION_VISIT.has(data.id):
+		return steps
+	var v: Array = PAVILION_VISIT[data.id]
+	var start: int = v[1]
+	var end: int = v[2]
+	var out: Array[Dictionary] = []
+	var resume: Dictionary = {}
+	for st: Dictionary in steps:
+		if int(st["t"]) < start:
+			out.append(st)
+			resume = st
+		elif int(st["t"]) <= end:
+			resume = st
+	out.append({"t": start, "to": v[0], "inside": false})
+	if not resume.is_empty():
+		out.append({"t": end, "to": resume["to"], "inside": resume["inside"]})
+	for st: Dictionary in steps:
+		if int(st["t"]) > end:
+			out.append(st)
+	return out
+
+
+## 밤에 들어가 있는 곳. 결혼한 사람은 마을에서는 북쪽 길(농장 쪽)로 오간다.
+func _home() -> StringName:
+	if not at_farm and Romance.spouse == data.id:
+		return &"TownGate"
+	return data.home
 
 
 ## 지금 시각에 있어야 할 곳에 바로 세운다(장소에 들어왔을 때, 새 하루, 날씨가 바뀔 때).
@@ -61,7 +115,7 @@ func _sync_to_time(now: int) -> void:
 			last = i
 	_next = last + 1
 	if last < 0:
-		_set_inside(true, _marker(data.home))
+		_set_inside(true, _marker(_home()))
 		return
 	var s: Dictionary = _steps[last]
 	var m := _marker(s["to"])
@@ -96,7 +150,7 @@ func _start_step(s: Dictionary) -> void:
 		return
 	if not visible:
 		# 집(가게) 문에서 나온다.
-		_set_inside(false, _marker(data.home))
+		_set_inside(false, _marker(_home()))
 	_at = &""
 	_going_inside = s["inside"]
 	_arrive_facing = m.global_basis.z
@@ -160,6 +214,23 @@ func _set_inside(inside: bool, at: Node3D) -> void:
 		_at = &""
 
 
+## 행사(혼례) 때 그 자리에 바로 세우고 일과를 멈춘다(resume_day 로 되돌린다).
+func stand_at(pos: Vector3, face: Vector3) -> void:
+	_route.clear()
+	_set_inside(false, null)
+	global_position = Vector3(pos.x, 0.0, pos.z)
+	face.y = 0.0
+	if face.length() > 0.01:
+		_face_now(face.normalized())
+	_at = &""
+	_hold = 9999.0
+
+
+func resume_day() -> void:
+	_hold = 0.0
+	_plan_day()
+
+
 func _marker(id: StringName) -> Node3D:
 	if markers == null or id == &"":
 		return null
@@ -174,13 +245,20 @@ func _marker(id: StringName) -> Node3D:
 func is_at_counter() -> bool:
 	# 축제 날에는 가게 대신 차양 아래 노점에서 판다.
 	var stall: bool = data.shop_marker != &"" and Festivals.is_on() and _at == Festivals.SPOTS.get(data.id, &"")
+	var open_t := NOODLE_OPEN if data.service == &"noodles" else SHOP_OPEN
+	var close_t := NOODLE_CLOSE if data.service == &"noodles" else SHOP_CLOSE
 	return (
 		visible and _route.is_empty() and data.shop_marker != &"" and (_at == data.shop_marker or stall)
-		and GameClock.minutes >= SHOP_OPEN and GameClock.minutes < SHOP_CLOSE
+		and GameClock.minutes >= open_t and GameClock.minutes < close_t
 	)
 
 
 func get_prompt(_player: Node3D) -> String:
+	var held := Inventory.selected_item()
+	if held and held.id == Romance.BOUQUET:
+		return tr("꽃다발 건네기")
+	if held and held.id == Romance.GEESE:
+		return tr("나무 기러기 건네기")
 	if is_at_counter():
 		return tr("가게")
 	if _giftable(Inventory.selected_item()) and Relationships.can_gift(data.id):
@@ -209,7 +287,27 @@ func interact(player: Node3D) -> void:
 		_hold = TALK_HOLD * 0.5
 		return
 	var item := Inventory.selected_item()
+	# 꽃다발·나무 기러기(사귀기·청혼, Romance)
+	if item and (item.id == Romance.BOUQUET or item.id == Romance.GEESE) and Relationships.has_met(data.id):
+		await _romance(dialogs, item)
+		_hold = TALK_HOLD * 0.5
+		return
 	var can_give := _giftable(item) and Relationships.can_gift(data.id)
+	if is_at_counter() and data.service == &"noodles":
+		var options := PackedStringArray([tr("국수 한 그릇 (%dG, 기력 +%d)") % [noodle_price(), NOODLE_ENERGY], tr("이야기하기")])
+		if can_give:
+			options.append(tr("%s 선물하기") % tr(item.display_name))
+		var pick: int = await dialogs.choose(data, tr("어서 와요! 잔치국수 말아 드릴까요?"), options)
+		match pick:
+			0:
+				await _noodles(dialogs)
+			1:
+				await _talk(dialogs)
+			2:
+				if can_give:
+					await _gift(dialogs, item)
+		_hold = TALK_HOLD * 0.5
+		return
 	if is_at_counter():
 		var options := PackedStringArray([tr("물건 사기"), tr("이야기하기")])
 		if can_give:
@@ -289,6 +387,24 @@ func interact(player: Node3D) -> void:
 					EventBus.toast.emit(res["toast"])
 		_hold = TALK_HOLD * 0.5
 		return
+	# 이장 솔에게는 넷째 주부터 마을 가꾸기를 맡길 수 있다(TownProjects).
+	if data.id == &"sol" and TownProjects.unlocked() and TownProjects.current() != &"" and Relationships.has_met(data.id) and not story_waiting:
+		var options := PackedStringArray([tr("이야기하기"), tr("마을 가꾸기")])
+		if can_give:
+			options.append(tr("%s 선물하기") % tr(item.display_name))
+		var pick: int = await dialogs.choose(data, tr("마을 일 도와줄래요? 조금씩만 보태도 큰 힘이 돼요."), options)
+		match pick:
+			0:
+				await _talk(dialogs)
+			1:
+				if not Relationships.talked_today.has(data.id):
+					Relationships.talk(data.id)
+				await dialogs.open_projects(data)
+			2:
+				if can_give:
+					await _gift(dialogs, item)
+		_hold = TALK_HOLD * 0.5
+		return
 	if data.service == &"tools" and Relationships.has_met(data.id) and not can_give and not story_waiting:
 		var options := PackedStringArray([tr("이야기하기"), tr("도구 손보기"), tr("물건 만들기"), tr("건물 짓기")])
 		var pick: int = await dialogs.choose(data, tr("손볼 도구 있으면 가져와. 나무랑 돌만 있으면 돼."), options)
@@ -325,6 +441,12 @@ func _talk(dialogs: Node) -> void:
 		text = Dialogue.pick(id, "kimjang")
 	elif WinterDays.is_dongji_day() and not Dialogue.lines(id, "dongji").is_empty():
 		text = Dialogue.pick(id, "dongji")
+	elif _birthday() and not Dialogue.lines(id, "birthday").is_empty():
+		text = Dialogue.pick(id, "birthday")
+	elif Romance.spouse == id:
+		text = Dialogue.pick(id, _spouse_key(), GameClock.minutes / 120)
+	elif Romance.partner == id and not Dialogue.lines(id, "dating").is_empty() and GameClock.day % 2 == 0:
+		text = Dialogue.pick(id, "engaged" if Romance.engaged else "dating")
 	else:
 		text = Dialogue.greeting(id, Relationships.hearts(id), World.is_raining())
 	var before := Relationships.hearts_f(id)
@@ -355,11 +477,81 @@ func _gift(dialogs: Node, item: ItemData) -> void:
 		return
 	Inventory.remove_at(Inventory.selected, 1)
 	AudioDirector.play_sfx(GIFT_VOICE.get(reaction, "vo_npc_hmm"))
-	await dialogs.show_dialogue(data, Dialogue.pick(data.id, "gift_%s" % reaction), before)
+	var line := Dialogue.pick(data.id, "gift_%s" % reaction)
+	var bday := _birthday() and reaction != &"disliked"
+	if bday and not Dialogue.lines(data.id, "birthday_gift").is_empty():
+		line = Dialogue.pick(data.id, "birthday_gift")
+	await dialogs.show_dialogue(data, line, before)
+	if bday:
+		EventBus.toast.emit(tr("생일 선물이라 마음이 세 배로 전해졌어요"))
+
+
+## 윤슬의 잔치국수: 하루 한 그릇, 돈을 내고 기력을 채운다.
+static var noodle_day := -1
+
+
+## 국수 값. 윤슬 6하트 혜택이면 반값.
+static func noodle_price() -> int:
+	return NOODLE_PRICE / 2 if Relationships.has_perk(&"noodle_half") else NOODLE_PRICE
+
+
+func _noodles(dialogs: Node) -> void:
+	if noodle_day == GameClock.total_days():
+		await dialogs.show_dialogue(data, tr("오늘은 벌써 한 그릇 드셨잖아요. 내일 또 오세요!"))
+		return
+	if PlayerState.energy >= PlayerState.max_energy:
+		await dialogs.show_dialogue(data, tr("배가 든든해 보이는데요? 출출할 때 오세요."))
+		return
+	if not PlayerState.spend(noodle_price()):
+		await dialogs.show_dialogue(data, tr("어머, 돈이 조금 모자라네요. 다음에 꼭 와요."))
+		return
+	noodle_day = GameClock.total_days()
+	PlayerState.energy = mini(PlayerState.max_energy, PlayerState.energy + NOODLE_ENERGY)
+	PlayerState.energy_changed.emit(PlayerState.energy, PlayerState.max_energy)
+	AudioDirector.play_sfx("sfx_eat")
+	if not Relationships.talked_today.has(data.id):
+		Relationships.talk(data.id)
+	await dialogs.show_dialogue(data, Dialogue.pick(data.id, "noodles"))
+	EventBus.toast.emit(tr("따끈한 잔치국수를 먹었어요. 기력 +%d") % NOODLE_ENERGY)
+
+
+## 오늘이 이 사람 생일인지
+func _birthday() -> bool:
+	return data.birthday_season == int(GameClock.season) and data.birthday_day == GameClock.day
+
+
+## 배우자 대사 키: 아침·저녁·비
+func _spouse_key() -> String:
+	if World.is_raining() and not Dialogue.lines(data.id, "spouse_rain").is_empty():
+		return "spouse_rain"
+	if GameClock.minutes < 12 * 60:
+		return "spouse_morning"
+	return "spouse_evening"
+
+
+## 꽃다발·나무 기러기를 건넨다(Romance). 받으면 가방에서 빼고, 아니면 그대로 둔다.
+func _romance(dialogs: Node, item: ItemData) -> void:
+	var before := Relationships.hearts_f(data.id)
+	var key := Romance.give_bouquet(data.id) if item.id == Romance.BOUQUET else Romance.give_geese(data.id)
+	var accepted := key == "bouquet_yes" or key == "propose_yes"
+	if accepted:
+		Inventory.remove_item(item.id, 1)
+		AudioDirector.play_sfx("vo_npc_yay")
+	var lines := Dialogue.lines(data.id, key)
+	if lines.is_empty():
+		lines = Dialogue.lines(&"_any", key)
+	for k in lines.size():
+		await dialogs.show_dialogue(data, lines[k], before if k == 0 else -1.0)
+	if key == "bouquet_yes":
+		AudioDirector.play_ui("ui_quest_done")
+		EventBus.toast.emit(tr("%s와(과) 사귀기 시작했어요!") % tr(data.display_name))
+	elif key == "propose_yes":
+		AudioDirector.play_ui("ui_quest_done")
+		EventBus.toast.emit(tr("%s이(가) 청혼을 받아들였어요! %d일 뒤 마을 광장에서 혼례를 올려요") % [tr(data.display_name), Romance.days_to_wedding()])
 
 
 func _giftable(item: ItemData) -> bool:
-	return item != null and (item.kind == ItemData.Kind.PRODUCE or item.kind == ItemData.Kind.MATERIAL)
+	return item != null and item.is_giftable()
 
 
 # ---------------------------------------------------------------- 모습

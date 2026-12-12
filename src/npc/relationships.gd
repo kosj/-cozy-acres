@@ -15,6 +15,8 @@ const EVENTS := {
 	&"bau": {3: {"items": {&"wood": 15, &"stone": 15}}, 6: {"perk": &"free_materials"}, 8: {"items": {&"wood": 30, &"stone": 30}}, 10: {"perk": &"tool_half_price"}},
 	&"hanul": {3: {"money": 300}, 6: {"money": 500}, 8: {"money": 600}, 10: {"perk": &"forage_plus"}},
 	&"sol": {3: {"money": 300}, 6: {"perk": &"board_bonus"}, 8: {"items": {&"sprinkler": 2}}, 10: {"money": 1500}},
+	&"yunseul": {3: {"items": {&"potato_pancake": 2}}, 6: {"perk": &"noodle_half"}, 8: {"items": {&"garlic_seeds": 10}}, 10: {"perk": &"cook_extra"}},
+	&"dodam": {3: {"money": 400}, 6: {"money": 600}, 8: {"items": {&"pumpkin_seeds": 5, &"sweet_potato_seeds": 5}}, 10: {"perk": &"mail_gift"}},
 }
 ## 이야기가 있는 하트(작은 것부터)
 const EVENT_HEARTS: Array[int] = [3, 6, 8, 10]
@@ -25,7 +27,12 @@ const PERK_TEXT := {
 	&"shop_discount_plus": "가게의 동업자가 됐어요! 이제 미라의 가게 씨앗이 20% 싸요",
 	&"tool_half_price": "바우의 공구함을 물려받았어요. 이제 도구 손보기 값이 절반이에요",
 	&"forage_plus": "하늘의 숲 지도를 받았어요. 이제 날마다 채집물을 더 찾아요",
+	&"noodle_half": "윤슬네 단골이 됐어요! 이제 국수가 반값이에요",
+	&"cook_extra": "윤슬의 비법을 배웠어요. 이제 요리하면 가끔 하나 더 만들어져요",
+	&"mail_gift": "도담이 가끔 길에서 찾은 선물을 우체통에 넣어 줘요",
 }
+## 생일 선물 배수
+const BIRTHDAY_MULT := 3
 ## 혜택 크기
 const SHOP_DISCOUNT := 0.1
 const SHOP_DISCOUNT_PLUS := 0.2
@@ -106,7 +113,15 @@ func gift(id: StringName, item_id: StringName) -> StringName:
 	gifted_today[id] = true
 	_week_gifts[id] = gifts_this_week(id) + 1
 	var reaction := data.taste(item_id)
-	_add(id, int(Balance.data.gift_points.get(reaction, 0)))
+	# 음식 선물: 좋아한다고 적지 않았어도 정성이 들어 "좋아함" 정도로 받는다
+	var it := ItemDB.item(item_id)
+	if reaction == &"neutral" and it and it.kind == ItemData.Kind.FOOD:
+		reaction = &"liked"
+	var pts := int(Balance.data.gift_points.get(reaction, 0))
+	# 생일 선물은 세 배(싫어하는 것은 그대로)
+	if pts > 0 and data.birthday_season == int(GameClock.season) and data.birthday_day == GameClock.day:
+		pts *= BIRTHDAY_MULT
+	_add(id, pts)
 	return reaction
 
 

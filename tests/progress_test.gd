@@ -427,18 +427,18 @@ func _test_winter_days() -> void:
 	_expect(int(Relationships.points.get(&"hanul", 0)) - p0 == WinterDays.KIMJANG_POINTS, "주민 모두와 가까워진다")
 	_expect(PlayerState.energy == PlayerState.max_energy, "김치전을 먹어 기력이 가득")
 	_expect(not WinterDays.can_join_kimjang() and Journal.progress(&"kimjang") == 1, "그해 한 번, 일지 목표")
-	# 동지: 팥죽을 얻어먹고 셋에게 나른다. 그날 못 나르면 다음 날 사라진다.
+	# 동지: 팥죽을 얻어먹고 다섯 이웃에게 나른다. 그날 못 나르면 다음 날 사라진다.
 	_set_date(GameClock.Season.WINTER, WinterDays.DONGJI_DAY)
 	_expect(not WinterDays.porridge_for(&"mira"), "솔에게 받기 전엔 나를 팥죽이 없다")
 	PlayerState.energy = 5
 	var r2 := WinterDays.start_dongji()
 	_expect(PlayerState.energy == PlayerState.max_energy and (r2["lines"] as Array).size() == 2, "팥죽을 먹어 기력 가득")
-	_expect(WinterDays.porridge_for(&"mira") and not WinterDays.porridge_for(&"sol"), "미라·바우·하늘에게 나른다")
-	WinterDays.give_porridge(&"mira")
-	WinterDays.give_porridge(&"bau")
-	_expect(WinterDays.porridge_left == [&"hanul"] and Journal.progress(&"dongji") == 0, "둘 날랐다")
-	var note := WinterDays.give_porridge(&"hanul")
-	_expect(note.contains("모두") and Journal.progress(&"dongji") == 1, "셋 다 나르면 일지 목표")
+	_expect(WinterDays.porridge_for(&"mira") and WinterDays.porridge_for(&"dodam") and not WinterDays.porridge_for(&"sol"), "미라·바우·하늘·윤슬·도담에게 나른다")
+	for who: StringName in [&"mira", &"bau", &"hanul", &"yunseul"]:
+		WinterDays.give_porridge(who)
+	_expect(WinterDays.porridge_left == [&"dodam"] and Journal.progress(&"dongji") == 0, "넷 날랐다")
+	var note := WinterDays.give_porridge(&"dodam")
+	_expect(note.contains("모두") and Journal.progress(&"dongji") == 1, "다 나르면 일지 목표")
 	WinterDays.start_dongji()
 	_expect(WinterDays.porridge_left.is_empty(), "팥죽 심부름도 한 해 한 번")
 	# 봄이 오면 눈사람이 녹는다

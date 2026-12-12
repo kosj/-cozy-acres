@@ -130,6 +130,7 @@ func _play_day() -> void:
 	var shipped := await _ship_all()
 	if shipped > 0:
 		did.append("출하 %d" % shipped)
+	await _life_morning(did)
 	if season == GameClock.Season.WINTER:
 		await _winter_farm(did)
 	await _place_sprinklers(did)
@@ -163,6 +164,7 @@ func _play_day() -> void:
 		if w2 > 0:
 			did.append("물 %d" % w2)
 	# 남는 오후는 연못에서 낚시(낚싯대가 있고 기력이 남으면)
+	_eat_if_tired(did)
 	if _fishing and GameClock.minutes < 18 * 60 and _slot_of(Fishing.ROD) >= 0:
 		var t0 := GameClock.minutes
 		var got := await _fish_until(18 * 60)
@@ -185,6 +187,19 @@ func _town_day(did: PackedStringArray) -> void:
 		await _wait_until(int(Festivals.today().get("start", 10 * 60)) + 10)
 		if Festivals.is_on():
 			did.append("축제")
+	# 혼례 날: 마을에 들어오면 의식이 저절로 열린다. 끝날 때까지 기다린다(대화는 autopilot 이 넘긴다).
+	if Romance.wedding_today():
+		for i in 900:
+			await get_tree().process_frame
+			if Romance.is_married():
+				break
+		if Romance.is_married():
+			did.append("혼례(%s)" % Romance.spouse)
+			_first("혼례 %s" % Romance.spouse)
+			_wedding_date = GameClock.format_date()
+		else:
+			_fail("혼례가 열리지 않음")
+		_refs()
 	# 주민이 모두 나와 있는 시간(하늘 9:30)에 맞춰 둘러본다
 	if GameClock.minutes < 9 * 60 + 40:
 		_idle_minutes += 9 * 60 + 40 - GameClock.minutes
@@ -211,6 +226,8 @@ func _town_day(did: PackedStringArray) -> void:
 		_first("게시판 부탁 들어줌")
 	# 바우: 손보기·만들기·온실
 	await _bau(did)
+	# 꽃다발·청혼, 마을 가꾸기, 꾸미기 물건
+	await _life_town(did)
 	# 장보기
 	await _shop(did)
 	var f := await _forage(&"town")
@@ -296,6 +313,11 @@ func _keep_items() -> Dictionary:
 		var d := Relationships.npc(id)
 		for l in d.loved:
 			keep[StringName(l)] = maxi(int(keep.get(StringName(l), 0)), 1)
+	# 아는 요리의 재료는 한 번 만들 만큼 남긴다(가마솥에서 요리)
+	for r: StringName in Cooking.known:
+		var need: Dictionary = Cooking.RECIPES[r]
+		for id: StringName in need:
+			keep[id] = maxi(int(keep.get(id, 0)), int(need[id]))
 	var fest := Festivals.of_season(GameClock.season)
 	if not fest.is_empty() and int(fest["day"]) - GameClock.day in [0, 1, 2]:
 		keep[&"watermelon"] = 1
@@ -481,10 +503,14 @@ func _greet(npc: Npc, did: PackedStringArray) -> void:
 		# 선물할 게 없으면 괭이를 들고 말을 건다(빈손 칸이 가방 쪽이면 핫바 끝 물건을 들게 된다)
 		Inventory.select(_tool_slot(ItemData.Tool.HOE))
 	var gifted_before := Relationships.gifts_this_week(npc.data.id)
+	var hungry := PlayerState.energy < PlayerState.max_energy * 0.5 and PlayerState.money > 2000
 	_policy = func(opts: PackedStringArray) -> int:
 		for i in opts.size():
 			if Festivals.is_on() and npc.data.id == Festivals.HOST and i == 1:
 				return 1
+			if hungry and opts[i].begins_with("국수"):
+				_noodles += 1
+				return i
 			if gift >= 0 and opts[i].contains("선물"):
 				return i
 		for i in opts.size():
@@ -576,6 +602,171 @@ func _bau(did: PackedStringArray) -> void:
 			if Buildings.order(Buildings.GREENHOUSE):
 				did.append("온실 맡김")
 				_first("온실 맡김")
+
+
+# ---------------------------------------------------------------- 마을 살이(편지·강아지·요리·꾸미기·마을 가꾸기·사귀기)
+
+var _letters_read := 0
+var _cooked := {}
+var _ate_food := 0
+var _decor_placed := 0
+var _donated := 0
+var _pet_days := 0
+var _noodles := 0
+var _bouquet_date := ""
+var _propose_date := ""
+var _wedding_date := ""
+const DECOR_ORDER: Array[StringName] = [&"deco_cairn", &"deco_scarecrow", &"deco_lantern", &"deco_sotdae", &"deco_jangdok", &"deco_pyeongsang"]
+const DECOR_SPOTS: Array[Vector2i] = [Vector2i(-11, -2), Vector2i(-9, -2), Vector2i(-13, 0), Vector2i(-11, 1), Vector2i(-2, -6), Vector2i(-13, 3), Vector2i(-9, 1), Vector2i(-12, -5)]
+
+
+## 아침: 우체통 편지, 강아지, 가마솥
+func _life_morning(did: PackedStringArray) -> void:
+	var farm := World.current_scene()
+	var unread := Mail.unread()
+	if unread > 0:
+		var box := farm.get_node_or_null("Props/Mailbox")
+		if box:
+			await _walk_to_node(box)
+		for i in Mail.inbox.size():
+			if not Mail.inbox[i]["read"] or Mail.has_attachment(i):
+				Mail.open_letter(i)
+		_letters_read += unread
+		did.append("편지 %d" % unread)
+		_first("편지 읽음")
+	if Pet.adopted and not Pet.petted_today:
+		if not Pet.named():
+			Pet.set_name_index(0)
+		var dogs := farm.find_children("*", "PetDog", true, false)
+		if not dogs.is_empty():
+			await _walk_to_node(dogs[0])
+			dogs[0].interact(_player)
+			await _dialog_done()
+			if Pet.petted_today:
+				_pet_days += 1
+				_first("강아지 쓰다듬음")
+	# 요리: 안 만들어 본 것 먼저, 하루 두 번까지(재료가 있을 때)
+	var made := 0
+	var order: Array = Cooking.known.keys()
+	order.sort_custom(func(a: StringName, b: StringName) -> bool: return int(Cooking.cooked.get(a, 0)) < int(Cooking.cooked.get(b, 0)))
+	for r: StringName in order:
+		if made >= 2:
+			break
+		# 부탁에 쓸 재료는 남긴다
+		var needed_for_request := false
+		for q in Requests.active:
+			if (Cooking.RECIPES[r] as Dictionary).has(q["item"]):
+				needed_for_request = true
+		if needed_for_request or not Cooking.can_cook(r):
+			continue
+		var pot := farm.get_node_or_null("Props/Cauldron")
+		if pot and made == 0:
+			await _walk_to_node(pot)
+		if Cooking.cook(r):
+			made += 1
+			_cooked[r] = int(_cooked.get(r, 0)) + 1
+			_first("요리 %s" % r)
+	if made > 0:
+		did.append("요리 %d" % made)
+	# 꾸미기 물건을 마당에 놓는다
+	for id: StringName in DECOR_ORDER:
+		if Inventory.count_of(id) <= 0:
+			continue
+		for spot: Vector2i in DECOR_SPOTS:
+			if Decorations.can_place(spot, id, 0, _grid):
+				Decorations.place(spot, id, 0, _grid)
+				Inventory.remove_item(id, 1)
+				_decor_placed += 1
+				did.append("꾸미기 %s" % id)
+				_first("마당 꾸미기 %s" % id)
+				break
+
+
+## 기력이 적으면 가방의 요리를 먹는다(작물보다 요리 먼저)
+func _eat_if_tired(did: PackedStringArray) -> void:
+	if PlayerState.energy > PlayerState.max_energy * 0.35:
+		return
+	for i in Inventory.SIZE:
+		var it := Inventory.item_at(i)
+		if it and it.kind == ItemData.Kind.FOOD and PlayerState.eat(i):
+			_ate_food += 1
+			did.append("먹음 %s" % it.id)
+			_first("요리 먹음")
+			return
+
+
+## 마을: 꽃다발·나무 기러기, 마을 가꾸기, 꾸미기 물건 만들기
+func _life_town(did: PackedStringArray) -> void:
+	var town := World.current_scene()
+	# 가장 친한 결혼 후보
+	var best: NpcData = null
+	for npc: NpcData in Relationships.npcs.values():
+		if npc.marriageable and (best == null or Relationships.points_of(npc.id) > Relationships.points_of(best.id)):
+			best = npc
+	var who: Npc = null
+	for n: Npc in town.get_node("Npcs").get_children():
+		if best and n.data.id == best.id and n.visible:
+			who = n
+	if who and not Romance.is_married():
+		var key := ""
+		if Romance.partner == &"" and Relationships.hearts(best.id) >= Romance.DATE_HEARTS:
+			if Inventory.count_of(Romance.BOUQUET) == 0 and ItemDB.shop_items().has(ItemDB.item(Romance.BOUQUET)):
+				await _buy_mats(Romance.BOUQUET, 1)
+			key = "bouquet"
+		elif Romance.partner == best.id and not Romance.engaged and Relationships.hearts(best.id) >= Romance.PROPOSE_HEARTS:
+			if Inventory.count_of(Romance.GEESE) == 0 and PlayerState.money > 4000:
+				await _buy_mats(&"wood", 30)
+				PlayerState.craft(Romance.GEESE)
+			key = "geese"
+		var item_id := Romance.BOUQUET if key == "bouquet" else Romance.GEESE
+		var slot := _slot_of(item_id)
+		if key != "" and slot >= 0:
+			await _walk_to_node(who)
+			_hold(slot)
+			who.interact(_player)
+			await _dialog_done()
+			if key == "bouquet" and Romance.partner == best.id:
+				_bouquet_date = GameClock.format_date()
+				did.append("꽃다발 → %s" % best.id)
+				_first("사귀기 %s" % best.id)
+			elif key == "geese" and Romance.engaged:
+				_propose_date = GameClock.format_date()
+				did.append("청혼 → %s" % best.id)
+				_first("청혼 %s" % best.id)
+			Inventory.select(_tool_slot(ItemData.Tool.HOE))
+	# 마을 가꾸기: 쓰고 남는 돈을 맡긴다
+	var pid := TownProjects.current()
+	if TownProjects.unlocked() and pid != &"":
+		var reserve := 6000 if GameClock.season != GameClock.Season.WINTER else 3000
+		var spare := PlayerState.money - reserve
+		if spare > 1000:
+			_donated += TownProjects.give_money(pid, spare)
+		if TownProjects.money_left(pid) == 0:
+			for mat: StringName in TownProjects.LIST[pid]["items"]:
+				await _buy_mats(mat, TownProjects.items_left(pid, mat))
+			TownProjects.give_items(pid)
+		if TownProjects.finished.has(pid):
+			did.append("마을 가꾸기 %s" % pid)
+			_first("마을 가꾸기 %s" % pid)
+	# 꾸미기 물건: 돈이 넉넉하면 하나씩
+	if PlayerState.money > 9000 and Decorations.count() + _decor_in_bag() < DECOR_ORDER.size():
+		for id: StringName in DECOR_ORDER:
+			if Decorations.placed.values().any(func(e: Dictionary) -> bool: return e["id"] == id) or Inventory.count_of(id) > 0:
+				continue
+			var c: Dictionary = PlayerState.CRAFTS[id]
+			for mat: StringName in c["items"]:
+				await _buy_mats(mat, int(c["items"][mat]))
+			if PlayerState.craft(id):
+				did.append("만듦 %s" % id)
+				break
+			# 재료(섬유 등)를 살 수 없어 못 만들면 다음 것으로
+
+
+func _decor_in_bag() -> int:
+	var n := 0
+	for id: StringName in DECOR_ORDER:
+		n += Inventory.count_of(id)
+	return n
 
 
 ## 밭에 놓인 스프링클러 수(마을에 있으면 농장 밭 저장에서 센다)
@@ -1041,6 +1232,8 @@ func _finish() -> void:
 	out.append("- 산 씨앗: %s" % str(_bought))
 	out.append("- 낚시: %d일, 던짐 %d, 낚음 %d, 놓침 %d, 낚은 물고기 값 %d G, 낚시에 쓴 시간 %d분, 종류 %d/%d" % [_fish_days, _casts, _fish_caught, _fish_missed, _fish_value, _fish_minutes, Fishing.kinds(), Fishing.FISH.size()])
 	out.append("- 처음 낚은 날: %s" % str(_fish_first))
+	out.append("- 마을 살이: 편지 %d통, 요리 %s(먹음 %d), 국수 %d그릇, 강아지 쓰다듬은 날 %d(하트 %d), 마당 꾸미기 %d개, 마을 가꾸기 맡긴 돈 %d G(마침 %s)" % [_letters_read, str(_cooked), _ate_food, _noodles, _pet_days, Pet.hearts(), _decor_placed, _donated, str(TownProjects.finished.keys())])
+	out.append("- 사귀기: 꽃다발 %s, 청혼 %s, 혼례 %s, 배우자 %s" % [_bouquet_date, _propose_date, _wedding_date, Romance.spouse])
 	out.append("\n## 오류·경고 (%d종)" % errs.size())
 	for k in errs:
 		out.append("- %d× %s" % [errs[k], k])

@@ -75,7 +75,11 @@ func _run() -> void:
 	var town: Node = world.current_scene()
 	for npc in town.get_node("Npcs").get_children():
 		_expect(npc.find_child("Skeleton3D", true, false) != null, "%s 모델(뼈대 포함)을 불러왔다" % npc.name)
-	_expect(town.get_node("Npcs").get_child_count() == 4, "주민 4명")
+	var residents := 0
+	for f in ResourceLoader.list_directory("res://data/npcs"):
+		if f.trim_suffix(".remap").ends_with(".tres"):
+			residents += 1
+	_expect(residents >= 6 and town.get_node("Npcs").get_child_count() == residents, "주민 %d명 (%d)" % [residents, town.get_node("Npcs").get_child_count()])
 
 	print("묶음 검사 통과" if _failures.is_empty() else "묶음 검사 실패: %d건" % _failures.size())
 	quit(0 if _failures.is_empty() else 1)

@@ -1277,15 +1277,24 @@ func _crafts_page(npc: NpcData) -> Variant:
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(sub)
 	var first: Button = null
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = minf(92.0 * PlayerState.CRAFTS.size(), get_viewport_rect().size.y - 280.0)
+	vbox.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	scroll.add_child(list)
 	for id: StringName in PlayerState.CRAFTS:
 		var c: Dictionary = PlayerState.CRAFTS[id]
 		var item := ItemDB.item(id)
 		if item == null:
 			continue
-		vbox.add_child(_Dashed.new())
+		if list.get_child_count() > 0:
+			list.add_child(_Dashed.new())
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		vbox.add_child(row)
+		list.add_child(row)
 		var icon := TextureRect.new()
 		icon.texture = item.icon
 		icon.custom_minimum_size = Vector2(48, 48)
@@ -1702,6 +1711,323 @@ func _open_credits() -> void:
 	await credits.closed
 	_open = false
 	get_tree().paused = false
+
+
+# ---------------------------------------------------------------- 고르기
+
+## 제목 아래 단추 몇 개 중 하나를 고르는 작은 창. 고른 번호(닫으면 -1).
+func pick(title: String, options: PackedStringArray, note: String = "") -> int:
+	if _open:
+		return -1
+	var panel := _begin(&"PagePanel")
+	var vbox := _vbox(panel, 420.0, 12)
+	var head := Look.hand(title, Look.SIZE_XL)
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(head)
+	if note != "":
+		var n := Look.body(note, Look.SIZE_S, Look.INK_SOFT)
+		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(n)
+	var first: Button = null
+	for i in options.size():
+		var b := _button(options[i], func() -> void: _menu_closed.emit(i))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.add_child(b)
+		if first == null:
+			first = b
+	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(-1))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(close)
+	(first if first else close).grab_focus()
+	AudioDirector.play_ui("ui_open")
+	var picked: Variant = await _menu_closed
+	_end(panel)
+	return int(picked) if picked is int else -1
+
+
+# ---------------------------------------------------------------- 편지함
+
+## 우체통: 받은 편지 목록 → 고르면 편지 한 장(첨부는 처음 열 때 받는다).
+func open_mail() -> void:
+	while not _open:
+		var picked: Variant = await _mail_list()
+		if not (picked is int) or int(picked) < 0:
+			AudioDirector.play_ui("ui_close")
+			return
+		await _letter(int(picked))
+
+
+func _mail_list() -> Variant:
+	var panel := _begin(&"PagePanel")
+	var vbox := _vbox(panel, 600.0, 8)
+	vbox.add_child(Look.hand(tr("우체통"), Look.SIZE_TITLE))
+	var first: Button = null
+	if Mail.inbox.is_empty():
+		var none := Look.body(tr("아직 받은 편지가 없어요. 아침마다 우체부 도담이 편지를 넣어 줘요."), Look.SIZE_M, Look.INK_SOFT)
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(none)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = minf(64.0 * mini(Mail.inbox.size(), 6), get_viewport_rect().size.y - 300.0)
+	vbox.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 4)
+	scroll.add_child(list)
+	for i in Mail.inbox.size():
+		var l: Dictionary = Mail.inbox[i]
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 58)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.text = "%s  %s — %s" % ["●" if not l["read"] else "○", Mail.title_of(l), Mail.from_of(l)]
+		if Mail.has_attachment(i):
+			# 함께 온 것(돈·물건·요리법)이 남은 편지는 오른쪽에 선물 그림
+			var g := InkIcon.new(InkIcon.Kind.GIFT, 22.0)
+			g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			g.anchor_left = 1.0
+			g.anchor_right = 1.0
+			g.anchor_top = 0.5
+			g.anchor_bottom = 0.5
+			g.offset_left = -36.0
+			g.offset_right = -14.0
+			g.offset_top = -11.0
+			g.offset_bottom = 11.0
+			b.add_child(g)
+		b.pressed.connect(_on_button.bind(func() -> void: _menu_closed.emit(i)))
+		list.add_child(b)
+		if first == null:
+			first = b
+	vbox.add_child(_Dashed.new())
+	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(-1))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(close)
+	(first if first else close).grab_focus()
+	AudioDirector.play_ui("ui_open")
+	var picked: Variant = await _menu_closed
+	_end(panel)
+	return picked
+
+
+func _letter(i: int) -> void:
+	var l: Dictionary = Mail.inbox[i]
+	var got := Mail.open_letter(i)
+	var panel := _begin(&"PagePanel")
+	var vbox := _vbox(panel, 560.0, 10)
+	var head := Look.hand(Mail.title_of(l), Look.SIZE_XL)
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(head)
+	vbox.add_child(_Dashed.new())
+	var body := Look.body("", Look.SIZE_M)
+	body.text = _wrap(Mail.body_of(l), body, Look.SIZE_M, vbox.custom_minimum_size.x)
+	vbox.add_child(body)
+	var sign := Look.hand("— %s" % Mail.from_of(l), Look.SIZE_L, Look.INK_SOFT)
+	sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	vbox.add_child(sign)
+	if got != "":
+		vbox.add_child(_Dashed.new())
+		var g := Look.body(tr("함께 온 것: %s") % got, Look.SIZE_M, Look.SPROUT)
+		g.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(g)
+		AudioDirector.play_ui("ui_quest_done")
+	elif Mail.has_attachment(i):
+		var g := Look.body(tr("가방이 가득해서 함께 온 물건을 아직 못 꺼냈어요."), Look.SIZE_S, Look.SEAL)
+		g.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(g)
+	var back := _button(tr("다 읽었어요"), func() -> void: _menu_closed.emit(-1))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(back)
+	back.grab_focus()
+	AudioDirector.play_sfx("sfx_letter_open", -4.0, 0.0)
+	await _menu_closed
+	_end(panel)
+
+
+# ---------------------------------------------------------------- 요리
+
+## 집 옆 가마솥: 아는 요리법과 재료. 만들고 나면 창이 그대로 남아 더 만들 수 있다.
+func open_cooking() -> void:
+	while not _open:
+		var picked: Variant = await _cooking_page()
+		if not (picked is StringName):
+			AudioDirector.play_ui("ui_close")
+			return
+		if Cooking.cook(picked):
+			AudioDirector.play_sfx("sfx_cook")
+			if Cooking.last_extra:
+				EventBus.toast.emit(tr("%s을(를) 두 개 만들었어요! 윤슬의 비법 덕분이에요") % Cooking.name_of(picked))
+			else:
+				EventBus.toast.emit(tr("%s을(를) 만들었어요!") % Cooking.name_of(picked))
+
+
+func _cooking_page() -> Variant:
+	var panel := _begin(&"PagePanel")
+	var vbox := _vbox(panel, 620.0, 8)
+	vbox.add_child(Look.hand(tr("가마솥 요리"), Look.SIZE_TITLE))
+	var sub := Look.body(tr("아는 요리 %d/%d · 요리법은 주민들이 편지로 알려 줘요. 한 번 만드는 데 30분이 지나요.") % [Cooking.known.size(), Cooking.RECIPES.size()], Look.SIZE_S, Look.INK_SOFT)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(sub)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = minf(78.0 * Cooking.RECIPES.size(), get_viewport_rect().size.y - 280.0)
+	vbox.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+	var first: Button = null
+	for r: StringName in Cooking.RECIPES:
+		var item := ItemDB.item(r)
+		if item == null:
+			continue
+		var known := Cooking.knows(r)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		list.add_child(row)
+		var icon := TextureRect.new()
+		icon.texture = item.icon
+		icon.custom_minimum_size = Vector2(52, 52)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.modulate = Color.WHITE if known else Color(0.2, 0.2, 0.2, 0.55)
+		row.add_child(icon)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 0)
+		row.add_child(col)
+		col.add_child(Look.hand(tr(item.display_name) if known else tr("모르는 요리"), Look.SIZE_L))
+		var mats := HBoxContainer.new()
+		mats.add_theme_constant_override("separation", 4)
+		col.add_child(mats)
+		if known:
+			var need: Dictionary = Cooking.RECIPES[r]
+			for m: StringName in need:
+				var mat := ItemDB.item(m)
+				var mi := TextureRect.new()
+				mi.texture = mat.icon if mat else null
+				mi.custom_minimum_size = Vector2(22, 22)
+				mi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				mi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				mats.add_child(mi)
+				var have := Inventory.count_of(m)
+				mats.add_child(Look.body("%s %d/%d" % [tr(mat.display_name) if mat else String(m), have, int(need[m])], Look.SIZE_S, Look.INK if have >= int(need[m]) else Look.SEAL))
+			mats.add_child(Look.body("  " + tr("기력 +%d") % item.energy, Look.SIZE_S, Look.SPROUT))
+		else:
+			mats.add_child(Look.body(tr("아직 요리법을 몰라요"), Look.SIZE_S, Look.INK_SOFT))
+		var go := _button(tr("만들기"), func() -> void: _menu_closed.emit(r))
+		go.disabled = not Cooking.can_cook(r)
+		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(go)
+		if first == null and not go.disabled:
+			first = go
+	vbox.add_child(_Dashed.new())
+	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(null))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(close)
+	(first if first else close).grab_focus()
+	AudioDirector.play_ui("ui_open")
+	var picked: Variant = await _menu_closed
+	_end(panel)
+	return picked
+
+
+# ---------------------------------------------------------------- 마을 가꾸기
+
+## 이장 솔에게 마을 가꾸기 돈·재료를 맡긴다(TownProjects). 맡기고 나면 창이 그대로 남는다.
+func open_projects(npc: NpcData) -> void:
+	while not _open:
+		var id := TownProjects.current()
+		var picked: Variant = await _projects_page(npc, id)
+		if not (picked is String) or id == &"":
+			AudioDirector.play_ui("ui_close")
+			return
+		var n := 0
+		match picked:
+			"1000":
+				n = TownProjects.give_money(id, 1000)
+			"10000":
+				n = TownProjects.give_money(id, 10000)
+			"all":
+				n = TownProjects.give_money(id, TownProjects.money_left(id))
+			"items":
+				n = TownProjects.give_items(id)
+		if n > 0:
+			AudioDirector.play_ui("ui_coins" if picked != "items" else "ui_click")
+
+
+func _projects_page(npc: NpcData, id: StringName) -> Variant:
+	var panel := _begin(&"PagePanel")
+	var vbox := _vbox(panel, 580.0, 10)
+	vbox.add_child(Look.hand(tr("마을 가꾸기"), Look.SIZE_TITLE))
+	var sub := Look.body(tr("%s에게 돈과 재료를 조금씩 맡기면 마을을 고쳐요. 다 모이면 다음 날 아침 마을이 바뀌어요.") % tr(npc.display_name), Look.SIZE_S, Look.INK_SOFT)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(sub)
+	for done: StringName in TownProjects.ORDER:
+		if TownProjects.finished.has(done):
+			var done_row := HBoxContainer.new()
+			done_row.add_theme_constant_override("separation", 6)
+			done_row.add_child(InkIcon.new(InkIcon.Kind.CHECK, 18.0))
+			done_row.add_child(Look.body(TownProjects.name_of(done), Look.SIZE_M, Look.SPROUT))
+			vbox.add_child(done_row)
+	var first: Button = null
+	if id == &"":
+		vbox.add_child(Look.body(tr("마을 가꾸기를 모두 마쳤어요. 고마워요!"), Look.SIZE_M))
+	else:
+		var p: Dictionary = TownProjects.LIST[id]
+		vbox.add_child(_Dashed.new())
+		vbox.add_child(Look.hand(TownProjects.name_of(id), Look.SIZE_XL))
+		var what := Look.body(tr(p["text"]), Look.SIZE_S, Look.INK_SOFT)
+		what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vbox.add_child(what)
+		var money_row := HBoxContainer.new()
+		money_row.add_theme_constant_override("separation", 6)
+		vbox.add_child(money_row)
+		money_row.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
+		var given := int(p["money"]) - TownProjects.money_left(id)
+		money_row.add_child(Look.hand("%s / %s" % [Look.number(given), Look.number(int(p["money"]))], Look.SIZE_L))
+		for item_id: StringName in p["items"]:
+			var it := ItemDB.item(item_id)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			vbox.add_child(row)
+			var mi := TextureRect.new()
+			mi.texture = it.icon if it else null
+			mi.custom_minimum_size = Vector2(24, 24)
+			mi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			mi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			row.add_child(mi)
+			var need := int(p["items"][item_id])
+			row.add_child(Look.body("%s %d / %d  (%s)" % [tr(it.display_name) if it else String(item_id), need - TownProjects.items_left(id, item_id), need, tr("가진 것 %d") % Inventory.count_of(item_id)], Look.SIZE_M))
+		var buttons := HFlowContainer.new()
+		buttons.add_theme_constant_override("h_separation", 8)
+		buttons.add_theme_constant_override("v_separation", 8)
+		vbox.add_child(buttons)
+		var left := TownProjects.money_left(id)
+		for opt: Array in [["1000", tr("1,000G 맡기기"), 1000], ["10000", tr("10,000G 맡기기"), 10000], ["all", tr("남은 돈 다 맡기기"), left]]:
+			var key: String = opt[0]
+			var b := _button(opt[1], func() -> void: _menu_closed.emit(key))
+			b.disabled = left <= 0 or PlayerState.money <= 0 or (key != "all" and PlayerState.money < mini(int(opt[2]), left)) or (key == "all" and PlayerState.money < left)
+			buttons.add_child(b)
+			if first == null and not b.disabled:
+				first = b
+		var can_items := false
+		for item_id: StringName in p["items"]:
+			if TownProjects.items_left(id, item_id) > 0 and Inventory.count_of(item_id) > 0:
+				can_items = true
+		var bi := _button(tr("재료 맡기기"), func() -> void: _menu_closed.emit("items"))
+		bi.disabled = not can_items
+		buttons.add_child(bi)
+		if first == null and not bi.disabled:
+			first = bi
+	vbox.add_child(_Dashed.new())
+	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(null))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	vbox.add_child(close)
+	(first if first else close).grab_focus()
+	AudioDirector.play_ui("ui_open")
+	var picked: Variant = await _menu_closed
+	_end(panel)
+	return picked
 
 
 # ---------------------------------------------------------------- 공용

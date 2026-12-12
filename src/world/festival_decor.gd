@@ -13,6 +13,7 @@ const COLORS := {
 	&"melon": [Color("#E8574A"), Color("#5FA34A"), Color("#FFF1B8"), Color("#F28C38")],
 	&"harvest": [Color("#D9822B"), Color("#B8452E"), Color("#E8B23A"), Color("#7A5230")],
 	&"stars": [],
+	&"wedding": [Color("#E8574A"), Color("#3F7FD0"), Color("#F2C230"), Color("#FFFFFF"), Color("#5FA34A")],
 }
 ## 계절 소품: [모델, 자리, 크기]
 const PROPS := {
@@ -22,6 +23,8 @@ const PROPS := {
 		["crops/crop_corn.glb", Vector3(-3.1, 0, 2.5), 1.1], ["crops/crop_eggplant.glb", Vector3(3.1, 0, 2.5), 1.3]],
 	&"flower": [["crops/crop_strawberry.glb", Vector3(-2.7, 0, -2.3), 1.4], ["crops/crop_cauliflower.glb", Vector3(2.8, 0, -2.1), 1.3]],
 	&"stars": [],
+	&"wedding": [["decor/prop_lantern.glb", Vector3(-2.7, 0, -2.3), 1.0], ["decor/prop_lantern.glb", Vector3(2.8, 0, -2.1), 1.0],
+		["decor/prop_lantern.glb", Vector3(-3.1, 0, 2.5), 1.0], ["decor/prop_lantern.glb", Vector3(3.1, 0, 2.5), 1.0]],
 }
 
 var festival: StringName

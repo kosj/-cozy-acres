@@ -37,6 +37,13 @@ const FISH := {
 	&"golden_carp": {"seasons": [0, 1, 2, 3], "hours": [6, 26], "weight": 1.2, "cm": [40, 70], "hard": 0.9},
 }
 
+## 여름 낚시 대회(윤슬네 국숫집이 연다): 그날 낚은 가장 큰 물고기로 상을 받는다. 결과와 상금은 다음 날 아침 편지로.
+## 낚시를 "그냥 돈벌이"에서 한 해에 한 번 노려 보는 날로 만든다. 큰 놈이 나오는 시간·물고기를 알아 둘 까닭이 생긴다.
+const CONTEST_SEASON := 1
+const CONTEST_DAY := 9
+## [최소 cm, 등수(한국어, 보일 때 tr), 상금]
+const CONTEST_PRIZES := [[40, "1등", 2000], [25, "2등", 1000], [1, "참가상", 300]]
+
 var save_key := "fishing"
 ## 물고기 id → {"n": 낚은 수, "best": 가장 큰 크기 cm}
 var records: Dictionary = {}
@@ -44,13 +51,17 @@ var rod_given := false
 var casts := 0
 ## 오늘 낚은 수(아침마다 0)
 var caught_today := 0
+## 낚시 대회 날 낚은 가장 큰 물고기(결과 편지를 보내면 비운다)
+var contest_best := 0
+var contest_fish: StringName = &""
 
 
 func _ready() -> void:
 	add_to_group(SaveGame.SAVEABLE_GROUP)
 	EventBus.day_started.connect(func(_d: int) -> void:
 		caught_today = 0
-		_give_rod_if_due())
+		_give_rod_if_due()
+		_contest_morning())
 
 
 func reset() -> void:
@@ -58,6 +69,8 @@ func reset() -> void:
 	rod_given = false
 	casts = 0
 	caught_today = 0
+	contest_best = 0
+	contest_fish = &""
 	changed.emit()
 
 
@@ -136,6 +149,10 @@ func record(id: StringName, cm: int) -> bool:
 	r["best"] = maxi(int(r["best"]), cm)
 	records[id] = r
 	caught_today += 1
+	if is_contest_day() and cm > contest_best:
+		contest_best = cm
+		contest_fish = id
+		EventBus.toast.emit(tr("낚시 대회 기록: %s %dcm!") % [tr(ItemDB.item(id).display_name) if ItemDB.item(id) else String(id), cm])
 	caught.emit(id, cm)
 	changed.emit()
 	return best and not first
@@ -159,6 +176,30 @@ func kinds() -> int:
 	return records.size()
 
 
+func is_contest_day() -> bool:
+	return int(GameClock.season) == CONTEST_SEASON and GameClock.day == CONTEST_DAY
+
+
+## 크기에 맞는 상(CONTEST_PRIZES 의 번호)
+static func contest_rank(cm: int) -> int:
+	for i in CONTEST_PRIZES.size():
+		if cm >= int(CONTEST_PRIZES[i][0]):
+			return i
+	return CONTEST_PRIZES.size() - 1
+
+
+## 대회 날 아침 알림, 다음 날 아침 결과 편지(상금 첨부)
+func _contest_morning() -> void:
+	if is_contest_day() and rod_given:
+		EventBus.toast.emit(tr("오늘은 윤슬네 낚시 대회 날! 오늘 낚은 가장 큰 물고기로 상을 받아요"))
+	elif contest_best > 0:
+		var rank := contest_rank(contest_best)
+		Mail.send(&"fish_contest_result", 0, ["yunseul", contest_best, String(contest_fish), GameClock.year, rank],
+			{"money": int(CONTEST_PRIZES[rank][2])})
+		contest_best = 0
+		contest_fish = &""
+
+
 func _give_rod_if_due() -> void:
 	if rod_given or GameClock.total_days() + 1 < ROD_DAY:
 		return
@@ -176,7 +217,8 @@ func to_dict() -> Dictionary:
 	var r := {}
 	for id: StringName in records:
 		r[String(id)] = records[id]
-	return {"records": r, "rod_given": rod_given, "casts": casts, "caught_today": caught_today}
+	return {"records": r, "rod_given": rod_given, "casts": casts, "caught_today": caught_today,
+		"contest_best": contest_best, "contest_fish": String(contest_fish)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -188,4 +230,6 @@ func from_dict(d: Dictionary) -> void:
 	rod_given = bool(d.get("rod_given", false))
 	casts = int(d.get("casts", 0))
 	caught_today = int(d.get("caught_today", 0))
+	contest_best = int(d.get("contest_best", 0))
+	contest_fish = StringName(d.get("contest_fish", ""))
 	changed.emit()

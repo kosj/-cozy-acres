@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/npc_data.gd" id="1_npc"]
+
+[resource]
+script = ExtResource("1_npc")
+id = &"yunseul"
+display_name = "윤슬"
+model_path = "res://assets/models/characters/npc_yunseul.glb"
+walk_speed = 1.55
+walk_anim_speed = 0.77
+role = "국숫집 주인"
+color = Color(0.36, 0.55, 0.78, 1)
+loved = PackedStringArray("mandarin_fish", "pumpkin", "shiitake", "bibimbap")
+liked = PackedStringArray("potato", "garlic", "carrot", "corn", "crucian_carp", "wild_chive", "sweet_potato", "eggplant", "tomato")
+disliked = PackedStringArray("stone", "pinecone")
+birthday_season = 1
+birthday_day = 13
+marriageable = true
+home = &"NoodleDoor"
+schedule = PackedStringArray("09:30 NoodleCounter", "14:30 FountainSouth", "15:30 NoodleCounter", "20:00 NoodleDoor inside")
+rain_schedule = PackedStringArray("09:30 NoodleCounter", "20:00 NoodleDoor inside")
+shop_marker = &"NoodleCounter"
+service = &"noodles"

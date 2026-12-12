@@ -1,0 +1,18 @@
+{
+  "name": "npc_dodam",
+  "source": "decimate",
+  "high": "npc_dodam_raw.glb",
+  "high_tris": 200000,
+  "low_tris": 6998,
+  "budget_tris": 8000,
+  "texture_px": 1024,
+  "normal_map": true,
+  "dimensions_m": [
+    1.742,
+    0.393,
+    1.74
+  ],
+  "islands_before_cleanup": 1,
+  "faces_removed_as_debris": 0,
+  "out": "art_source/varco/npc_dodam_low.glb"
+}

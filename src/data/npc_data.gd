@@ -16,6 +16,13 @@ extends Resource
 ## 걷기 동작이 발 미끄러짐 없이 맞는 이동 속도(m/s).
 @export var walk_anim_speed := 1.4
 
+@export_group("생일·결혼")
+## 생일: 계절(0 봄 ~ 3 겨울, -1 없음)과 날. 그날 선물은 호감도가 세 배로 오른다.
+@export var birthday_season := -1
+@export var birthday_day := 0
+## 결혼할 수 있는 사람(어른 주민). 8하트에서 꽃다발을 받으면 사귀고, 10하트에서 나무 기러기로 청혼한다.
+@export var marriageable := false
+
 @export_group("선물")
 @export var loved: PackedStringArray
 @export var liked: PackedStringArray

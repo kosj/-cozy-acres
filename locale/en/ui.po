@@ -343,8 +343,8 @@ msgstr "Earn over 1,000G in one day"
 msgid "출하로 모두 10,000G 벌기"
 msgstr "Earn 10,000G from shipping in total"
 
-msgid "주민 네 명 모두와 2하트"
-msgstr "Reach 2 hearts with all four villagers"
+msgid "주민 여섯 명 모두와 2하트"
+msgstr "Reach 2 hearts with all six villagers"
 
 msgid "주민 한 명과 6하트"
 msgstr "Reach 6 hearts with a villager"

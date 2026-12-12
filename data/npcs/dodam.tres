@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/npc_data.gd" id="1_npc"]
+
+[resource]
+script = ExtResource("1_npc")
+id = &"dodam"
+display_name = "도담"
+model_path = "res://assets/models/characters/npc_dodam.glb"
+walk_speed = 1.75
+walk_anim_speed = 0.8
+role = "우체부"
+color = Color(0.3, 0.5, 0.33, 1)
+loved = PackedStringArray("fried_smelt", "roasted_sweet_potato", "watermelon", "catfish")
+liked = PackedStringArray("corn", "tomato", "strawberry", "mulberry", "chestnut", "carp", "grilled_corn", "wild_raspberry", "winter_berry")
+disliked = PackedStringArray("fiber", "turnip")
+birthday_season = 0
+birthday_day = 18
+marriageable = true
+home = &"TownGate"
+schedule = PackedStringArray("08:00 PostboxFront", "10:30 NoticeBoard", "12:00 NoodleGuest", "13:00 BenchEast", "15:00 PostboxFront", "17:00 FountainNorth", "18:30 TownGate inside")
+rain_schedule = PackedStringArray("08:00 PostboxFront", "12:00 NoodleGuest", "13:30 PostboxFront", "17:30 TownGate inside")

@@ -13,6 +13,7 @@ extends RefCounted
 ##   gift_loved gift_liked gift_neutral gift_disliked   선물 반응
 ##   gift_done      오늘 이미 선물을 받았을 때
 ##   closed         (가게 주인) 영업시간이 아닐 때
+##   y2             두 번째 해부터 섞여 나오는 말(지난 한 해 이야기)
 ##   s<계절>_d<날>   그 날짜에만 하는 말(가장 먼저 고른다). 예: s0_d13 = 봄 13일
 ## 글 안의 \n 은 줄바꿈으로 바뀐다.
 
@@ -90,6 +91,10 @@ static func greeting(npc_id: StringName, hearts: int, raining: bool) -> String:
 	for h in [2, 4, 6, 8]:
 		if hearts >= h:
 			pool.append_array(lines(npc_id, "h%d" % h))
+	# 두 번째 해부터: 지난 한 해를 돌아보는 말(두 번 넣어 자주 나오게)
+	if GameClock.year >= 2:
+		for i in 2:
+			pool.append_array(lines(npc_id, "y2"))
 	if pool.is_empty():
 		return "..."
 	return pool[_day_seed(npc_id, 0) % pool.size()]

@@ -28,7 +28,7 @@ const KIMJANG_POINTS_HANDS := 60
 const KIMJANG_PAY := 1.5
 const DONGJI_DAY := 18
 const DONGJI_HOST := &"sol"
-const PORRIDGE_TO: Array[StringName] = [&"mira", &"bau", &"hanul"]
+const PORRIDGE_TO: Array[StringName] = [&"mira", &"bau", &"hanul", &"yunseul", &"dodam"]
 const PORRIDGE_POINTS := 80
 
 var save_key := "winter_days"

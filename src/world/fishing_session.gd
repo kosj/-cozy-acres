@@ -62,6 +62,10 @@ func _ready() -> void:
 	var center := Player.cell_center(water_cell)
 	# 찌는 칸 가운데에서 조금 흐트러진 곳에
 	_target = center + Vector3(_rng.randf_range(-0.25, 0.25), 0.04, _rng.randf_range(-0.25, 0.25))
+	# 겨울에는 얼음 구멍을 내고 그 자리에 찌를 둔다(얼음낚시)
+	var pond := get_tree().get_first_node_in_group(&"pond")
+	if pond and pond.has_method("open_hole"):
+		_target = pond.call("open_hole", _target)
 	_bobber = _make_bobber()
 	add_child(_bobber)
 	_bobber.global_position = _start

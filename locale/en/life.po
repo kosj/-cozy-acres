@@ -1,0 +1,377 @@
+# Cozy Acres — 마을 살이(편지·요리·사귀기와 결혼·강아지·마당 꾸미기·마을 가꾸기·낚시 대회, 0.11). msgid 는 한국어 원문.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "참가상"
+msgstr "a participation prize"
+
+msgid "낚시 대회 기록: %s %dcm!"
+msgstr "Contest record: %s, %dcm!"
+
+msgid "오늘은 윤슬네 낚시 대회 날! 오늘 낚은 가장 큰 물고기로 상을 받아요"
+msgstr "It's Yunseul's fishing contest today! Your biggest catch of the day wins a prize"
+
+msgid "가마솥에서 처음으로 요리하기"
+msgstr "Cook something at the iron pot"
+
+msgid "요리 다섯 가지 만들어 보기"
+msgstr "Cook five different dishes"
+
+msgid "요리 열 가지 모두 만들어 보기"
+msgstr "Cook all ten dishes"
+
+msgid "마당에 꾸미기 물건 다섯 개 놓기"
+msgstr "Place five decorations in your yard"
+
+msgid "강아지와 정 듬뿍 들기(하트 다섯)"
+msgstr "Bond fully with your puppy (five hearts)"
+
+msgid "솔과 마을 가꾸기 하나 마치기"
+msgstr "Finish one village project with Sol"
+
+msgid "마을 가꾸기 세 가지 모두 마치기"
+msgstr "Finish all three village projects"
+
+msgid "마음에 둔 사람에게 꽃다발 건네기"
+msgstr "Give a bouquet to someone special"
+
+msgid "마을 광장에서 혼례 올리기"
+msgstr "Get married in the village square"
+
+msgid "윤슬네 낚시 대회(가장 큰 물고기)"
+msgstr "Yunseul's fishing contest (biggest fish)"
+
+msgid "우체통에 편지가 왔어요"
+msgstr "You've got mail"
+
+msgid "요리법: %s"
+msgstr "Recipe: %s"
+
+msgid "들꽃 마을 회관"
+msgstr "Wildflower Village Hall"
+
+msgid "우체통에 편지가 %d통 왔어요"
+msgstr "%d letters arrived in your mailbox"
+
+msgid "{season} {day}일"
+msgstr "{season} {day}"
+
+msgid "강아지"
+msgstr "the puppy"
+
+msgid "백구"
+msgstr "Baekgu"
+
+msgid "콩이"
+msgstr "Bean"
+
+msgid "별이"
+msgstr "Star"
+
+msgid "누렁이"
+msgstr "Goldie"
+
+msgid "집 앞에 하얀 강아지가 와 있어요! 가서 쓰다듬어 주세요"
+msgstr "A white puppy is waiting by your house! Go give it a pat"
+
+msgid "%s이(가) %s을(를) 물어 왔어요!"
+msgstr "%s brought you %s!"
+
+msgid "혼례 때 주고받는 나무 기러기 한 쌍. 사귀는 사람이 10하트가 되면 건네 청혼해요"
+msgstr "A pair of wooden geese exchanged at weddings. Give them to your sweetheart at 10 hearts to propose"
+
+msgid "마당에 세우는 청사초롱. 밤이면 은은하게 빛나요"
+msgstr "A silk lantern for the yard. It glows softly at night"
+
+msgid "밭가를 지키는 허수아비. 마당 꾸미기용이에요"
+msgstr "A scarecrow to watch the field edge. Just for decoration"
+
+msgid "소원을 비는 돌탑. 마당 어디에든 놓아요"
+msgstr "A wishing cairn. Place it anywhere in the yard"
+
+msgid "오리 세 마리가 앉은 솟대. 집을 지켜 준대요"
+msgstr "A sotdae pole with three ducks. It's said to guard the home"
+
+msgid "옹기 셋을 올린 장독대"
+msgstr "A crock stand with three earthenware jars"
+
+msgid "여름밤에 쉬어 가는 평상(2×2칸)"
+msgstr "A wooden platform for summer nights (2×2 tiles)"
+
+msgid "오늘 국물 낼 재료가 모자라요. 좀 구해다 줄래요? 국수 값은 넉넉히 쳐 드릴게요."
+msgstr "I'm short on ingredients for today's broth. Could you find some? I'll pay you generously."
+
+msgid "새 메뉴를 시험해 보려고요. 재료 좀 나눠 줄 수 있어요?"
+msgstr "I want to try out a new dish. Could you spare some ingredients?"
+
+msgid "가게 아궁이 땔감이 다 떨어졌어요. 좀 나눠 줄래요?"
+msgstr "The shop's stove is out of firewood. Could you spare some?"
+
+msgid "고개 너머 할머니께 갖다드릴 선물을 찾고 있어요. 도와주실래요?"
+msgstr "I'm looking for a gift for a grandma over the hill. Will you help?"
+
+msgid "우체국 사람들 간식으로 나눠 먹고 싶어서요!"
+msgstr "I want to share a snack with everyone at the post office!"
+
+msgid "우체국 지붕이 눈에 샜대요. 고칠 재료 좀 보태 주세요."
+msgstr "The post office roof sprang a leak under the snow. Please chip in some materials."
+
+msgid "오늘은 혼례 날이에요! 마을 광장에서 %s이(가) 기다려요"
+msgstr "It's your wedding day! %s is waiting in the village square"
+
+msgid "%s이(가) %s에게 밥을 챙겨 줬어요"
+msgstr "%s fed %s"
+
+msgid "%s이(가) 도시락을 싸 줬어요: %s"
+msgstr "%s packed you a lunch: %s"
+
+msgid "%s이(가) 밭에 물을 %d칸 줬어요"
+msgstr "%s watered %d tiles of your field"
+
+msgid "광장 꽃밭과 청사초롱"
+msgstr "Square flower beds and lanterns"
+
+msgid "광장 둘레에 꽃 화단을 놓고 밤에 켜지는 청사초롱을 달아요"
+msgstr "Flower beds around the square, with silk lanterns that light up at night"
+
+msgid "마을 어귀 솟대"
+msgstr "Sotdae at the village entrance"
+
+msgid "북쪽 길 들머리에 솟대를 세우고 장독대를 놓아 마을을 지켜요"
+msgstr "Raise sotdae poles and set out crocks at the north road to watch over the village"
+
+msgid "느티나무 정자"
+msgstr "Zelkova pavilion"
+
+msgid "광장 남동쪽에 정자를 지어요. 주민들이 오후에 쉬러 와요"
+msgstr "Build a pavilion southeast of the square. Villagers come to rest there in the afternoon"
+
+msgid "%s 준비가 다 됐어요! 내일 아침이면 마을이 바뀌어 있을 거예요"
+msgstr "%s is fully funded! The village will look different tomorrow morning"
+
+msgid "꽃다발 건네기"
+msgstr "Give bouquet"
+
+msgid "나무 기러기 건네기"
+msgstr "Give wooden geese"
+
+msgid "국수 한 그릇 (%dG, 기력 +%d)"
+msgstr "A bowl of noodles (%dG, Energy +%d)"
+
+msgid "어서 와요! 잔치국수 말아 드릴까요?"
+msgstr "Welcome! Shall I make you a bowl of banquet noodles?"
+
+msgid "마을 가꾸기"
+msgstr "Village projects"
+
+msgid "마을 일 도와줄래요? 조금씩만 보태도 큰 힘이 돼요."
+msgstr "Will you help with the village? Even a little goes a long way."
+
+msgid "생일 선물이라 마음이 세 배로 전해졌어요"
+msgstr "A birthday gift means three times as much"
+
+msgid "오늘은 벌써 한 그릇 드셨잖아요. 내일 또 오세요!"
+msgstr "You already had a bowl today. Come back tomorrow!"
+
+msgid "배가 든든해 보이는데요? 출출할 때 오세요."
+msgstr "You look pretty full. Come back when you're hungry."
+
+msgid "어머, 돈이 조금 모자라네요. 다음에 꼭 와요."
+msgstr "Oh, you're a little short. Do come again."
+
+msgid "따끈한 잔치국수를 먹었어요. 기력 +%d"
+msgstr "You ate hot banquet noodles. Energy +%d"
+
+msgid "%s와(과) 사귀기 시작했어요!"
+msgstr "You started dating %s!"
+
+msgid "%s이(가) 청혼을 받아들였어요! %d일 뒤 마을 광장에서 혼례를 올려요"
+msgstr "%s accepted your proposal! The wedding is in the village square in %d days"
+
+msgid "윤슬네 단골이 됐어요! 이제 국수가 반값이에요"
+msgstr "You're a regular at Yunseul's! Noodles are now half price"
+
+msgid "윤슬의 비법을 배웠어요. 이제 요리하면 가끔 하나 더 만들어져요"
+msgstr "You learned Yunseul's secret. Cooking now sometimes makes an extra portion"
+
+msgid "도담이 가끔 길에서 찾은 선물을 우체통에 넣어 줘요"
+msgstr "Dodam will sometimes leave little finds from the road in your mailbox"
+
+msgid "우체통"
+msgstr "Mailbox"
+
+msgid "아직 받은 편지가 없어요. 아침마다 우체부 도담이 편지를 넣어 줘요."
+msgstr "No letters yet. Dodam the mail carrier drops off your mail every morning."
+
+msgid "함께 온 것: %s"
+msgstr "Enclosed: %s"
+
+msgid "가방이 가득해서 함께 온 물건을 아직 못 꺼냈어요."
+msgstr "Your bag is full, so the enclosed items are still in the letter."
+
+msgid "다 읽었어요"
+msgstr "Done reading"
+
+msgid "%s을(를) 두 개 만들었어요! 윤슬의 비법 덕분이에요"
+msgstr "You made two %s! Thanks to Yunseul's secret"
+
+msgid "%s을(를) 만들었어요!"
+msgstr "You made %s!"
+
+msgid "가마솥 요리"
+msgstr "Iron Pot Cooking"
+
+msgid "아는 요리 %d/%d · 요리법은 주민들이 편지로 알려 줘요. 한 번 만드는 데 30분이 지나요."
+msgstr "Known recipes %d/%d · Villagers send recipes by letter. Each dish takes 30 minutes."
+
+msgid "모르는 요리"
+msgstr "Unknown dish"
+
+msgid "기력 +%d"
+msgstr "Energy +%d"
+
+msgid "아직 요리법을 몰라요"
+msgstr "You don't know this recipe yet"
+
+msgid "%s에게 돈과 재료를 조금씩 맡기면 마을을 고쳐요. 다 모이면 다음 날 아침 마을이 바뀌어요."
+msgstr "Give %s money and materials bit by bit to fix up the village. Once it's all in, the village changes the next morning."
+
+msgid "마을 가꾸기를 모두 마쳤어요. 고마워요!"
+msgstr "All village projects are done. Thank you!"
+
+msgid "1,000G 맡기기"
+msgstr "Give 1,000G"
+
+msgid "10,000G 맡기기"
+msgstr "Give 10,000G"
+
+msgid "남은 돈 다 맡기기"
+msgstr "Give the rest"
+
+msgid "재료 맡기기"
+msgstr "Give materials"
+
+msgid "요리하기"
+msgstr "Cook"
+
+msgid "아직 아는 요리법이 없어요. 마을 국숫집 윤슬과 친해져 보세요"
+msgstr "You don't know any recipes yet. Try befriending Yunseul at the noodle shop"
+
+msgid "꾸미기"
+msgstr "Decoration"
+
+msgid "돌리기"
+msgstr "Rotate"
+
+msgid "가방에 넣기"
+msgstr "Put in bag"
+
+msgid "그쪽으로는 돌릴 자리가 없어요"
+msgstr "There's no room to rotate it that way"
+
+msgid "가방이 가득해요"
+msgstr "Your bag is full"
+
+msgid "편지 읽기 (%d)"
+msgstr "Read letters (%d)"
+
+msgid "이름 지어 주기"
+msgstr "Give it a name"
+
+msgid "%s 쓰다듬기"
+msgstr "Pet %s"
+
+msgid "하얀 강아지가 꼬리를 흔들어요. 이름을 지어 줄까요?"
+msgstr "The white puppy wags its tail. Shall we give it a name?"
+
+msgid "도담이 길에서 데려온 진돗개 강아지예요. 이제 이 농장 식구예요."
+msgstr "A Jindo puppy Dodam found on the road. It's part of the farm family now."
+
+msgid "강아지 이름을 %s(이)라고 지었어요!"
+msgstr "You named the puppy %s!"
+
+msgid "꾸미기 물건은 농장 마당에 놓을 수 있어요"
+msgstr "Decorations can be placed in your farm yard"
+
+msgid "%s은(는) 마음에 둔 주민에게 들고 가서 말을 걸면 건넬 수 있어요"
+msgstr "Hold %s and talk to someone special to give it"
+
+msgid "밭 밖 마당의 빈 곳에만 놓을 수 있어요"
+msgstr "You can only place it on open ground in the yard, outside the field"
+
+msgid "놓은 물건에 다가가 살펴보면 돌리거나 가방에 다시 넣을 수 있어요"
+msgstr "Walk up to a placed item to rotate it or put it back in your bag"
+
+msgid "국숫집\n9시 반~20시"
+msgstr "Noodle Shop\n9:30–20:00"
+
+msgid "%s와(과) 혼례를 올렸어요! 내일부터 농장에서 함께 살아요"
+msgstr "You married %s! From tomorrow you'll live together at the farm"
+
+msgid "산나물 비빔밥"
+msgstr "Mountain greens bibimbap"
+
+msgid "꽃다발"
+msgstr "Bouquet"
+
+msgid "붕어찜"
+msgstr "Braised carp"
+
+msgid "돌탑"
+msgstr "Stone cairn"
+
+msgid "장독대"
+msgstr "Crock stand"
+
+msgid "청사초롱"
+msgstr "Silk lantern"
+
+msgid "평상"
+msgstr "Wooden platform"
+
+msgid "허수아비"
+msgstr "Scarecrow"
+
+msgid "솟대"
+msgstr "Sotdae pole"
+
+msgid "매운탕"
+msgstr "Spicy fish stew"
+
+msgid "빙어튀김"
+msgstr "Fried smelt"
+
+msgid "군옥수수"
+msgstr "Grilled corn"
+
+msgid "감자전"
+msgstr "Potato pancake"
+
+msgid "호박죽"
+msgstr "Pumpkin porridge"
+
+msgid "군밤"
+msgstr "Roasted chestnuts"
+
+msgid "군고구마"
+msgstr "Roasted sweet potato"
+
+msgid "수박화채"
+msgstr "Watermelon punch"
+
+msgid "나무 기러기"
+msgstr "Wooden geese"
+
+msgid "도담"
+msgstr "Dodam"
+
+msgid "우체부"
+msgstr "Mail carrier"
+
+msgid "윤슬"
+msgstr "Yunseul"
+
+msgid "국숫집 주인"
+msgstr "Noodle shop owner"

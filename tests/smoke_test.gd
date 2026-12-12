@@ -229,7 +229,7 @@ func _test_town() -> void:
 	_player = town.get_node("Player")
 	var spawn: Node3D = town.get_node("Spawns/from_farm")
 	_expect(_player.global_position.distance_to(spawn.global_position) < 0.3, "마을 입구 출발점에 섰다")
-	_expect(town.get_node("Npcs").get_child_count() == 4, "마을 사람 4명 (%d)" % town.get_node("Npcs").get_child_count())
+	_expect(town.get_node("Npcs").get_child_count() == Relationships.npcs.size(), "마을 사람 %d명 (%d)" % [Relationships.npcs.size(), town.get_node("Npcs").get_child_count()])
 
 	var mira: Npc = town.get_node("Npcs/mira")
 	var sol: Npc = town.get_node("Npcs/sol")

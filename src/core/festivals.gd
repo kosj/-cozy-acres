@@ -17,7 +17,8 @@ const FESTIVALS := {
 }
 const HOST := &"sol"
 ## 축제 날 주민이 서 있는 곳(Town 표식)
-const SPOTS := {&"mira": &"StoreAwning", &"bau": &"BenchWest", &"hanul": &"FountainNorth", &"sol": &"FountainSouth"}
+const SPOTS := {&"mira": &"StoreAwning", &"bau": &"BenchWest", &"hanul": &"FountainNorth", &"sol": &"FountainSouth",
+	&"yunseul": &"SquareWest", &"dodam": &"SquareEast"}
 ## 축제 날 처음 말을 걸 때 더 붙는 호감도
 const TALK_BONUS := 30
 ## 놀거리로 모두와 가까워지는 정도
@@ -28,6 +29,8 @@ const STAR_GIFTS := {
 	&"bau": {"items": {&"wood": 20}},
 	&"hanul": {"money": 300},
 	&"sol": {"items": {&"garlic_seeds": 10}},
+	&"yunseul": {"items": {&"potato_pancake": 2}},
+	&"dodam": {"money": 300},
 }
 ## 수확 품평회 상: [판매가 이상, 등수 글, 상금]
 const PRIZES := [[250, "1등", 1500], [120, "2등", 700], [0, "3등", 300]]

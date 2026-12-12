@@ -486,6 +486,9 @@ func use_tool() -> void:
 		_ask_eat(item)
 		return
 	if grid == null:
+		if item.kind == ItemData.Kind.DECOR:
+			EventBus.toast.emit(tr("꾸미기 물건은 농장 마당에 놓을 수 있어요"))
+			return
 		# 밭이 없는 곳: 물뿌리개는 분수 곁에서 채울 수 있고, 다른 도구는 휘두르기만 하고 아무 일도 없다.
 		if item.kind == ItemData.Kind.TOOL:
 			if item.tool == ItemData.Tool.WATERING_CAN:
@@ -507,6 +510,10 @@ func use_tool() -> void:
 			_plant(item, cell)
 		ItemData.Kind.PLACEABLE:
 			_place(item, cell)
+		ItemData.Kind.DECOR:
+			_place_decor(item, cell)
+		ItemData.Kind.GIFT:
+			EventBus.toast.emit(tr("%s은(는) 마음에 둔 주민에게 들고 가서 말을 걸면 건넬 수 있어요") % tr(item.display_name))
 		_:
 			EventBus.toast.emit(tr("%s은(는) 출하 상자에 넣어 팔 수 있어요") % tr(item.display_name))
 
@@ -523,6 +530,20 @@ func _place(item: ItemData, cell: Vector2i) -> void:
 	_act(&"sow", -1, func() -> void:
 		EventBus.fx_requested.emit(&"dirt", cell)
 		AudioDirector.play_sfx("sfx_item_drop"))
+
+
+## 꾸미기 물건 놓기: 밭 밖 마당의 빈 곳에. 놓은 물건에 다가가 살펴보면 돌리거나 가방에 다시 넣는다.
+func _place_decor(item: ItemData, cell: Vector2i) -> void:
+	if not Decorations.place(cell, item.id, 0, grid):
+		EventBus.toast.emit(tr("밭 밖 마당의 빈 곳에만 놓을 수 있어요"))
+		AudioDirector.play_ui("ui_error")
+		return
+	Inventory.remove_at(Inventory.selected, 1)
+	_act(&"sow", -1, func() -> void:
+		EventBus.fx_requested.emit(&"dirt", cell)
+		AudioDirector.play_sfx("sfx_item_drop"))
+	if Decorations.count() == 1:
+		EventBus.toast.emit(tr("놓은 물건에 다가가 살펴보면 돌리거나 가방에 다시 넣을 수 있어요"))
 
 
 func _ask_eat(item: ItemData) -> void:

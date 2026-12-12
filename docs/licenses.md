@@ -18,6 +18,7 @@
 | `assets/models/*` | 3D 모델·텍스처 | 이 프로젝트 계정으로 VARCO 3D(NC AI)에서 만들고 Blender로 다듬음 (`art_source/README.md`) | VARCO 3D 이용약관: 유료 플랜 생성물은 상업 이용 가능. 무료 플랜·Public(CC BY 4.0)은 출처 표시 | 게임 안 라이선스 화면에 "VARCO 3D" 표시 |
 | `assets/ui/icons/<채집물>.png` | 채집물 8가지(달래·민들레·산딸기·오디·알밤·표고버섯·겨울딸기·솔방울) 아이콘과 땅에 세우는 그림 | 이 프로젝트 계정으로 VARCO 이미지 생성(원화 `art_source/varco/forage_*_concept.png`) → 배경 오려 냄(`tools/icons/cutout.py`) | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/icons/<물고기>.png`, `fishing_rod.png` | 물고기 10가지(붕어·피라미·송사리·버들치·잉어·메기·쏘가리·미꾸라지·빙어·황금 잉어)와 낚싯대 아이콘 | 이 프로젝트 계정으로 VARCO 이미지 생성(원화 `art_source/varco/fish_*_concept.png`, `tool_fishing_rod_concept.png`) → 배경 오려 냄(`tools/icons/cutout.py`) | 위 3D 모델과 같음 | 위와 같음 |
+| `assets/ui/icons/<요리·선물>.png` | 요리 10가지(감자전·군옥수수·붕어찜·매운탕·산나물 비빔밥·수박화채·군밤·호박죽·군고구마·빙어튀김)와 꽃다발·나무 기러기 아이콘 | 이 프로젝트 계정으로 VARCO 이미지 생성(원화 `art_source/varco/food_*_concept.png` 등) → 배경 오려 냄(`tools/icons/cutout.py`) | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/icons/*` | 아이템 아이콘 | 위 3D 모델을 Blender로 찍음 (`tools/blender/render_icons.py`, `tools/icons/seed_pouch.py`) | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/portraits/*` | 대화창 주민 얼굴 | 이 프로젝트 계정으로 VARCO(이미지 편집)에서 주민 원화(`art_source/varco/npc_*_concept.png`)를 바탕으로 그림. 원본은 `art_source/varco/portrait_*_raw.png` | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/splash/splash.png` | 엔진이 켜지는 동안 보이는 첫 그림(크라프트지 위 종이 카드, Cozy Acres, 새싹 여덟 개). 고도 기본 로고 대신 | 이 프로젝트에서 Pillow 로 그림(글자는 Gaegu Bold) | 이 프로젝트, 글꼴은 Gaegu OFL | — |
@@ -43,4 +44,5 @@ Godot Engine은 MIT 라이선스다. 엔진 저작권 표시와, 엔진 안에 �
   VARCO 계정 화면이나 NC AI에 확인한다. 어느 쪽이든 출처 표시는 이미 하고 있다.
 - ElevenLabs: 2026-12-02 기준 Starter(유료) 플랜. 소리를 만들 때 구독이 유지되어 있어야 한다.
 - VARCO Sound(NCSOFT): 배경음 8곡(`assets/audio/music/`, 목록 generator `varco`). 2026-12-05 MAX(유료) 등급 계정으로 생성.
+  0.11 효과음 5개(`sfx_dog_bark`, `sfx_dog_happy`, `sfx_letter_open`, `sfx_cook`, `sfx_mailbox`)도 같은 계정으로 생성(audio_manifest generator `varco`).
   상업적 이용 범위는 VARCO Sound 이용약관을 따른다(출시 전에 약관의 생성물 이용 조항을 한 번 더 확인할 것).

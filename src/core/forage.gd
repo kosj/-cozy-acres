@@ -75,6 +75,11 @@ func on_new_day() -> void:
 
 
 ## 이 장소에 지금 놓인 것: {자리 번호(int): 물건 id}
+## 그 계절 채집물 id 목록(강아지가 물어 오는 것 등)
+func items_of(season: int) -> Array:
+	return (ITEMS.get(season, []) as Array).duplicate()
+
+
 func items_at(loc: StringName) -> Dictionary:
 	var out := {}
 	var placed: Dictionary = today.get(loc, {})
