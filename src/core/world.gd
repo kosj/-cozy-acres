@@ -88,6 +88,7 @@ func reset_state() -> void:
 	Journal.reset()
 	Festivals.reset()
 	Forage.reset()
+	Fishing.reset()
 	Buildings.reset()
 	WinterDays.reset()
 	Hints.reset()

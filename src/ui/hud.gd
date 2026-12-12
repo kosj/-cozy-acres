@@ -290,7 +290,7 @@ func _show_toast(text: String) -> void:
 	if text.is_empty():
 		_toast.modulate.a = 0.0
 		return
-	_toast_label.text = text
+	_toast_label.text = Locale.josa(text)
 	AudioDirector.play_ui("ui_notify")
 	_place_toast()
 	var rest := _toast.position.y

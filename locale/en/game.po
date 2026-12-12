@@ -450,3 +450,36 @@ msgstr "Deliver three bowls of porridge on the solstice"
 
 msgid "동지 팥죽(솔)"
 msgstr "Solstice porridge (Sol)"
+
+msgid "낚싯대"
+msgstr "Fishing Rod"
+
+msgid "메기"
+msgstr "Catfish"
+
+msgid "미꾸라지"
+msgstr "Pond Loach"
+
+msgid "버들치"
+msgstr "Chinese Minnow"
+
+msgid "붕어"
+msgstr "Crucian Carp"
+
+msgid "빙어"
+msgstr "Pond Smelt"
+
+msgid "송사리"
+msgstr "Ricefish"
+
+msgid "쏘가리"
+msgstr "Mandarin Fish"
+
+msgid "잉어"
+msgstr "Carp"
+
+msgid "피라미"
+msgstr "Pale Chub"
+
+msgid "황금 잉어"
+msgstr "Golden Carp"

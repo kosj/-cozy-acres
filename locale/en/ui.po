@@ -611,8 +611,8 @@ msgstr "Picked up %s"
 msgid "채집물 8가지 모두 줍기"
 msgstr "Forage all 8 wild finds"
 
-msgid "도감: 작물 %d/%d · 채집 %d/%d"
-msgstr "Collection: crops %d/%d · forage %d/%d"
+msgid "도감: 작물 %d/%d · 채집 %d/%d · 물고기 %d/%d"
+msgstr "Collection: crops %d/%d · forage %d/%d · fish %d/%d"
 
 msgid "%s개 주움"
 msgstr "%s found"
@@ -626,7 +626,7 @@ msgstr "Pick up"
 msgid "핫바가 가득 찼어요. 왼쪽 위 '가방'에서 칸을 바꿀 수 있어요"
 msgstr "Your hotbar is full. Open the Bag at the top left to rearrange slots"
 
-msgid "반짝이는 들것은 주울 수 있어요. 먹거나 팔거나 선물해요"
+msgid "반짝이는 산나물·열매는 주울 수 있어요. 먹거나 팔거나 선물해요"
 msgstr "You can pick up sparkling wild finds. Eat them, sell them or give them as gifts"
 
 msgid "집 앞 보관 상자에 물건을 맡겨 둘 수 있어요"
@@ -682,3 +682,96 @@ msgstr "Copied"
 
 msgid "복사가 안 돼요. 화면을 캡처해 주세요"
 msgstr "Couldn't copy. Please take a screenshot"
+
+msgid "%s마리, 가장 큰 것 %dcm"
+msgstr "%s caught, biggest %dcm"
+
+msgid "%s을(를) 낚았어요! %dcm"
+msgstr "Caught a %s! %dcm"
+
+msgid "가방이 가득해서 %s을(를) 놓아 줬어요"
+msgstr "Your bag is full, so you let the %s go"
+
+msgid "가장 큰 기록!"
+msgstr "New size record!"
+
+msgid "낚시는 농장 연못에서 할 수 있어요"
+msgstr "You can fish in the farm pond"
+
+msgid "낮"
+msgstr "daytime"
+
+msgid "물고기 10가지 모두 낚기"
+msgstr "Catch all 10 kinds of fish"
+
+msgid "물고기 5가지 낚기"
+msgstr "Catch 5 kinds of fish"
+
+msgid "처음으로 물고기 낚기"
+msgstr "Catch your first fish"
+
+msgid "물고기가 줄을 끊고 달아났어요"
+msgstr "The fish snapped the line and got away"
+
+msgid "밤이나 비 오는 날"
+msgstr "at night or on rainy days"
+
+msgid "비 오는 날"
+msgstr "on rainy days"
+
+msgid "아깝게 놓쳤어요"
+msgstr "So close! It got away"
+
+msgid "아직 낚지 않았어요"
+msgstr "Not caught yet"
+
+msgid "아직 입질이 없었어요. 줄을 감았어요"
+msgstr "No bite yet. You reeled in the line"
+
+msgid "아침"
+msgstr "mornings"
+
+msgid "언제든 아주 드물게"
+msgstr "any time, very rarely"
+
+msgid "연못 가에 서서 물을 보고 낚싯대를 써요"
+msgstr "Stand at the pond's edge, face the water and use the rod"
+
+msgid "오늘은 물고기가 없나 봐요"
+msgstr "Looks like the fish aren't around today"
+
+msgid "입질! 지금 누르세요"
+msgstr "A bite! Press now"
+
+msgid "줄을 감았어요"
+msgstr "You reeled in the line"
+
+msgid "찌가 들어갈 때 바로 눌러요. 물고기가 달아났어요"
+msgstr "Press as soon as the bobber dips. The fish got away"
+
+msgid "찌를 지켜보세요…"
+msgstr "Watch the bobber…"
+
+msgid "창고에서 할아버지가 쓰던 낚싯대를 찾았어요! 연못 가에서 물을 보고 쓰면 낚시해요. 비 오는 날엔 더 잘 물어요"
+msgstr "You found Grandpa's old fishing rod in the shed! Face the water at the pond's edge and use it to fish. Fish bite more on rainy days"
+
+msgid "처음 낚은 물고기!"
+msgstr "First of its kind!"
+
+msgid "초록 칸에 올 때 누르세요"
+msgstr "Press when it's in the green"
+
+msgid "오늘은 연못이 조용해요. 내일 다시 와 봐요"
+msgstr "The pond is quiet today. Come back tomorrow"
+
+msgid "오늘 연못은 이제 조용해요"
+msgstr "The pond has gone quiet for today"
+
+msgid "이번 계절 안에 다 자라지 못해요"
+msgstr "Won't finish growing this season"
+
+msgid "빨간 날수는 이번 계절 안에 다 자라지 못해요. 계절이 바뀌면 시들어요"
+msgstr "Red days: won't finish growing before the season ends, and will wither when it changes"
+
+msgid "(온실에서는 괜찮아요)"
+msgstr "(Fine in the greenhouse)"

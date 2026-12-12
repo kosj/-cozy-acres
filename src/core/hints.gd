@@ -4,7 +4,7 @@ extends Node
 
 const TEXTS := {
 	&"bag_overflow": "핫바가 가득 찼어요. 왼쪽 위 '가방'에서 칸을 바꿀 수 있어요",
-	&"forage_near": "반짝이는 들것은 주울 수 있어요. 먹거나 팔거나 선물해요",
+	&"forage_near": "반짝이는 산나물·열매는 주울 수 있어요. 먹거나 팔거나 선물해요",
 	&"chest": "집 앞 보관 상자에 물건을 맡겨 둘 수 있어요",
 	&"summer": "여름이에요! 봄 작물은 시들었어요. 잡화점에 여름 씨앗이 들어왔어요",
 	&"fall": "가을이에요! 잡화점에 가을 씨앗이 들어왔어요",
@@ -60,7 +60,8 @@ func _on_inventory() -> void:
 		return
 	if not shown.has(&"bag_overflow"):
 		for i in range(Inventory.HOTBAR_SIZE, Inventory.SIZE):
-			if Inventory.item_at(i) != null:
+			var it := Inventory.item_at(i)
+			if it != null and it.kind != ItemData.Kind.MATERIAL:
 				show(&"bag_overflow")
 				break
 	if not shown.has(&"sprinkler") and Inventory.count_of(&"wood") >= 5 and Inventory.count_of(&"stone") >= 5 and Relationships.has_met(&"bau"):

@@ -4,7 +4,7 @@ extends Resource
 
 ## PLACEABLE: 밭에 놓는 물건(스프링클러). 놓으면 가방에서 빠지고, 곡괭이로 다시 줍는다.
 enum Kind { TOOL, SEED, PRODUCE, MATERIAL, PLACEABLE }
-enum Tool { NONE, HOE, WATERING_CAN, AXE, PICKAXE }
+enum Tool { NONE, HOE, WATERING_CAN, AXE, PICKAXE, ROD }
 
 @export var id: StringName
 @export var display_name: String

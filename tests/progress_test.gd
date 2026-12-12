@@ -40,6 +40,7 @@ func _ready() -> void:
 	await _test_bag_window()
 	await _test_chest_and_sprinklers()
 	await _test_forage()
+	await _test_fishing()
 	await _test_greenhouse()
 	await _test_winter_days()
 	await _test_journal_scroll()
@@ -797,6 +798,8 @@ func _test_hints() -> void:
 	Inventory.reset()
 	for id in [&"turnip", &"carrot", &"potato", &"wood"]:
 		Inventory.add_item(id, 1)
+	_expect(not Hints.shown.has(&"bag_overflow"), "재료만 가방에 들어가면 가방 도움말을 띄우지 않는다")
+	Inventory.add_item(&"garlic", 1)
 	_expect(Hints.shown.has(&"bag_overflow"), "핫바가 넘치면 가방 도움말")
 	var saved := Hints.to_dict()
 	Hints.reset()
@@ -933,6 +936,9 @@ func _test_bag_rules() -> void:
 			hidden = i
 			break
 	_expect(hidden >= Inventory.HOTBAR_SIZE, "핫바가 차면 가방 9번째 칸부터 들어간다 (%d)" % hidden)
+	_expect(Inventory.item_at(7) == null and Inventory.item_at(Inventory.HOTBAR_SIZE).id == &"wood", "재료는 가방 칸부터 채워 핫바를 비워 둔다")
+	Inventory.add_item(&"potato_seeds", 3)
+	_expect(Inventory.item_at(7) != null and Inventory.item_at(7).id == &"potato_seeds", "씨앗은 핫바 빈칸에 들어간다")
 	var moved := Inventory.item_at(hidden)
 	Inventory.swap(hidden, 0)
 	_expect(Inventory.item_at(0) == moved and Inventory.item_at(hidden) != null and Inventory.item_at(hidden).id == &"hoe", "가방 칸과 핫바 칸을 맞바꾼다")
@@ -1070,7 +1076,124 @@ func _test_chest_and_sprinklers() -> void:
 	PlayerState.reset()
 
 
-## 채집: 아침마다 그 계절 들것이 놓이고, 주우면 가방에, 일지 도감에 오른다.
+## 채집: 아침마다 그 계절 채집물이 놓이고, 주우면 가방에, 일지 도감에 오른다.
+## 낚시: 계절·시각·날씨마다 물고기가 다르고, 연못에서 던지기 → 입질 → 초록 칸에서 누르면 낚는다.
+func _test_fishing() -> void:
+	Fishing.reset()
+	Inventory.reset()
+	PlayerState.reset()
+	# 나오는 물고기
+	var spring := Fishing.available(0, 9 * 60, 0)
+	_expect(spring.has(&"crucian_carp") and spring.has(&"chinese_minnow") and not spring.has(&"smelt") and not spring.has(&"loach"), "봄 아침 연못: 붕어·버들치, 빙어·미꾸라지는 없다 (%s)" % [spring])
+	_expect(not Fishing.available(0, 14 * 60, 0).has(&"chinese_minnow"), "버들치는 아침에만")
+	_expect(Fishing.available(2, 14 * 60, 1).has(&"loach") and not Fishing.available(2, 14 * 60, 0).has(&"loach"), "미꾸라지는 가을 비 오는 날에만")
+	_expect(Fishing.available(1, 21 * 60, 0).has(&"catfish") and Fishing.available(1, 10 * 60, 1).has(&"catfish") and not Fishing.available(1, 10 * 60, 0).has(&"catfish"), "메기는 밤이나 비 오는 날")
+	var winter := Fishing.available(3, 12 * 60, 0)
+	_expect(winter.has(&"smelt") and winter.size() == 2, "겨울에는 빙어(와 아주 드문 황금 잉어)만 (%s)" % [winter])
+	for id: StringName in Fishing.FISH:
+		var it := ItemDB.item(id)
+		_expect(it != null and it.icon != null and it.sell_price > 0, "물고기 아이템·그림·값이 있다 (%s)" % id)
+		_expect(PlayerState.eat_energy(it) == 0, "물고기는 날로 먹지 않는다 (%s)" % id)
+	var seen := {}
+	for season in 4:
+		for id in Fishing.available(season, 21 * 60, 1) + Fishing.available(season, 8 * 60, 0) + Fishing.available(season, 14 * 60, 1):
+			seen[id] = true
+	_expect(seen.size() == Fishing.FISH.size(), "모든 물고기가 한 해 안에 낚인다 (%d/%d)" % [seen.size(), Fishing.FISH.size()])
+	# 낚싯대: 셋째 날 아침
+	_set_date(0, 2)
+	GameClock.year = 1
+	EventBus.day_started.emit(GameClock.total_days())
+	_expect(Inventory.count_of(Fishing.ROD) == 0, "둘째 날에는 아직 낚싯대가 없다")
+	_set_date(0, 3)
+	GameClock.year = 1
+	EventBus.day_started.emit(GameClock.total_days())
+	_expect(Inventory.count_of(Fishing.ROD) == 1 and Fishing.rod_given, "셋째 날 아침 할아버지의 낚싯대를 찾는다")
+	EventBus.day_started.emit(GameClock.total_days())
+	_expect(Inventory.count_of(Fishing.ROD) == 1, "낚싯대는 한 번만 준다")
+	# 연못에서 던지기
+	_set_date(0, 10)
+	GameClock.minutes = 9 * 60
+	World.weather = World.SUNNY
+	var farm_script := preload("res://src/world/farm.gd")
+	var pond: Vector3 = farm_script.POND_CENTER
+	var radius: float = farm_script.POND_RADIUS
+	Inventory.select(_slot_of(Fishing.ROD))
+	_player.global_position = pond + Vector3(radius + 0.6, 0, 0)
+	_player.velocity = Vector3.ZERO
+	_player.facing = Vector3.LEFT
+	_player._update_facing_cell(true)
+	_player._update_target()
+	await _frames(2)
+	var e0 := PlayerState.energy
+	FishingSession.debug_wait = 0.2
+	_player.use_tool()
+	_expect(_player.fishing != null and PlayerState.energy == e0 - Fishing.ENERGY, "연못을 보고 낚싯대를 쓰면 던진다 (기력 -%d)" % (e0 - PlayerState.energy))
+	var s := _player.fishing
+	await _until(func() -> bool: return _player.fishing == null or _player.fishing.state == FishingSession.State.BITE, 3.0)
+	_expect(is_instance_valid(s) and s.state == FishingSession.State.BITE, "기다리면 입질이 온다")
+	_player.use_tool()
+	_expect(s.is_reeling(), "입질에 누르면 감기로 넘어간다")
+	# 표시가 초록 칸에 올 때 누른다
+	await _until(func() -> bool: return s.marker() >= s.zone().x + 0.01 and s.marker() <= s.zone().y - 0.01, 4.0)
+	var fish := s.fish
+	_player.interact()
+	await _frames(2)
+	_expect(_player.fishing == null and Inventory.count_of(fish) == 1, "초록 칸에서 누르면 낚는다 (%s)" % fish)
+	_expect(Fishing.count_of(fish) == 1 and Fishing.best_of(fish) > 0, "도감에 적힌다 (%dcm)" % Fishing.best_of(fish))
+	_expect(Journal.progress(&"fish_first") == 1, "일지: 처음으로 물고기 낚기")
+	# 입질 전에 누르면 그냥 감는다, 움직이면 끝난다
+	FishingSession.debug_wait = 5.0
+	_player.use_tool()
+	s = _player.fishing
+	await _seconds(FishingSession.CAST_SECONDS + 0.3)
+	_player.use_tool()
+	await _frames(2)
+	_expect(_player.fishing == null and not is_instance_valid(s), "입질 전에 누르면 줄을 감고 끝난다")
+	_player.use_tool()
+	s = _player.fishing
+	await _frames(5)
+	Input.action_press(&"move_right")
+	await _frames(4)
+	Input.action_release(&"move_right")
+	await _frames(2)
+	_expect(_player.fishing == null, "움직이면 줄을 감는다")
+	# 입질을 놓치면 달아난다
+	FishingSession.debug_wait = 0.1
+	_player.use_tool()
+	s = _player.fishing
+	await _until(func() -> bool: return _player.fishing == null, FishingSession.BITE_SECONDS + 2.0)
+	_expect(_player.fishing == null and Fishing.kinds() == 1, "입질에 누르지 않으면 달아난다")
+	# 하루에 낚을 수 있는 수를 다 채우면 연못이 조용해지고 기력도 쓰지 않는다
+	Fishing.caught_today = Fishing.DAILY + Fishing.RAIN_BONUS
+	var e_quiet := PlayerState.energy
+	_player.use_tool()
+	await _frames(2)
+	_expect(_player.fishing == null and PlayerState.energy == e_quiet, "하루 낚을 수를 채우면 더 던지지 않는다")
+	EventBus.day_started.emit(GameClock.day)
+	_expect(Fishing.left_today() >= Fishing.DAILY, "다음 날 연못이 다시 찬다")
+	# 물에서 먼 곳
+	_player.global_position = Player.cell_center(Vector2i(8, 5))
+	_player.facing = Vector3.BACK
+	_player._update_facing_cell(true)
+	await _frames(2)
+	_player.use_tool()
+	_expect(_player.fishing == null, "물이 없는 곳에서는 던지지 않는다")
+	FishingSession.debug_wait = -1.0
+	# 저장
+	var saved := Fishing.to_dict()
+	Fishing.reset()
+	Fishing.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	_expect(Fishing.count_of(fish) == 1 and Fishing.rod_given and Fishing.caught_today == saved["caught_today"], "낚시 기록 저장·불러오기")
+	Fishing.reset()
+	Inventory.reset()
+
+
+func _until(cond: Callable, seconds: float) -> void:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while not cond.call() and Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+
+
 func _test_forage() -> void:
 	Inventory.reset()
 	Forage.reset()

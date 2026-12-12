@@ -95,6 +95,7 @@ func open_shop() -> void:
 		return
 	var panel := _begin()
 	var vbox := _vbox(panel, SHOP_WIDTH, 6)
+	var late_note: Label = null
 
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
@@ -140,6 +141,7 @@ func open_shop() -> void:
 			vbox.add_child(scroll)
 		else:
 			vbox.add_child(rows)
+		var any_late := false
 		for item in stock:
 			rows.add_child(_Dashed.new())
 			var crop := ItemDB.crop(item.crop_id)
@@ -157,7 +159,17 @@ func open_shop() -> void:
 			name_label.clip_text = true
 			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			name_box.add_child(name_label)
-			_right(row.get_child(1), Look.body(tr("%d일") % crop.total_days() if crop else "", 20))
+			# 이번 계절 안에 다 자라지 못하는 씨앗은 날수를 빨갛게(계절이 바뀌면 시든다). 한 해 봇 검사에서
+			# 늦게 심어 시든 작물이 200포기였다. 겨울(온실 씨앗)과 다음 계절에도 자라는 작물은 빼고.
+			var late := crop != null and GameClock.season != GameClock.Season.WINTER \
+				and not crop.seasons.has((GameClock.season + 1) % 4) \
+				and crop.total_days() > GameClock.DAYS_PER_SEASON - GameClock.day
+			any_late = any_late or late
+			var days := Look.body(tr("%d일") % crop.total_days() if crop else "", 20, Look.SEAL if late else Look.INK)
+			if late:
+				days.tooltip_text = tr("이번 계절 안에 다 자라지 못해요")
+				days.mouse_filter = Control.MOUSE_FILTER_PASS
+			_right(row.get_child(1), days)
 			var price: HBoxContainer = row.get_child(2)
 			price.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
 			price.add_child(Look.hand(Look.number(ItemDB.shop_price(item)), 24))
@@ -169,6 +181,11 @@ func open_shop() -> void:
 				buy.add_child(b)
 				buttons.append({"button": b, "item": item, "count": n})
 		vbox.add_child(_Dashed.new())
+		if any_late:
+			late_note = Look.body(tr("빨간 날수는 이번 계절 안에 다 자라지 못해요. 계절이 바뀌면 시들어요") + (" " + tr("(온실에서는 괜찮아요)") if Buildings.is_built(Buildings.GREENHOUSE) else ""), Look.SIZE_S, Look.SEAL)
+			late_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			late_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			late_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	var refresh := func() -> void:
 		money.text = Look.number(PlayerState.money)
@@ -181,7 +198,10 @@ func open_shop() -> void:
 
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
+	foot.add_theme_constant_override("separation", 16)
 	vbox.add_child(foot)
+	if late_note:
+		foot.add_child(late_note)
 	var close := _button(tr("닫기"), func() -> void: _closed.emit(false))
 	foot.add_child(close)
 	var first: Button = close
@@ -1014,6 +1034,29 @@ func _bag_fill(b: Button, i: int, picked: bool, ship: bool) -> void:
 
 # ---------------------------------------------------------------- 농장 일지
 
+## 도감에서 아직 못 낚은 물고기가 언제 나오는지(계절·때·날씨)
+func _fish_hint(id: StringName) -> String:
+	var f: Dictionary = Fishing.FISH.get(id, {})
+	if f.is_empty():
+		return ""
+	if id == &"golden_carp":
+		return tr("언제든 아주 드물게")
+	var names := [tr("봄"), tr("여름"), tr("가을"), tr("겨울")]
+	var seasons := PackedStringArray()
+	for s: int in f["seasons"]:
+		seasons.append(names[s])
+	var when := "·".join(seasons)
+	if f.get("rain", false):
+		when += " " + tr("비 오는 날")
+	elif f.get("rain_any", false):
+		when += " " + tr("밤이나 비 오는 날")
+	elif int(f["hours"][1]) <= 12:
+		when += " " + tr("아침")
+	elif int(f["hours"][1]) <= 18:
+		when += " " + tr("낮")
+	return when
+
+
 ## 농장 일지: 왼쪽은 목표(이루면 바로 보상), 오른쪽은 작물 출하 도감.
 func open_journal() -> void:
 	if _open:
@@ -1072,9 +1115,11 @@ func open_journal() -> void:
 	cols.add_child(book)
 	var items := Journal.crop_items()
 	var forage := Forage.all_items()
-	book.add_child(Look.hand(tr("도감: 작물 %d/%d · 채집 %d/%d") % [Journal.shipped.size(), items.size(), Forage.found.size(), forage.size()], Look.SIZE_M, Look.INK_SOFT))
+	var fish := Fishing.all_fish()
+	book.add_child(Look.hand(tr("도감: 작물 %d/%d · 채집 %d/%d · 물고기 %d/%d") % [Journal.shipped.size(), items.size(), Forage.found.size(), forage.size(), Fishing.kinds(), fish.size()], Look.SIZE_M, Look.INK_SOFT))
 	var grid := GridContainer.new()
-	grid.columns = clampi(int((vbox.custom_minimum_size.x + 6.0) / 54.0), 5, 10) if portrait else 5
+	# 가로 화면은 높이가 빠듯해 6칸(30가지 → 5줄)으로 둔다.
+	grid.columns = clampi(int((vbox.custom_minimum_size.x + 6.0) / 54.0), 5, 10) if portrait else 6
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	book.add_child(grid)
@@ -1086,6 +1131,8 @@ func open_journal() -> void:
 		entries.append([it, int(Journal.shipped.get(it.id, 0)), true])
 	for id: StringName in forage:
 		entries.append([ItemDB.item(id), int(Forage.found.get(id, 0)), false])
+	for id: StringName in fish:
+		entries.append([ItemDB.item(id), Fishing.count_of(id), &"fish"])
 	for e: Array in entries:
 		var it: ItemData = e[0]
 		var n: int = e[1]
@@ -1095,8 +1142,13 @@ func open_journal() -> void:
 		pic.texture = it.icon
 		pic.modulate = Color.WHITE if n > 0 else Color(0.1, 0.12, 0.1, 0.35)
 		(cell.get_node("Count") as Label).text = Look.number(n) if n > 0 else ""
-		var done_text := tr("%s개 출하") if e[2] else tr("%s개 주움")
-		var text := (tr(it.display_name) + "  ·  " + done_text % Look.number(n)) if n > 0 else (tr("아직 출하하지 않았어요") if e[2] else tr("아직 줍지 않았어요"))
+		var text := ""
+		if typeof(e[2]) == TYPE_STRING_NAME:
+			# 물고기: 낚은 수와 가장 큰 기록, 못 낚았으면 언제 나오는지 힌트
+			text = (tr(it.display_name) + "  ·  " + tr("%s마리, 가장 큰 것 %dcm") % [Look.number(n), Fishing.best_of(it.id)]) if n > 0 else tr("아직 낚지 않았어요") + "  ·  " + _fish_hint(it.id)
+		else:
+			var done_text := tr("%s개 출하") if e[2] else tr("%s개 주움")
+			text = (tr(it.display_name) + "  ·  " + done_text % Look.number(n)) if n > 0 else (tr("아직 출하하지 않았어요") if e[2] else tr("아직 줍지 않았어요"))
 		cell.focus_entered.connect(func() -> void: name_line.text = text)
 		cell.mouse_entered.connect(func() -> void: name_line.text = text)
 		grid.add_child(cell)
@@ -1710,6 +1762,7 @@ func _on_button(on_press: Callable) -> void:
 ## 띄어쓰기 단위로 줄을 나눈다. 한글은 글자 사이에서도 줄이 바뀌므로 직접 나눈다.
 ## 낱말 하나가 칸보다 길 때만 그 안에서 넘친다. 원래 있던 줄바꿈은 지킨다.
 static func _wrap(text: String, label: Label, size: int, width: float) -> String:
+	text = Locale.josa(text)
 	var font := label.get_theme_font("font")
 	var out := PackedStringArray()
 	for para in text.split("\n"):

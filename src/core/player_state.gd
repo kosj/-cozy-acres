@@ -109,6 +109,9 @@ func rest(passed_out: bool, bed_minutes: int = 0) -> void:
 static func eat_energy(item: ItemData) -> int:
 	if item == null or item.kind != ItemData.Kind.PRODUCE:
 		return 0
+	# 물고기는 날로 먹지 않는다(팔거나 선물한다)
+	if Fishing.FISH.has(item.id):
+		return 0
 	return clampi(roundi(12.0 + item.sell_price * 0.35), 15, 80)
 
 

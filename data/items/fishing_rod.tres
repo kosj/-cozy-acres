@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/fishing_rod.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"fishing_rod"
+display_name = "낚싯대"
+kind = 0
+tool = 5
+stack_max = 1
+color = Color(0.78, 0.62, 0.38, 1)
+icon = ExtResource("2_icon")

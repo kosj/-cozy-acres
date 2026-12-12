@@ -255,6 +255,8 @@ func _ready() -> void:
 				for id in [&"turnip", &"potato", &"carrot", &"strawberry", &"garlic"]:
 					EventBus.item_shipped.emit(id, 12)
 				Journal.add_sales(1240)
+				for f in [&"crucian_carp", &"carp", &"smelt"]:
+					Fishing.record(f, 24)
 				dialogs.call("open_journal")
 			"upgrades":
 				PlayerState.money = 900
@@ -282,6 +284,27 @@ func _ready() -> void:
 			"toast":
 				EventBus.toast.emit(tr("돈이 모자라요"))
 				EventBus.prompt_changed.emit(tr("출하 상자"))
+	# --fish=wait|reel → 연못 가에서 낚시하는 모습(기다리기 또는 감기 막대)
+	if args.has("fish") and World.location == &"farm":
+		var fp: Player = farm.get_node("Player")
+		Inventory.add_item(Fishing.ROD, 1)
+		for i in Inventory.SIZE:
+			var it := Inventory.item_at(i)
+			if it and it.tool == ItemData.Tool.ROD:
+				Inventory.select(i)
+		var pond: Vector3 = preload("res://src/world/farm.gd").POND_CENTER
+		fp.global_position = pond + Vector3(3.0, 0, 0.6)
+		fp.face_direction(Vector3.LEFT)
+		farm.get_node("CameraRig").global_position = fp.global_position
+		await get_tree().create_timer(0.3).timeout
+		FishingSession.debug_wait = 0.4 if args["fish"] == "reel" else 99.0
+		fp.use_tool()
+		if args["fish"] == "reel":
+			while fp.fishing and fp.fishing.state != FishingSession.State.BITE:
+				await get_tree().process_frame
+			fp.use_tool()
+			await get_tree().create_timer(0.35).timeout
+			fp.fishing.set_process(false)
 	await get_tree().create_timer(1.5).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()

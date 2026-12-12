@@ -99,7 +99,7 @@ func add_item(id: StringName, count: int = 1) -> int:
 				var take := mini(left, data.stack_max - int(s["count"]))
 				s["count"] += take
 				left -= take
-	for i in slots.size():
+	for i in _empty_order(data):
 		if left == 0:
 			break
 		if slots[i].is_empty():
@@ -110,6 +110,14 @@ func add_item(id: StringName, count: int = 1) -> int:
 		EventBus.item_added.emit(id, count - left)
 		changed.emit()
 	return left
+
+
+## 빈 칸을 채울 순서. 재료(나무·돌·풀섬유·솔방울)는 손에 들 일이 없으니 가방 칸부터 채워
+## 핫바를 씨앗·도구·작물에 남긴다(첫날 장 본 씨앗이 가방으로 밀려 들어가던 것을 막는다).
+func _empty_order(data: ItemData) -> Array:
+	if data.kind == ItemData.Kind.MATERIAL:
+		return range(HOTBAR_SIZE, SIZE) + range(HOTBAR_SIZE)
+	return range(SIZE)
 
 
 func remove_at(index: int, count: int = 1) -> void:

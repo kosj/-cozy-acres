@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/crucian_carp.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"crucian_carp"
+display_name = "붕어"
+kind = 2
+sell_price = 20
+stack_max = 999
+color = Color(0.62, 0.58, 0.3, 1)
+icon = ExtResource("2_icon")

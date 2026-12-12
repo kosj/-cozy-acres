@@ -26,6 +26,9 @@ const GOALS := {
 	&"kimjang": ["김장 날 솔 거들기", 1, 300],
 	&"dongji": ["동지에 팥죽 세 그릇 날라 주기", 1, 300],
 	&"forage_8": ["채집물 8가지 모두 줍기", 8, 800],
+	&"fish_first": ["처음으로 물고기 낚기", 1, 100],
+	&"fish_5": ["물고기 5가지 낚기", 5, 500],
+	&"fish_all": ["물고기 10가지 모두 낚기", 10, 2000],
 	&"year_2": ["한 해를 다 보내고 두 번째 봄 맞기", 1, 1000],
 }
 
@@ -50,6 +53,7 @@ func _ready() -> void:
 	Relationships.changed.connect(func(_id: StringName, _p: int) -> void: check())
 	Buildings.changed.connect(check)
 	WinterDays.changed.connect(check)
+	Fishing.changed.connect(check)
 	EventBus.crop_harvested.connect(func(_crop: StringName, _cell: Vector2i) -> void:
 		if GameClock.season == GameClock.Season.WINTER:
 			winter_harvests += 1
@@ -181,6 +185,8 @@ func progress(id: StringName) -> int:
 			return WinterDays.dongji_count
 		&"forage_8":
 			return Forage.found.size()
+		&"fish_first", &"fish_5", &"fish_all":
+			return Fishing.kinds()
 		&"year_2":
 			return 1 if GameClock.year >= 2 else 0
 	return 0

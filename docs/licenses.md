@@ -17,6 +17,7 @@
 | `assets/ui/fonts/*` | 위 두 글꼴의 Godot 설정(굵기, 글자 사이) | 이 프로젝트 (`tools/build_ui_theme.gd`) | 위 글꼴과 같음 | — |
 | `assets/models/*` | 3D 모델·텍스처 | 이 프로젝트 계정으로 VARCO 3D(NC AI)에서 만들고 Blender로 다듬음 (`art_source/README.md`) | VARCO 3D 이용약관: 유료 플랜 생성물은 상업 이용 가능. 무료 플랜·Public(CC BY 4.0)은 출처 표시 | 게임 안 라이선스 화면에 "VARCO 3D" 표시 |
 | `assets/ui/icons/<채집물>.png` | 채집물 8가지(달래·민들레·산딸기·오디·알밤·표고버섯·겨울딸기·솔방울) 아이콘과 땅에 세우는 그림 | 이 프로젝트 계정으로 VARCO 이미지 생성(원화 `art_source/varco/forage_*_concept.png`) → 배경 오려 냄(`tools/icons/cutout.py`) | 위 3D 모델과 같음 | 위와 같음 |
+| `assets/ui/icons/<물고기>.png`, `fishing_rod.png` | 물고기 10가지(붕어·피라미·송사리·버들치·잉어·메기·쏘가리·미꾸라지·빙어·황금 잉어)와 낚싯대 아이콘 | 이 프로젝트 계정으로 VARCO 이미지 생성(원화 `art_source/varco/fish_*_concept.png`, `tool_fishing_rod_concept.png`) → 배경 오려 냄(`tools/icons/cutout.py`) | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/icons/*` | 아이템 아이콘 | 위 3D 모델을 Blender로 찍음 (`tools/blender/render_icons.py`, `tools/icons/seed_pouch.py`) | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/portraits/*` | 대화창 주민 얼굴 | 이 프로젝트 계정으로 VARCO(이미지 편집)에서 주민 원화(`art_source/varco/npc_*_concept.png`)를 바탕으로 그림. 원본은 `art_source/varco/portrait_*_raw.png` | 위 3D 모델과 같음 | 위와 같음 |
 | `assets/ui/splash/splash.png` | 엔진이 켜지는 동안 보이는 첫 그림(크라프트지 위 종이 카드, Cozy Acres, 새싹 여덟 개). 고도 기본 로고 대신 | 이 프로젝트에서 Pillow 로 그림(글자는 Gaegu Bold) | 이 프로젝트, 글꼴은 Gaegu OFL | — |

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Cozy Acres"
-config/version="0.9.0"
+config/version="0.10.0"
 run/main_scene="res://scenes/boot.tscn"
 boot_splash/show_image=true
 boot_splash/image="res://assets/ui/splash/splash.png"
@@ -48,6 +48,7 @@ Requests="*res://src/core/requests.gd"
 Journal="*res://src/core/journal.gd"
 Festivals="*res://src/core/festivals.gd"
 Forage="*res://src/core/forage.gd"
+Fishing="*res://src/core/fishing.gd"
 Hints="*res://src/core/hints.gd"
 World="*res://src/core/world.gd"
 SeasonLook="*res://src/fx/season_look.gd"
