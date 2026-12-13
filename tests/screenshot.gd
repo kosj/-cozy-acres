@@ -47,6 +47,13 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(args.get("out", "user://screenshot.png"))
 		get_tree().quit()
 		return
+	# --intro → 첫 화면에서 "새 게임"을 고른 것처럼(첫 아침 할아버지의 편지)
+	if args.has("intro"):
+		World.intro_pending = true
+	# --news=n_pet 등 → 기본 할 일을 마친 뒤 그 새 소식을 띄운 상태
+	if args.has("news"):
+		SaveGame._pending["tutorial"] = {"step_id": "done", "finished": true, "enabled": true, "flags": {"intro": true},
+			"news_done": [], "news_now": String(args["news"])}
 	# --day=N(+ --season) 은 장소를 만들기 전에 맞춘다(축제 장식·주민 일과가 날짜를 본다).
 	if args.has("day"):
 		GameClock.day = int(args["day"])

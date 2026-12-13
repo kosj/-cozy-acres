@@ -31,6 +31,7 @@ var _body: AnimatableBody3D
 
 
 func _ready() -> void:
+	add_to_group(&"pet")
 	super._ready()
 	name = "PetDog"
 	radius = 0.6

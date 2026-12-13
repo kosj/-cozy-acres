@@ -173,8 +173,6 @@ msgstr "When you wake up, yesterday's sales are paid out."
 msgid "이제 자유롭게!"
 msgstr "You're on your own!"
 
-msgid "농사도, 마을 사람과의 우정도 마음 가는 대로 해요. 호감도는 왼쪽 위 '주민'에서 볼 수 있어요."
-msgstr "Farm and make friends however you like. Check friendships under 'Villagers' at the top left."
 
 # 메뉴·첫 화면 (dialogs.gd open_menu, open_controls, boot.gd)
 msgid "저장된 게임을 지우고 새로 시작할까요?"

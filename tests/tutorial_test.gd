@@ -22,12 +22,24 @@ func _ready() -> void:
 	World.weather = World.SUNNY
 	Platform.is_touch = true
 
+	World.intro_pending = true  # 첫 화면의 "새 게임"으로 시작한 것처럼
 	_farm = load("res://scenes/farm.tscn").instantiate()
 	add_child(_farm)
 	await _frames(5)
 	_refresh_refs()
 	_grid.from_dict({"cells": {}, "debris": {}})
 	_grid.weeds_per_night = 0
+
+	# 새 게임 첫 아침: 할아버지의 편지가 먼저 펼쳐진다(우체통에도 남는다).
+	await get_tree().create_timer(1.2).timeout
+	var letter_ui := get_tree().get_first_node_in_group(&"dialogs")
+	_expect(letter_ui != null and letter_ui.get("_open") and not Mail.inbox.is_empty() and Mail.inbox[0]["id"] == &"grandpa",
+		"새 게임에서 할아버지의 편지가 펼쳐진다")
+	_expect(Mail.from_of(Mail.inbox[0]) == "할아버지" if not Mail.inbox.is_empty() else false, "보낸 사람은 할아버지")
+	if letter_ui:
+		letter_ui.emit_signal("_menu_closed", -1)
+	await _frames(3)
+	_expect(Mail.unread() == 0, "읽은 편지는 읽음으로")
 
 	var t := _tut()
 	_expect(t != null and t.visible, "새 게임에서 할 일 카드가 보인다")
@@ -67,7 +79,19 @@ func _ready() -> void:
 	await _frames(3)
 	await _step_wait()
 	t = _tut()
-	_expect(t.current_id() == &"go_town", "다음 날 아침에는 마을 가기 단계 (%s)" % t.current_id())
+	_expect(t.current_id() == &"mail", "다음 날 아침에는 우체통 편지 단계 (%s)" % t.current_id())
+	_expect(Mail.unread() > 0, "둘째 날 아침 우체통에 편지가 왔다 (%d)" % Mail.unread())
+	var guide := _farm.find_children("*", "PathGuide", true, false)
+	if not guide.is_empty():
+		var g: Dictionary = guide[0].call("current_goal")
+		var box := _farm.get_node("Props/Mailbox") as Node3D
+		_expect(g.get("why", &"") == &"mail" and (g.get("pos", Vector3.INF) as Vector3).distance_to(box.global_position) < 0.1, "길 안내가 우체통을 가리킨다")
+	for i in Mail.inbox.size():
+		if not Mail.inbox[i]["read"]:
+			Mail.open_letter(i)
+	await _step_wait()
+	t = _tut()
+	_expect(t.current_id() == &"go_town", "편지를 읽으면 마을 가기 단계 (%s)" % t.current_id())
 
 	# 저장·불러오기
 	SaveGame.save()
@@ -144,7 +168,52 @@ func _ready() -> void:
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	t._on_gui_input(click)
-	_expect(t.finished and not t.visible, "마지막 카드를 누르면 닫힌다")
+	await _frames(2)
+	# 기본 할 일을 마치면 같은 꼬리표가 "새 소식"이 된다: 먼저 일지 펼쳐 보기
+	_expect(t.finished and t.is_news() and t.current_id() == &"n_journal" and t.visible, "마지막 카드를 누르면 새 소식(일지) (%s)" % t.current_id())
+	_expect(t._tag.text == "새 소식" and t._skip_button.visible, "새 소식 머리글과 넘기기")
+	var ui := get_tree().get_first_node_in_group(&"dialogs")
+	ui.call("open_journal")
+	await _frames(2)
+	ui.emit_signal("_menu_closed", -1)
+	await _step_wait()
+	_expect(t.news_done.has(&"n_journal") and t.current_id() == &"n_gift", "일지를 열면 다음 소식(선물) (%s)" % t.current_id())
+	t.skip_news()
+	await _frames(2)
+	_expect(t.news_done.has(&"n_gift") and t.current_id() != &"n_gift", "넘기면 다음 소식으로 (%s)" % t.current_id())
+	# 남은 소식은 모두 해 둔 셈 치고, 강아지가 오면 강아지 소식이 뜬다
+	for n: Dictionary in Tutorial.NEWS:
+		if n["id"] != &"n_pet":
+			t.news_done[n["id"]] = true
+	t.news_now = &""
+	t._check_now()
+	_expect(not t.visible and not t.is_active(), "띄울 소식이 없으면 숨는다")
+	Pet.adopted = true
+	Pet.changed.emit()
+	await _frames(2)
+	_expect(t.current_id() == &"n_pet" and t.visible, "강아지가 오면 강아지 소식 (%s)" % t.current_id())
+	SaveGame.save()
+	t.news_now = &""
+	t.news_done.clear()
+	SaveGame.load_slot()
+	await _frames(3)
+	t = _tut()
+	_expect(t.current_id() == &"n_pet" and t.news_done.has(&"n_journal"), "새 소식도 저장·불러오기로 이어진다 (%s)" % t.current_id())
+	Pet.set_name_index(0)
+	Pet.pet()
+	await _step_wait()
+	_expect(t.news_done.has(&"n_pet") and not t.visible, "강아지 이름을 짓고 쓰다듬으면 끝")
+	Pet.reset()
+	# 옛 저장: 단계를 번호로만 저장한 것(편지 단계 전)은 옛 순서로 읽는다
+	t.from_dict({"step": 6, "enabled": true, "finished": false, "flags": {}})
+	_expect(t.current_id() == &"talk", "옛 저장의 단계 번호 6은 인사하기 (%s)" % t.current_id())
+	t.from_dict({"step": 0, "step_id": "mail", "enabled": true, "finished": false, "flags": {}})
+	_expect(t.current_id() == &"mail", "단계 이름으로 저장한 것은 이름으로 (%s)" % t.current_id())
+	t.finished = true
+	t.news_done.clear()
+	for n: Dictionary in Tutorial.NEWS:
+		t.news_done[n["id"]] = true
+	t._refresh()
 
 	# 끄기
 	t.finished = false
@@ -165,7 +234,7 @@ func _ready() -> void:
 	var old := Tutorial.new()
 	add_child(old)
 	await _frames(2)
-	_expect(old.finished and not old.visible, "기록 없는 옛 저장(10일째)은 안내를 띄우지 않는다")
+	_expect(old.finished and old.current_id() != &"till", "기록 없는 옛 저장(10일째)은 기본 할 일을 건너뛴다 (%s)" % old.current_id())
 	old.queue_free()
 
 	_delete_save()

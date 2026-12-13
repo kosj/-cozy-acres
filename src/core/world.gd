@@ -33,6 +33,9 @@ var weather: StringName = SUNNY
 var tomorrow: StringName = SUNNY
 ## 테스트용: 하루 정산 화면을 기다리지 않는다.
 var auto_continue := false
+## 첫 화면의 "새 게임"으로 막 시작했다: 첫 아침에 할아버지의 편지를 펼친다(Tutorial 이 쓰고 끈다).
+## 검사처럼 장소 씬을 바로 불러오는 경우에는 펼치지 않는다.
+var intro_pending := false
 ## 테스트용: 비우지 않으면 날씨를 이 값으로 고정한다.
 var forced_weather: StringName = &""
 
@@ -74,6 +77,7 @@ func _ready() -> void:
 func new_game() -> void:
 	SaveGame.delete_slot()
 	reset_state()
+	intro_pending = true
 	begin_game()
 
 
@@ -336,6 +340,11 @@ func _walk_to_town() -> void:
 	var player := _current.get_node_or_null("Player") as Node3D if is_instance_valid(_current) else null
 	if player == null or location != &"farm":
 		return
+	# 새 게임 첫 아침의 할아버지 편지가 펼쳐져 있으면 사람이 "다 읽었어요"를 누르듯 닫는다.
+	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+	if dialogs and dialogs.get("_open"):
+		dialogs.emit_signal("_menu_closed", -1)
+		await get_tree().create_timer(0.3).timeout
 	player.global_position = Vector3(8.5, 0.0, 24.5)
 	print("[World] 마을 길목으로 걷는 중")
 	Input.action_press(&"move_down")

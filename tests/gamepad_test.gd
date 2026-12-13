@@ -17,11 +17,19 @@ func _ready() -> void:
 	World.forced_weather = World.SUNNY
 	World.weather = World.SUNNY
 	World.auto_continue = true
+	World.intro_pending = true  # 첫 화면의 "새 게임"으로 시작한 것처럼
 	_farm = load("res://scenes/farm.tscn").instantiate()
 	add_child(_farm)
 	await _frames(5)
 	_player = _farm.get_node("Player")
 	_dialogs = get_tree().get_first_node_in_group(&"dialogs")
+
+	# 새 게임 첫 아침의 할아버지 편지: 패드 A 로 닫는다("다 읽었어요"에 초점)
+	await _seconds(1.2)
+	_expect(_dialogs.get("_open"), "새 게임이면 할아버지의 편지가 펼쳐진다")
+	await _press(JOY_BUTTON_A)
+	await _frames(3)
+	_expect(not _dialogs.get("_open"), "패드 A 로 편지를 닫는다")
 
 	# 왼쪽 스틱으로 걷기
 	var start := _player.global_position

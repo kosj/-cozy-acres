@@ -4,6 +4,8 @@ extends Node
 signal energy_changed(current: int, maximum: int)
 signal water_changed(current: int, maximum: int)
 signal tools_changed
+## 바우가 물건을 만들어 줬다(Tutorial 새 소식)
+signal crafted(id: StringName)
 
 ## 이 비율 아래로 떨어지면 알린다
 const LOW_ENERGY := 0.2
@@ -173,6 +175,7 @@ func craft(id: StringName) -> bool:
 		Inventory.remove_item(mat, int(c["items"][mat]))
 	add_money(-int(c["cost"]))
 	Inventory.add_item(id, 1)
+	crafted.emit(id)
 	return true
 
 

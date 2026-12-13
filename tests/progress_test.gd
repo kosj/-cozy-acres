@@ -687,6 +687,22 @@ func _test_guide_farm() -> void:
 	# 튜토리얼이 끝났고 건넬 부탁도 없으면 안내하지 않는다
 	var tut := get_tree().get_first_node_in_group(&"tutorial")
 	tut.set("finished", true)
+	# 새 소식: 요리법이 있으면 가마솥으로 안내한다
+	var all_news := {}
+	for n: Dictionary in Tutorial.NEWS:
+		if n["id"] != &"n_cook":
+			all_news[n["id"]] = true
+	tut.set("news_done", all_news)
+	tut.set("news_now", &"")
+	Cooking.learn(&"potato_pancake")
+	tut.call("_check_now")
+	await _seconds(0.6)
+	var cook_goal := guide.current_goal()
+	var pot := World.current_scene().get_node("Props/Cauldron") as Node3D
+	_expect(cook_goal.get("why") == &"n_cook" and (cook_goal.get("pos", Vector3.INF) as Vector3).distance_to(pot.global_position) < 0.1, "새 소식(요리)은 가마솥으로 안내한다 (%s)" % cook_goal.get("why"))
+	Cooking.reset()
+	all_news[&"n_cook"] = true
+	tut.set("news_now", &"")
 	tut.call("_refresh")
 	Requests.reset()
 	await _seconds(0.6)

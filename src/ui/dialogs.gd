@@ -1061,6 +1061,7 @@ func _fish_hint(id: StringName) -> String:
 func open_journal() -> void:
 	if _open:
 		return
+	get_tree().call_group(&"tutorial", &"note", &"journal")
 	var panel := _begin(&"PagePanel")
 	var vbox := _vbox(panel, 900.0, 10)
 	var head := HBoxContainer.new()

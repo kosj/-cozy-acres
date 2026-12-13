@@ -375,3 +375,84 @@ msgstr "Yunseul"
 
 msgid "국숫집 주인"
 msgstr "Noodle shop owner"
+
+msgid "우체통 편지 읽기"
+msgstr "Read your mail"
+
+msgid "집 오른쪽 우체통에 편지가 왔어요. 우체통 앞에서 {act}."
+msgstr "A letter came to the mailbox right of the house. Stand by the mailbox and {act}."
+
+msgid "농사도, 마을 사람과의 우정도 마음 가는 대로 해요. 다음 목표는 왼쪽 위 '일지'에 있어요. 새로 할 수 있는 일이 생기면 이 쪽지로 알려 드릴게요."
+msgstr "Farm and make friends however you like. Your next goals are in the Journal at the top left. When something new opens up, this note will let you know."
+
+msgid "광장 축제 즐기기"
+msgstr "Enjoy the festival"
+
+msgid "오늘은 마을 광장 축제 날이에요. 광장의 이장 솔 앞에서 {act}. 함께 축제를 즐길 수 있어요."
+msgstr "There's a festival in the village square today. Stand in front of Sol in the square and {act} to join in."
+
+msgid "일지 펼쳐 보기"
+msgstr "Open your journal"
+
+msgid "왼쪽 위 '일지'를 열어 봐요. 농장 목표를 이루면 상금을 받고, 작물·물고기 도감과 축제 일정도 있어요."
+msgstr "Open the Journal at the top left. Reaching farm goals earns prize money, and it also has crop and fish records and the festival calendar."
+
+msgid "주민에게 선물하기"
+msgstr "Give a gift"
+
+msgid "줄 물건을 핫바에서 고른 채 주민 앞에서 {act}. 좋아하는 걸 주면 훨씬 빨리 친해져요. 한 사람에게 하루 한 번이에요."
+msgstr "Pick something on your hotbar, stand in front of a villager and {act}. Gifts they love win them over much faster. One gift per person per day."
+
+msgid "게시판 부탁 들어주기"
+msgstr "Fill a board request"
+
+msgid "광장 게시판에 주민들 부탁이 붙었어요. 부탁한 물건을 가방에 넣고 게시판 앞에서 {act}. 돈과 우정을 함께 받아요."
+msgstr "Villagers have posted requests on the notice board in the square. Carry the item they asked for, stand by the board and {act}. You'll earn money and friendship."
+
+msgid "연못에서 낚시하기"
+msgstr "Go fishing"
+
+msgid "낚싯대를 들고 연못 가에서 물을 바라본 채 {use}. 찌가 쑥 잠기면 한 번, 초록 칸에서 한 번 더 눌러요."
+msgstr "Hold the fishing rod, face the water at the pond's edge and {use}. Press once when the bobber dips, then again in the green zone."
+
+msgid "강아지와 인사하기"
+msgstr "Say hi to the puppy"
+
+msgid "집 앞 강아지에게 다가가 {act}. 이름을 지어 주고 하루 한 번 쓰다듬으면 정이 들어요."
+msgstr "Walk up to the puppy by the house and {act}. Give it a name and pet it once a day to bond."
+
+msgid "가마솥에서 요리하기"
+msgstr "Cook at the iron pot"
+
+msgid "요리법을 받았어요! 집 왼쪽 가마솥 앞에서 {act}. 재료가 있으면 요리가 되고, 요리는 기력을 많이 채워 줘요."
+msgstr "You got a recipe! Stand by the iron pot left of the house and {act}. If you have the ingredients you can cook, and dishes restore lots of energy."
+
+msgid "바우에게 물건 맡기기"
+msgstr "Have Bau make something"
+
+msgid "나무와 돌이 모였어요. 마을 북동쪽 목수 바우에게 말을 걸면 스프링클러나 마당 꾸미기 물건을 만들어 줘요."
+msgstr "You've gathered wood and stone. Talk to Bau the carpenter in the northeast of the village and he'll make sprinklers or yard decorations."
+
+msgid "마을 가꾸기 돕기"
+msgstr "Help with village projects"
+
+msgid "이장 솔이 마을을 고칠 돈과 재료를 모아요. 솔에게 말을 걸고 '마을 가꾸기'를 골라 조금씩 보태요."
+msgstr "Sol, the village chief, is collecting money and materials to fix up the village. Talk to Sol, choose \"Village projects\" and chip in bit by bit."
+
+msgid "아주 가까워진 사람이 생겼어요. 잡화점에서 꽃다발을 사 들고, 8하트가 된 미라·윤슬·도담 앞에서 {act}. 사귀게 되면 결혼도 할 수 있어요."
+msgstr "You've grown very close to someone. Buy a bouquet at the general store, stand in front of Mira, Yunseul or Dodam at 8 hearts and {act}. Once you're dating, you can marry."
+
+msgid "청혼하기"
+msgstr "Propose"
+
+msgid "사귀는 사람과 10하트가 됐어요. 바우가 만든 나무 기러기를 들고 그 사람 앞에서 {act}. 사흘 뒤 광장에서 혼례를 올려요."
+msgstr "You're at 10 hearts with your sweetheart. Hold the wooden geese Bau made, stand in front of them and {act}. The wedding is in the square three days later."
+
+msgid "넘기기"
+msgstr "Skip"
+
+msgid "새 소식"
+msgstr "What's new"
+
+msgid "할아버지"
+msgstr "Grandpa"

@@ -162,7 +162,68 @@ func _tutorial_goal(step: StringName, here: StringName) -> Dictionary:
 			if here == &"town" and mira:
 				return {"at": &"town", "pos": mira.global_position, "near": 1.9, "why": step}
 			return _town_goal(step, here, "Markers/StoreCounter", 1.9)
+		&"mail":
+			return _farm_goal(step, here, "Props/Mailbox", 1.4)
+	return _news_goal(step, here)
+
+
+## 새 소식은 그 일을 하는 장소 안에서만 안내한다(다른 장소로 가는 출입구 화살표는 하루 내내 따라다니면 성가시다).
+func _news_goal(id: StringName, here: StringName) -> Dictionary:
+	match id:
+		&"n_fish":
+			var grid := _loc.get_node_or_null("FarmGrid") as FarmGrid
+			if grid == null or not Fishing.rod_given:
+				return {}
+			var p: Variant = _pond_target(grid)
+			return {} if p == null else {"at": here, "pos": p, "near": 1.6, "why": id}
+		&"n_pet":
+			if here != &"farm":
+				return {}
+			for d in get_tree().get_nodes_in_group(&"pet"):
+				if d is Node3D and _loc.is_ancestor_of(d):
+					return {"at": here, "pos": (d as Node3D).global_position, "near": 1.4, "why": id}
+			return {}
+		&"n_cook":
+			return _farm_goal(id, here, "Props/Cauldron", 1.5) if here == &"farm" else {}
+		&"n_board":
+			return _town_goal(id, here, "Props/NoticeBoard", 1.4) if here == &"town" else {}
+		&"n_bau", &"n_project", &"n_festival", &"n_gift", &"n_bouquet", &"n_propose":
+			if here != &"town":
+				return {}
+			var who := _news_npc(id)
+			var n := _npc(who) if who != &"" else null
+			return {} if n == null else {"at": here, "pos": n.global_position, "near": 1.5, "why": id}
 	return {}
+
+
+## 새 소식에서 찾아갈 주민. 선물은 가장 가까운 주민.
+func _news_npc(id: StringName) -> StringName:
+	match id:
+		&"n_bau":
+			return &"bau"
+		&"n_project", &"n_festival":
+			return &"sol"
+		&"n_gift":
+			var best: Node3D = null
+			var best_id: StringName = &""
+			for nid: StringName in Relationships.npcs:
+				var n := _npc(nid)
+				if n and (best == null or _dist(n) < _dist(best)):
+					best = n
+					best_id = nid
+			return best_id
+		&"n_bouquet":
+			if Inventory.count_of(Romance.BOUQUET) == 0:
+				return &"mira"
+			var top: StringName = &""
+			for nid: StringName in Relationships.npcs:
+				var d := Relationships.npc(nid)
+				if d.marriageable and Relationships.hearts(nid) >= Romance.DATE_HEARTS and (top == &"" or Relationships.points_of(nid) > Relationships.points_of(top)):
+					top = nid
+			return top
+		&"n_propose":
+			return Romance.partner if Inventory.count_of(Romance.GEESE) > 0 else &"bau"
+	return &""
 
 
 ## 밭에서 지금 단계에 맞는 칸(가장 가까운 것). 물이 떨어졌으면 연못 쪽 위치(Vector3). 없으면 null.

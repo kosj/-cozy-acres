@@ -122,6 +122,8 @@ func from_of(l: Dictionary) -> String:
 		from = StringName(l["args"][0]) if not l["args"].is_empty() else &"town"
 	if from == &"spouse":
 		from = Romance.spouse
+	if from == &"grandpa":
+		return tr("할아버지")
 	var npc := Relationships.npc(from)
 	if npc:
 		return tr(npc.display_name)
@@ -135,6 +137,18 @@ func from_id(l: Dictionary) -> StringName:
 	if from == &"spouse":
 		return Romance.spouse
 	return from
+
+
+## 바로 우체통에 넣는다(알림 없이, 새 게임 첫 편지처럼 곧장 펼칠 때). 넣은 칸 번호, 이미 보냈으면 -1.
+func deliver_now(id: StringName, args: Array = []) -> int:
+	var key := _key(id, args)
+	if sent.has(key):
+		return -1
+	sent[key] = true
+	inbox.push_front({"id": id, "args": args.duplicate(), "day": GameClock.total_days(), "read": false,
+		"attach": (ATTACH.get(id, {}) as Dictionary).duplicate(true)})
+	changed.emit()
+	return 0
 
 
 # ---------------------------------------------------------------- 아침
