@@ -194,10 +194,22 @@ var _hand_dir := Vector3.DOWN
 var _hand_w := 0.0
 
 
+## 쥔 손(HandGrip 블렌드 셰이프)을 입힐 모델 메시와 셰이프 번호, 지금 세기
+var _grip_mi: MeshInstance3D
+var _grip_idx := Vector2i(-1, -1)
+var _grip_now := Vector2(-1.0, -1.0)
+
+
 ## 스켈레톤에 모디파이어를 붙인다. 순서가 중요하다: 몸통 → 다리 IK → 들고 다니기 → 팔 IK.
 ## 부르기 전에 스켈레톤이 대기 자세여야 한다(가슴 뼈 기준 자리를 여기서 잰다).
 func setup(skeleton: Skeleton3D) -> void:
 	_skeleton = skeleton
+	# 도구를 든 손은 손가락을 말아 쥔다(손가락 뼈가 없는 모델이라 블렌드 셰이프로)
+	for mi: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
+		if HandGrip.apply(mi):
+			_grip_mi = mi
+			_grip_idx = Vector2i(mi.find_blend_shape_by_name(&"grip_r"), mi.find_blend_shape_by_name(&"grip_l"))
+			break
 	_pivot = Node3D.new()
 	_pivot.name = "ToolPivot"
 	add_child(_pivot)
@@ -558,6 +570,24 @@ func _update_carry(delta: float) -> void:
 		_apply_weight(_weight)
 
 
+## 손에 도구가 보이는 만큼 오른손을 쥐고, 두 손으로 쥐는 동안은 왼손도 쥔다.
+func _apply_grip() -> void:
+	if _grip_mi == null:
+		return
+	var shown := 0.0
+	for t: int in _pop:
+		shown = maxf(shown, _pop[t])
+	var left := _left_arm.influence if _left_arm and _left_arm.active else 0.0
+	var want := Vector2(shown, shown * clampf(left, 0.0, 1.0))
+	if want.is_equal_approx(_grip_now):
+		return
+	_grip_now = want
+	if _grip_idx.x >= 0:
+		_grip_mi.set_blend_shape_value(_grip_idx.x, want.x)
+	if _grip_idx.y >= 0:
+		_grip_mi.set_blend_shape_value(_grip_idx.y, want.y)
+
+
 ## 지금 들고 다니는 자세(가슴 흔들림을 더하기 전)
 func _carry_pose_now() -> Transform3D:
 	var u := _ease(_carry_t, "inout")
@@ -620,6 +650,7 @@ func _apply_pop() -> void:
 			# 살짝 크게 튀었다가 제 크기로(손에서 쏙)
 			var k := 1.0 if v >= 1.0 else _pop_curve(v)
 			m.scale = Vector3.ONE * float(TOOLS[t]["scale"]) * maxf(k, 0.01)
+	_apply_grip()
 
 
 static func _pop_curve(v: float) -> float:
@@ -811,6 +842,7 @@ func _apply_weight(w: float) -> void:
 	var left := w * float(_left_arm.get_meta(&"left", 0.0))
 	_left_arm.active = left > 0.0
 	_left_arm.influence = left
+	_apply_grip()
 
 
 static func _ease(u: float, kind: String) -> float:

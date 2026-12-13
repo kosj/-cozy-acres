@@ -10,6 +10,8 @@ extends Node3D
 ## - 도구를 들고 서 있거나 걷고 뛰는 동안: 오른손이 자루에 붙어 있고, 세워 든 도구는 머리를 뚫거나 땅에 끌리지 않으며
 ##   날이 손보다 높이, 몸 오른쪽 바깥에 있다(게임 카메라에서 손에 쥔 도구로 보이게)
 ## - 낚싯대: 들고 다닐 때와 낚는 자세 모두 손바닥이 손잡이를 감싸고, 대 끝은 손보다 높이·앞에, 대가 머리를 지나가지 않는다
+## - 쥔 손(HandGrip): 손가락 끝이 손바닥 앞으로 말려 들어오고, 손 밖 정점은 움직이지 않는다.
+##   도구를 들면 오른손을 쥐고, 두 손으로 휘두를 때는 왼손도 쥐고, 빈손이면 편다.
 ## 눈으로 보는 검수표는 tests/anim_sheet.gd.
 
 const CASES := [
@@ -41,6 +43,7 @@ func _ready() -> void:
 	var feet := {}
 	for f in ["RightFoot", "LeftFoot"]:
 		feet[f] = _bone(sk, vis, f)
+	_check_grip_shape(sk)
 
 	for c in CASES:
 		var anim_name: StringName = c[0]
@@ -177,6 +180,57 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 	player.debug_carry(-1)
 	await get_tree().process_frame
 	_expect(not rig.is_shown(ItemData.Tool.HOE), "빈손이면 도구가 보이지 않는다")
+	var gm: MeshInstance3D = rig._grip_mi
+	_expect(gm != null and gm.get_blend_shape_value(rig._grip_idx.x) == 0.0, "빈손이면 손을 편다")
+	player.debug_carry(ItemData.Tool.ROD)
+	await get_tree().process_frame
+	_expect(gm != null and gm.get_blend_shape_value(rig._grip_idx.x) == 1.0 and gm.get_blend_shape_value(rig._grip_idx.y) == 0.0,
+		"낚싯대를 들면 오른손만 쥔다")
+	player.debug_action(&"swing", ItemData.Tool.HOE, rig.timing(&"swing").y * 0.6)
+	await sk.skeleton_updated
+	_expect(gm != null and gm.get_blend_shape_value(rig._grip_idx.y) > 0.5, "두 손으로 휘두를 때는 왼손도 쥔다 (%.2f)" % (gm.get_blend_shape_value(rig._grip_idx.y) if gm else -1.0))
+	player.debug_carry(-1)
+	await get_tree().process_frame
+
+
+## 쥔 손 블렌드 셰이프: 손 뼈 공간에서 손가락 끝이 손바닥 앞으로 말려 오고, 손 밖은 그대로.
+func _check_grip_shape(sk: Skeleton3D) -> void:
+	var mi: MeshInstance3D = null
+	for m: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh and m.mesh.get_blend_shape_count() > 0:
+			mi = m
+	_expect(mi != null, "모델 메시에 쥔 손 블렌드 셰이프가 있다")
+	if mi == null:
+		return
+	var mesh := mi.mesh as ArrayMesh
+	var base := mesh.surface_get_arrays(0)
+	var shapes := mesh.surface_get_blend_shape_arrays(0)
+	var v0: PackedVector3Array = base[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = base[Mesh.ARRAY_BONES]
+	var per := bones.size() / v0.size()
+	for side in ["Right", "Left"]:
+		var shape_i := 0 if side == "Right" else 1
+		var v1: PackedVector3Array = shapes[shape_i][Mesh.ARRAY_VERTEX]
+		var bi := -1
+		for b in mi.skin.get_bind_count():
+			if mi.skin.get_bind_name(b) == side + "Hand":
+				bi = b
+		var bind := mi.skin.get_bind_pose(bi)
+		var stray := 0
+		var tip := -1
+		for i in v0.size():
+			var on_hand := false
+			for k in per:
+				on_hand = on_hand or bones[i * per + k] == bi
+			if not on_hand and v0[i].distance_to(v1[i]) > 0.0001:
+				stray += 1
+			if on_hand and (tip < 0 or (bind * v0[i]).y > (bind * v0[tip]).y):
+				tip = i
+		var a := bind * v0[tip]
+		var b2 := bind * v1[tip]
+		_expect(stray == 0, "%s 쥔 손: 손 밖 정점은 그대로 (%d개 움직임)" % [side, stray])
+		_expect(b2.y < HandGrip.KNUCKLE + 0.01 and b2.z < HandGrip.MID_Z - HandGrip.RADIUS and b2.distance_to(a) > 0.08,
+			"%s 쥔 손: 손가락 끝이 손바닥 앞으로 말려 온다 (%s → %s)" % [side, a, b2])
 
 
 ## 낚는 자세: 대를 앞으로 내밀어 들고(손은 손잡이에), 입질에 대가 휘어도 손에서 빠지지 않는다.
