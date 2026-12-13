@@ -67,6 +67,9 @@ func _check(path: String) -> void:
 		elif group == "FLOWER" or group == "BUSH":
 			for r: Rect2 in keep_clear:
 				_expect(not r.has_point(p), "%s: %s 가 비워야 할 곳 %s 에 있다 %s" % [name, group, r, p])
+			if loc.has_node("FarmGrid"):
+				var q := Vector3(p.x, 0.0, p.y)
+				_expect(not FarmPond.contains(q, FarmPond.BANK) and not FarmPond.on_dock(q), "%s: %s 가 연못·물가·잔교에 있다 %s" % [name, group, p])
 			for s: Vector4 in loc.paths:
 				_expect(Decor._seg_dist(p, Vector2(s.x, s.y), Vector2(s.z, s.w)) > 0.85, "%s: %s 가 흙길 위에 있다 %s" % [name, group, p])
 			for pl: Vector4 in loc.plazas:
@@ -89,8 +92,8 @@ func _keep_clear(loc: Location) -> Array[Rect2]:
 		out.append(Rect2(Vector2(grid.area.position), Vector2(grid.area.size)))
 		out.append(_around(loc.get_node("Props/Door").global_position, 0.8))
 		out.append(_around(loc.get_node("Props/ShippingBin").global_position, 0.6))
-		var pond: Vector3 = loc.POND_CENTER
-		out.append(_around(pond, loc.POND_RADIUS * 0.7))
+		out.append(_around(FarmPond.CENTER, FarmPond.RADIUS * 0.7))
+		out.append(_around(FarmPond.dock_end() - FarmPond.dock_dir() * FarmPond.DOCK_LEN * 0.5, 0.6))
 	var markers := loc.get_node_or_null("Markers")
 	if markers:
 		for m: Node3D in markers.get_children():

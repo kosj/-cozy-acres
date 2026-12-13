@@ -20,6 +20,8 @@ const ROCK := preload("res://assets/models/debris/rock_stone.glb")
 ## 피할 곳: 사각형(x, z, 너비, 깊이), 원(x, z, 반지름)
 var avoid_rects: Array[Rect2] = []
 var avoid_circles: Array[Vector3] = []
+## 원·사각형이 아닌 곳(연못 등): (p: Vector2, margin: float) -> bool, 참이면 비운다
+var avoid_fn: Callable
 ## 길 가장자리에서 이만큼 더 띄운다(m)
 var path_margin := 0.35
 
@@ -52,6 +54,8 @@ func is_free(p: Vector2, margin := 0.0) -> bool:
 	for c in avoid_circles:
 		if p.distance_to(Vector2(c.x, c.y)) < c.z + margin:
 			return false
+	if avoid_fn.is_valid() and avoid_fn.call(p, margin):
+		return false
 	for s in _paths:
 		if _seg_dist(p, Vector2(s.x, s.y), Vector2(s.z, s.w)) < _path_width * 0.5 + path_margin + margin:
 			return false

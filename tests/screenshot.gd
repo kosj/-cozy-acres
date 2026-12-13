@@ -347,13 +347,19 @@ func _ready() -> void:
 			var it := Inventory.item_at(i)
 			if it and it.tool == ItemData.Tool.ROD:
 				Inventory.select(i)
-		var pond: Vector3 = preload("res://src/world/farm.gd").POND_CENTER
-		fp.global_position = pond + Vector3(3.0, 0, 0.6)
-		fp.face_direction(Vector3.LEFT)
+		# 잔교 끝에서 연못 가운데를 보고 선다(--fish_shore → 동쪽 물가에서 서쪽을 보고)
+		if args.has("fish_shore"):
+			fp.global_position = FarmPond.edge_point(0.0, 0.5)
+			fp.face_direction(Vector3.LEFT)
+		else:
+			fp.global_position = FarmPond.fishing_spot()
+			fp.face_direction(FarmPond.dock_dir())
 		farm.get_node("CameraRig").global_position = fp.global_position
 		await get_tree().create_timer(0.3).timeout
 		FishingSession.debug_wait = 0.4 if args["fish"] == "reel" else 99.0
-		fp.use_tool()
+		# --fish=hold → 낚싯대를 들고 서 있기만 한다(손에 쥔 모양 확인용)
+		if args["fish"] != "hold":
+			fp.use_tool()
 		if args["fish"] == "reel":
 			while fp.fishing and fp.fishing.state != FishingSession.State.BITE:
 				await get_tree().process_frame

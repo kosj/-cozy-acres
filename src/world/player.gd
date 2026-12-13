@@ -67,8 +67,6 @@ var _phys_now := Vector3.ZERO
 var _yaw_target := 0.0
 ## 지금 하고 있는 낚시(없으면 null). 사용·행동 버튼은 여기로 가고, 움직이면 줄을 감는다.
 var fishing: FishingSession
-var _rod: Node3D
-var _rod_tip: Node3D
 var _mouse_cell := Vector2i.ZERO
 
 
@@ -103,10 +101,6 @@ func _ready() -> void:
 func _sync_carry(instant: bool = false) -> void:
 	var held := Inventory.selected_item()
 	var rod := held != null and held.tool == ItemData.Tool.ROD
-	if rod and _rod == null:
-		_make_rod()
-	if _rod:
-		_rod.visible = rod
 	# 낚는 중에 다른 것을 고르면 줄을 감는다
 	if fishing and not rod:
 		fishing.cancel()
@@ -129,66 +123,22 @@ func is_busy() -> bool:
 
 ## 낚싯대 끝(줄이 시작하는 곳, 월드). 낚싯대가 없으면 머리 위쯤.
 func rod_tip() -> Vector3:
-	if _rod_tip and _rod_tip.is_inside_tree():
-		return _rod_tip.global_position
+	var tip: Variant = _rig.rod_tip() if _rig else null
+	if tip is Vector3:
+		return tip
 	return global_position + Vector3(0, 1.6, 0) + facing * 0.8
+
+
+## 낚싯대 끝 휘청임(낚는 중, FishingSession 이 부른다)
+func rod_bend(v: float) -> void:
+	if _rig:
+		_rig.set_rod_bend(v)
 
 
 ## 손에서 물건이 튀어 오르는 그림(거둘 때·낚을 때)
 func pop_item(icon: Texture2D) -> void:
 	if _rig:
 		_rig.pop_item(icon)
-
-
-## 대나무 낚싯대(코드로 만든 모양). 오른손 자리에서 앞으로 비스듬히 든다.
-func _make_rod() -> void:
-	_rod = Node3D.new()
-	_rod.name = "Rod"
-	_rod.position = Vector3(-0.24, 0.86, 0.18)
-	_rod.rotation_degrees = Vector3(58.0, 0.0, 0.0)
-	_visual.add_child(_rod)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.78, 0.62, 0.38)
-	wood.roughness = 0.8
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.45, 0.3, 0.18)
-	var brass := StandardMaterial3D.new()
-	brass.albedo_color = Color(0.79, 0.6, 0.23)
-	brass.metallic = 0.4
-	var pole := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.008
-	cm.bottom_radius = 0.02
-	cm.height = 1.7
-	cm.radial_segments = 6
-	pole.mesh = cm
-	pole.material_override = wood
-	pole.position.y = 0.75
-	_rod.add_child(pole)
-	var grip := MeshInstance3D.new()
-	var gm := CylinderMesh.new()
-	gm.top_radius = 0.026
-	gm.bottom_radius = 0.026
-	gm.height = 0.26
-	gm.radial_segments = 8
-	grip.mesh = gm
-	grip.material_override = dark
-	_rod.add_child(grip)
-	var reel := MeshInstance3D.new()
-	var rm := CylinderMesh.new()
-	rm.top_radius = 0.045
-	rm.bottom_radius = 0.045
-	rm.height = 0.035
-	reel.mesh = rm
-	reel.material_override = brass
-	reel.position = Vector3(0.0, 0.2, 0.04)
-	reel.rotation_degrees = Vector3(0, 0, 90)
-	_rod.add_child(reel)
-	_rod_tip = Node3D.new()
-	_rod_tip.position = Vector3(0, 1.6, 0)
-	_rod.add_child(_rod_tip)
-	for m: MeshInstance3D in [pole, grip, reel]:
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 ## 낚시: 바라보는 쪽 세 칸 안(또는 바로 둘레)의 연못을 찾아 던진다.
@@ -211,23 +161,32 @@ func _start_fishing() -> void:
 		return
 	_face_cell(cell)
 	velocity = Vector3.ZERO
+	# 대를 뒤로 젖혔다 앞으로 휘둘러 던지고(ToolRig "cast"), 낚는 동안 앞으로 내밀어 든다.
+	if _rig:
+		_rig.set_rod_fishing(true)
+		_rig.play(&"cast", ItemData.Tool.ROD)
 	fishing = FishingSession.begin(self, cell)
-	fishing.finished.connect(func(_fish: StringName) -> void: fishing = null)
+	fishing.finished.connect(func(_fish: StringName) -> void:
+		fishing = null
+		if _rig:
+			_rig.set_rod_fishing(false))
 
 
-## 낚싯대를 던질 연못 칸(앞으로 1~3칸, 없으면 몸 둘레 8칸 중 바라보는 쪽). 없으면 null.
+## 낚싯대를 던질 연못 칸: 앞으로 1~3칸 안의 물 칸 가운데 물이 이어지는 가장 먼 칸(넓은 연못에서는 물가가 아니라
+## 조금 멀리 던진다). 앞에 물이 없으면 몸 둘레 8칸 중 바라보는 쪽. 없으면 null.
 func _fishing_water() -> Variant:
 	var dir := Vector2i(roundi(facing.x), roundi(facing.z))
 	if dir == Vector2i.ZERO:
 		dir = Vector2i(0, 1)
 	var me := current_cell()
+	var best: Variant = null
 	for k in range(1, 4):
 		var c := me + dir * k
 		if grid.is_water(c):
-			return c
-		if grid.has_crop(c) or grid.debris_at(c) != &"":
+			best = c
+		elif best != null or grid.has_crop(c) or grid.debris_at(c) != &"":
 			break
-	return _water_near()
+	return best if best != null else _water_near()
 
 
 ## 그 방향을 바로 바라보게 한다(장소 이동으로 새로 섰을 때 등).

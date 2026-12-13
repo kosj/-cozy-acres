@@ -9,6 +9,8 @@ signal finished(fish: StringName)
 enum State { CAST, WAIT, BITE, REEL, DONE }
 
 const CAST_SECONDS := 0.55
+## 던지기 동작(ToolRig "cast")에서 대를 앞으로 휘두르는 순간. 그때까지 찌는 대 끝에 매달려 있다.
+const CAST_DELAY := 0.3
 const WAIT_MIN := 4.0
 const WAIT_MAX := 11.0
 ## 비 오는 날은 더 빨리 문다
@@ -62,10 +64,10 @@ func _ready() -> void:
 	var center := Player.cell_center(water_cell)
 	# 찌는 칸 가운데에서 조금 흐트러진 곳에
 	_target = center + Vector3(_rng.randf_range(-0.25, 0.25), 0.04, _rng.randf_range(-0.25, 0.25))
-	# 겨울에는 얼음 구멍을 내고 그 자리에 찌를 둔다(얼음낚시)
+	# 물가 흙·잔교에 떨어지지 않게 물 안쪽으로 당기고, 겨울에는 그 자리에 얼음 구멍을 낸다(얼음낚시)
 	var pond := get_tree().get_first_node_in_group(&"pond")
-	if pond and pond.has_method("open_hole"):
-		_target = pond.call("open_hole", _target)
+	if pond and pond.has_method("cast_spot"):
+		_target = pond.call("cast_spot", _target)
 	_bobber = _make_bobber()
 	add_child(_bobber)
 	_bobber.global_position = _start
@@ -90,7 +92,13 @@ func _process(delta: float) -> void:
 	_t += delta
 	match state:
 		State.CAST:
-			var u := clampf(_t / CAST_SECONDS, 0.0, 1.0)
+			if _t < CAST_DELAY:
+				# 대를 젖혔다 휘두르는 동안 찌는 대 끝에 매달려 따라온다
+				_start = player.rod_tip() if is_instance_valid(player) else _start
+				_bobber.global_position = _start + Vector3(0, -0.12, 0)
+				_draw_line()
+				return
+			var u := clampf((_t - CAST_DELAY) / CAST_SECONDS, 0.0, 1.0)
 			var p := _start.lerp(_target, u)
 			p.y += sin(u * PI) * 0.9
 			_bobber.global_position = p
@@ -124,6 +132,14 @@ func _process(delta: float) -> void:
 			_bobber.global_position = _target + Vector3(sin(_t * 9.0) * 0.05, -0.04, cos(_t * 7.0) * 0.05)
 			if _t >= REEL_SECONDS:
 				_end(tr("물고기가 줄을 끊고 달아났어요"))
+	if is_instance_valid(player):
+		match state:
+			State.WAIT:
+				player.rod_bend(sin(_t * 3.0) * 0.04)
+			State.BITE:
+				player.rod_bend(0.75 + sin(_t * 40.0) * 0.15)
+			State.REEL:
+				player.rod_bend(0.4 + sin(_t * 9.0) * 0.2)
 	_draw_line()
 	if _panel:
 		_panel.queue_redraw()

@@ -14,6 +14,8 @@ const CASES := [
 	["idle", ItemData.Tool.AXE], ["run", ItemData.Tool.AXE], ["idle", ItemData.Tool.WATERING_CAN], ["run", ItemData.Tool.WATERING_CAN],
 	["swing", ItemData.Tool.HOE], ["swing", ItemData.Tool.AXE], ["swing", ItemData.Tool.PICKAXE],
 	["water", ItemData.Tool.WATERING_CAN], ["pull", -1], ["sow", -1],
+	# 낚싯대: 들고 다니기, 던지기
+	["idle", ItemData.Tool.ROD], ["walk", ItemData.Tool.ROD], ["cast", ItemData.Tool.ROD],
 ]
 
 var _player: Player

@@ -8,7 +8,7 @@ extends SceneTree
 const TOWN_MODELS := [
 	"res://assets/models/buildings/bld_general_store.glb", "res://assets/models/buildings/bld_cottage_a.glb",
 	"res://assets/models/buildings/bld_cottage_b.glb", "res://assets/models/props/prop_fountain.glb",
-	"res://assets/models/props/prop_bench.glb", "res://assets/models/props/prop_lamp_post.glb",
+	"res://assets/models/props/prop_lamp_post.glb",
 	"res://assets/models/props/prop_notice_board.glb", "res://assets/models/props/prop_seed_stand.glb",
 ]
 
@@ -27,6 +27,7 @@ func _run() -> void:
 	_expect(not cp.is_ready(&"town"), "시작할 때 마을 묶음은 아직 준비되지 않았다")
 	_expect(ResourceLoader.exists("res://assets/models/trees/tree_oak.glb"), "공용 에셋(나무)은 기본 묶음에 있다")
 	_expect(ResourceLoader.exists("res://assets/models/props/prop_signpost.glb"), "표지판은 농장에도 쓰므로 기본 묶음에 있다")
+	_expect(ResourceLoader.exists("res://assets/models/props/prop_bench.glb"), "벤치는 농장 연못가에도 쓰므로 기본 묶음에 있다")
 
 	world.auto_continue = true
 	var farm: Node = load("res://scenes/farm.tscn").instantiate()
@@ -34,6 +35,8 @@ func _run() -> void:
 	current_scene = farm
 	for i in 5:
 		await process_frame
+	_expect(farm.get_node_or_null("Props/Pond/Dock") != null and farm.get_node_or_null("Props/Pond/Bench") != null,
+		"농장 연못(잔교·벤치)이 기본 묶음만으로 만들어진다")
 	# 묶음을 다 얹기 전에 마을 길목에 들어서면 화면을 막지 않고 농장에 머문다(진행률 알림).
 	var shot := ""
 	for a in OS.get_cmdline_user_args():

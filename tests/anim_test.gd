@@ -9,6 +9,7 @@ extends Node3D
 ## - 자루가 얼굴 앞이나 머리를 지나가지 않는다(머리 가운데에서 자루 선분까지 17cm 넘게)
 ## - 도구를 들고 서 있거나 걷고 뛰는 동안: 오른손이 자루에 붙어 있고, 세워 든 도구는 머리를 뚫거나 땅에 끌리지 않으며
 ##   날이 손보다 높이, 몸 오른쪽 바깥에 있다(게임 카메라에서 손에 쥔 도구로 보이게)
+## - 낚싯대: 들고 다닐 때와 낚는 자세 모두 손바닥이 손잡이를 감싸고, 대 끝은 손보다 높이·앞에, 대가 머리를 지나가지 않는다
 ## 눈으로 보는 검수표는 tests/anim_sheet.gd.
 
 const CASES := [
@@ -107,8 +108,9 @@ func _ready() -> void:
 
 ## 들고 다니기: 대기·걷기·뛰기 동작을 여러 순간에 멈춰 손과 도구 자리를 본다.
 func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, anim: AnimationPlayer) -> void:
-	for tool: int in [ItemData.Tool.HOE, ItemData.Tool.AXE, ItemData.Tool.PICKAXE, ItemData.Tool.WATERING_CAN]:
+	for tool: int in [ItemData.Tool.HOE, ItemData.Tool.AXE, ItemData.Tool.PICKAXE, ItemData.Tool.WATERING_CAN, ItemData.Tool.ROD]:
 		player.debug_carry(tool)
+		var is_rod := tool == ItemData.Tool.ROD
 		var label := "들고 다니기/%s" % ItemData.Tool.keys()[tool].to_lower()
 		var worst_right := 0.0
 		var lowest := INF
@@ -130,7 +132,13 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 				worst_right = maxf(worst_right, _bone(sk, vis, "RightHand").distance_to(grip))
 				var tip := rig.tool_tip(tool)
 				lowest = minf(lowest, minf(tip.y, grip.y))
-				if side_hold:
+				if is_rod:
+					worst_palm = maxf(worst_palm, rig.palm_point(ToolRig.TOOLS[tool]["carry_palm"]).distance_to(rig.handle_point()))
+					var head := _bone(sk, vis, "Head") + Vector3(0, 0.14, 0.02)
+					closest = minf(closest, Geometry3D.get_closest_point_to_segment(head, grip, tip).distance_to(head))
+					rise = minf(rise, tip.y - grip.y)
+					ahead = minf(ahead, tip.z - grip.z)
+				elif side_hold:
 					# 옆에 드는 도끼: 손바닥이 도끼머리 아래 자루를 감싸고, 머리는 손보다 앞에
 					worst_palm = maxf(worst_palm, rig.palm_point(ToolRig.TOOLS[tool]["carry_palm"]).distance_to(rig.handle_point()))
 					ahead = minf(ahead, tip.z - rig.handle_point().z)
@@ -150,7 +158,12 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 		_expect(rig.is_shown(tool), "%s 도구가 손에 보인다" % label)
 		_expect(worst_right <= 0.07, "%s 오른손이 자루에 붙어 있다 (가장 멀 때 %.3fm)" % [label, worst_right])
 		_expect(lowest >= 0.15, "%s 도구가 땅에 끌리지 않는다 (가장 낮을 때 %.2fm)" % [label, lowest])
-		if side_hold:
+		if is_rod:
+			_expect(worst_palm <= 0.05, "%s 손바닥이 낚싯대 손잡이를 감싼다 (가장 멀 때 %.3fm)" % [label, worst_palm])
+			_expect(closest >= 0.17, "%s 대가 머리를 지나가지 않는다 (가장 가까울 때 %.2fm)" % [label, closest])
+			_expect(rise >= 0.8 and ahead >= 0.3, "%s 대 끝이 손보다 높이·앞에 있다 (위 %.2fm, 앞 %.2fm)" % [label, rise, ahead])
+			await _check_rod_fishing(rig, sk, vis, anim)
+		elif side_hold:
 			_expect(worst_palm <= 0.04, "%s 손바닥이 도끼머리 아래 자루를 감싼다 (가장 멀 때 %.3fm)" % [label, worst_palm])
 			_expect(ahead >= 0.05, "%s 도끼머리가 손보다 앞에 있다 (가장 뒤일 때 %.2fm)" % [label, ahead])
 		elif tool != ItemData.Tool.WATERING_CAN:
@@ -164,6 +177,44 @@ func _check_carry(player: Player, rig: ToolRig, sk: Skeleton3D, vis: Node3D, ani
 	player.debug_carry(-1)
 	await get_tree().process_frame
 	_expect(not rig.is_shown(ItemData.Tool.HOE), "빈손이면 도구가 보이지 않는다")
+
+
+## 낚는 자세: 대를 앞으로 내밀어 들고(손은 손잡이에), 입질에 대가 휘어도 손에서 빠지지 않는다.
+func _check_rod_fishing(rig: ToolRig, sk: Skeleton3D, vis: Node3D, anim: AnimationPlayer) -> void:
+	var label := "낚는 자세"
+	var tool := ItemData.Tool.ROD
+	rig.set_rod_fishing(true)
+	anim.speed_scale = 1.0
+	anim.play("idle", 0.0)
+	for i in 40:
+		await get_tree().process_frame
+	var worst_right := 0.0
+	var worst_palm := 0.0
+	var ahead := INF
+	var rise := {0.0: INF, 0.75: INF}
+	for bend: float in [0.0, 0.75]:
+		rig.set_rod_bend(bend)
+		var a := anim.get_animation("idle")
+		for i in 8:
+			anim.play("idle", 0.0)
+			anim.seek(a.length * i / 8.0, true)
+			anim.speed_scale = 0.0
+			await sk.skeleton_updated
+			var grip := vis.to_local(rig.grip_targets()[0].global_position)
+			worst_right = maxf(worst_right, _bone(sk, vis, "RightHand").distance_to(grip))
+			worst_palm = maxf(worst_palm, rig.palm_point(ToolRig.TOOLS[tool]["carry_palm"]).distance_to(rig.handle_point()))
+			var tip := rig.tool_tip(tool)
+			ahead = minf(ahead, tip.z - grip.z)
+			rise[bend] = minf(rise[bend], tip.y - grip.y)
+	_expect(worst_right <= 0.07, "%s 오른손이 손잡이에 붙어 있다 (가장 멀 때 %.3fm)" % [label, worst_right])
+	_expect(worst_palm <= 0.05, "%s 손바닥이 손잡이를 감싼다 (가장 멀 때 %.3fm)" % [label, worst_palm])
+	_expect(ahead >= 0.6 and rise[0.0] >= 0.5, "%s 대를 앞으로 내밀어 든다 (앞 %.2fm, 위 %.2fm)" % [label, ahead, rise[0.0]])
+	_expect(rise[0.75] >= 0.1 and rise[0.75] < rise[0.0] - 0.1, "%s 입질에 대 끝이 휘어 내려가도 손보다 위 (%.2fm)" % [label, rise[0.75]])
+	rig.set_rod_bend(0.0)
+	rig.set_rod_fishing(false)
+	anim.speed_scale = 1.0
+	for i in 30:
+		await get_tree().process_frame
 
 
 ## 동작을 1배속으로 틀며 땅에 닿은 발(가장 낮은 5cm 안)이 뒤로 가는 속도의 중앙값을 잰다.

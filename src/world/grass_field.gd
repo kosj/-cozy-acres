@@ -12,8 +12,12 @@ extends MultiMeshInstance3D
 ## 비울 원들 (x, z, 반지름)
 @export var exclude_circles: Array[Vector3] = []
 
+## 이 묶음의 노드가 clears_grass(Vector2) -> bool 로 원·사각형이 아닌 모양(연못 등)을 비운다.
+const CLEAR_GROUP := &"grass_clear"
 const SHADER := preload("res://assets/shaders/grass_blades.gdshader")
 const BLADES := 6
+
+var _clearers: Array[Node] = []
 
 
 func _ready() -> void:
@@ -31,6 +35,7 @@ func rebuild() -> void:
 	rng.seed = seed
 	var transforms: Array[Transform3D] = []
 	var tries := 0
+	_clearers = get_tree().get_nodes_in_group(CLEAR_GROUP) if is_inside_tree() else []
 	while transforms.size() < count and tries < count * 4:
 		tries += 1
 		var p := Vector2(rng.randf_range(extent.position.x, extent.end.x), rng.randf_range(extent.position.y, extent.end.y))
@@ -54,6 +59,9 @@ func _excluded(p: Vector2) -> bool:
 			return true
 	for c in exclude_circles:
 		if p.distance_to(Vector2(c.x, c.y)) < c.z:
+			return true
+	for n in _clearers:
+		if n.call(&"clears_grass", p):
 			return true
 	return false
 

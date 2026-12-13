@@ -36,6 +36,12 @@ const UPRIGHT_PALM := 0.075
 const AXE_SIDE := {"p": Vector3(-0.31, 0.78, 0.03), "pitch": 100.0, "roll": -6.0, "spin": 0.0}
 ## 빈손 동작이 시작하고 끝나는 손 자리(대기 자세 가까이).
 const SIDE := {"p": Vector3(-0.34, 0.8, 0.06), "pitch": 0.0, "roll": -10.0, "spin": 0.0}
+## 낚싯대: 오른손을 허리 앞에 두고 대를 앞으로 비스듬히(끝은 조금 바깥) 든다. 손바닥이 손잡이를 감싼다.
+## 낚는 동안(ROD_FISH)은 팔을 앞으로 내밀어 대 끝이 물 위로 나가게 든다.
+const ROD_HOLD := {"p": Vector3(-0.23, 0.84, 0.2), "pitch": 42.0, "roll": 12.0, "spin": 0.0, "follow": 0.5}
+const ROD_FISH := {"p": Vector3(-0.17, 0.96, 0.33), "pitch": 64.0, "roll": 5.0, "spin": 0.0, "follow": 0.0}
+## 입질·감기 때 대 끝이 휘청이는 각도(도, rod_bend 1 기준)
+const ROD_BEND := 16.0
 ## 물뿌리개는 팔을 거의 편 채 몸 바깥쪽에 들어, 걷고 뛸 때 다리가 통을 지나가지 않게 한다.
 ## p 는 위 손잡이 자리다. 손목은 손바닥 길이(palm)만큼 어깨 쪽에 두어 손가락이 손잡이를 덮게 한다.
 const CAN_SIDE := {"p": Vector3(-0.34, 0.72, 0.06), "pitch": 0.0, "roll": -10.0, "spin": 0.0}
@@ -65,6 +71,12 @@ const TOOLS := {
 	ItemData.Tool.PICKAXE: {
 		"model": preload("res://assets/models/tools/tool_pickaxe.glb"), "mount": 90.0, "scale": 1.0, "carry": UPRIGHT,
 		"left": -0.11, "contact": Vector3(0, 0.71, 0.3), "crouch": 0.1, "lean": 24.0,
+	},
+	# 낚싯대는 모델 파일 없이 코드로 만든다(build_rod). 손잡이가 원점, +Y 가 대 끝.
+	ItemData.Tool.ROD: {
+		"model": null, "mount": 0.0, "scale": 1.0, "carry": ROD_HOLD,
+		"left": -0.12, "contact": Vector3(0, 1.6, 0), "crouch": 0.02, "lean": 6.0,
+		"carry_hand": Vector3(0.3, -0.25, 1.0), "carry_palm": 0.07,
 	},
 	ItemData.Tool.WATERING_CAN: {
 		"model": preload("res://assets/models/tools/tool_watering_can.glb"), "mount": 0.0, "scale": 1.0, "carry": CAN_SIDE,
@@ -117,8 +129,16 @@ const SOW := [
 	{"t": 0.26, "p": Vector3(-0.07, 0.72, 0.38), "pitch": 0.0, "crouch": 0.12, "lean": 20.0, "twist": -4.0, "left": 0.0, "ease": "in"},
 	{"t": 0.46, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "inout"},
 ]
+## 낚싯대 던지기: 대를 오른쪽 어깨 위 뒤로 젖혔다가(왼손도 손잡이 끝을 받친다) 앞으로 휘둘러 찌를 날리고,
+## 낚는 자세(ROD_FISH)로 멈춘다. 효과 순간(0.3초)에 찌가 대 끝에서 날아간다(FishingSession.CAST_DELAY).
+const CAST := [
+	{"t": 0.0, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0},
+	{"t": 0.17, "p": Vector3(-0.22, 1.18, 0.06), "pitch": -22.0, "roll": 10.0, "spin": 0.0, "crouch": 0.01, "lean": -4.0, "twist": -12.0, "left": 0.8, "ease": "out"},
+	{"t": 0.3, "p": Vector3(-0.15, 1.04, 0.4), "pitch": 80.0, "roll": 4.0, "spin": 0.0, "crouch": 0.03, "lean": 8.0, "twist": 5.0, "left": 0.8, "ease": "in"},
+	{"t": 0.5, "carry": true, "crouch": 0.0, "lean": 0.0, "twist": 0.0, "left": 0.0, "ease": "out"},
+]
 ## 동작 이름 → [키, 효과가 일어나는 순간(초)]
-const ACTIONS := {&"swing": [SWING, 0.4], &"water": [WATER, 0.38], &"pull": [PULL, 0.26], &"sow": [SOW, 0.26]}
+const ACTIONS := {&"swing": [SWING, 0.4], &"water": [WATER, 0.38], &"pull": [PULL, 0.26], &"sow": [SOW, 0.26], &"cast": [CAST, 0.3]}
 ## 도구 없이 손으로 하는 동작
 const HAND_ACTIONS := [&"pull", &"sow"]
 
@@ -158,6 +178,9 @@ var _pop := {}
 ## 가슴 뼈와, 대기 자세에서 그 뼈의 자리(캐릭터 공간). 들고 다니는 도구가 몸과 함께 흔들리게 한다.
 var _chest := -1
 var _chest_ref := Transform3D.IDENTITY
+## 낚는 중이면 낚싯대를 ROD_FISH 로 든다. 대 끝 휘청임(0~1).
+var _rod_fishing := false
+var _rod_bend := 0.0
 ## 오른손 뼈와, 대기 자세에서 그 자리(캐릭터 공간). 걷고 뛸 때 손이 흔들리는 만큼 든 도구를 따라 흔든다.
 var _hand := -1
 var _hand_ref := Vector3.ZERO
@@ -180,7 +203,7 @@ func setup(skeleton: Skeleton3D) -> void:
 	add_child(_pivot)
 	for tool: int in TOOLS:
 		var spec: Dictionary = TOOLS[tool]
-		var m := (spec["model"] as PackedScene).instantiate() as Node3D
+		var m := build_rod() if spec["model"] == null else (spec["model"] as PackedScene).instantiate() as Node3D
 		m.rotation_degrees.y = spec["mount"]
 		m.scale = Vector3.ONE * float(spec["scale"])
 		m.visible = false
@@ -251,8 +274,101 @@ func has_action(anim: StringName, tool: int) -> bool:
 		return true
 	if not ACTIONS.has(anim) or not TOOLS.has(tool):
 		return false
-	# 물뿌리개만 물 주기, 나머지만 휘두르기
+	# 낚싯대는 던지기만, 물뿌리개만 물 주기, 나머지만 휘두르기
+	if (anim == &"cast") or (tool == ItemData.Tool.ROD):
+		return anim == &"cast" and tool == ItemData.Tool.ROD
 	return (anim == &"water") == (tool == ItemData.Tool.WATERING_CAN)
+
+
+## 대나무 낚싯대(코드로 만든 모양). 원점 = 오른손이 쥐는 손잡이, +Y = 대 끝(Tip 노드).
+static func build_rod() -> Node3D:
+	var rod := Node3D.new()
+	rod.name = "Rod"
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.78, 0.62, 0.38)
+	wood.roughness = 0.8
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.45, 0.3, 0.18)
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.79, 0.6, 0.23)
+	brass.metallic = 0.4
+	var pole := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.008
+	cm.bottom_radius = 0.02
+	cm.height = 1.62
+	cm.radial_segments = 6
+	pole.mesh = cm
+	pole.material_override = wood
+	pole.position.y = 0.73
+	rod.add_child(pole)
+	# 손잡이(코르크 대신 짙은 감개): 손이 감싸는 곳이 원점에 오게
+	var grip := MeshInstance3D.new()
+	var gm := CylinderMesh.new()
+	gm.top_radius = 0.025
+	gm.bottom_radius = 0.027
+	gm.height = 0.3
+	gm.radial_segments = 8
+	grip.mesh = gm
+	grip.material_override = dark
+	grip.position.y = -0.04
+	rod.add_child(grip)
+	# 릴은 손 바로 위, 대 아래쪽(+Z: 대를 앞으로 들면 아래를 본다)
+	var reel := MeshInstance3D.new()
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.045
+	rm.bottom_radius = 0.045
+	rm.height = 0.035
+	rm.radial_segments = 12
+	reel.mesh = rm
+	reel.material_override = brass
+	reel.position = Vector3(0.0, 0.17, 0.05)
+	reel.rotation_degrees = Vector3(0, 0, 90)
+	rod.add_child(reel)
+	var tip := Node3D.new()
+	tip.name = "Tip"
+	tip.position = Vector3(0, 1.54, 0)
+	rod.add_child(tip)
+	for m: MeshInstance3D in [pole, grip, reel]:
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return rod
+
+
+## 낚싯대 끝(월드). 낚싯대가 손에 없으면 null.
+func rod_tip() -> Variant:
+	var m: Node3D = _models.get(ItemData.Tool.ROD)
+	if m == null or not m.visible:
+		return null
+	return (m.get_node("Tip") as Node3D).global_position
+
+
+## 낚는 동안 낚싯대를 앞으로 내밀어 든다(끝나면 들고 다니는 자세로).
+func set_rod_fishing(on: bool) -> void:
+	if on == _rod_fishing:
+		return
+	_rod_fishing = on
+	if not on:
+		_rod_bend = 0.0
+	if _carry_tool == ItemData.Tool.ROD:
+		_pose_from = _carry_pose_now() if _carry_w > 0.0 else _carry_target(ItemData.Tool.ROD)
+		_pose_to = _carry_target(ItemData.Tool.ROD)
+		_carry_t = 0.0
+
+
+## 대 끝이 휘청이는 정도(입질·감기, 0~1)
+func set_rod_bend(v: float) -> void:
+	_rod_bend = clampf(v, -1.0, 1.0)
+
+
+func _rest_pose(tool: int) -> Dictionary:
+	if tool == ItemData.Tool.ROD and _rod_fishing:
+		return ROD_FISH
+	return TOOLS[tool]["carry"] if TOOLS.has(tool) else SIDE
+
+
+func _carry_target(tool: int) -> Transform3D:
+	var pose := _rest_pose(tool)
+	return pose_xf(pose["p"], pose["pitch"], pose["roll"], pose["spin"])
 
 
 ## [효과 순간, 전체 길이](초)
@@ -289,7 +405,7 @@ func carry(tool: int, instant: bool = false) -> void:
 	if tool == _carry_tool and not instant:
 		return
 	if tool >= 0:
-		var target := carry_xf(tool)
+		var target := _carry_target(tool)
 		if _carry_w > 0.0 and not instant:
 			_pose_from = _carry_pose_now()
 			_carry_t = 0.0
@@ -473,6 +589,9 @@ func _drive_carry() -> void:
 			xf.basis = Basis(Vector3.RIGHT, deg_to_rad(tilt)) * xf.basis
 			turn *= 1.0 - follow
 		xf = Transform3D(Basis().slerp(delta.basis.orthonormalized(), turn) * xf.basis, at)
+	if _carry_tool == ItemData.Tool.ROD and _rod_bend != 0.0:
+		# 입질·감기: 손을 축으로 대 끝이 아래로 휘청인다
+		xf.basis = xf.basis * Basis(Vector3.RIGHT, deg_to_rad(ROD_BEND * _rod_bend))
 	_pivot.transform = xf
 	_place_grip(_carry_tool, 1.0, true)
 	_place_poles(xf.origin)
@@ -482,7 +601,7 @@ func _drive_carry() -> void:
 func _carry_follow() -> float:
 	if not TOOLS.has(_carry_tool):
 		return 0.0
-	return float((TOOLS[_carry_tool]["carry"] as Dictionary).get("follow", 0.0)) * minf(_carry_w, 1.0)
+	return float(_rest_pose(_carry_tool).get("follow", 0.0)) * minf(_carry_w, 1.0)
 
 
 func _any_shown() -> bool:
@@ -515,7 +634,7 @@ func build_keys(anim: StringName, tool: int, reach: float) -> Array:
 	var keys: Array = []
 	var spec: Dictionary = TOOLS.get(tool, {})
 	var rest_tool := tool if TOOLS.has(tool) else _carry_tool
-	var rest: Dictionary = TOOLS[rest_tool]["carry"] if TOOLS.has(rest_tool) else SIDE
+	var rest: Dictionary = _rest_pose(rest_tool)
 	var impact := {}
 	for k: Dictionary in ACTIONS[anim][0]:
 		var key := k.duplicate()

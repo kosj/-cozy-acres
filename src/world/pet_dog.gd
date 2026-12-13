@@ -110,6 +110,8 @@ func _process(delta: float) -> void:
 	if moving:
 		var step := minf(to.length(), _speed * delta)
 		global_position += to.normalized() * step
+		# 연못에는 들어가지 않고 물가를 따라 돈다
+		global_position = FarmPond.push_out(global_position, 0.35)
 		_facing = _facing.slerp(to.normalized(), minf(1.0, delta * 8.0)).normalized()
 	elif player and global_position.distance_to(player.global_position) < 4.0 and not _at_home_time():
 		var look := player.global_position - global_position
@@ -157,7 +159,7 @@ func _decide() -> void:
 
 
 func _clamp_yard(p: Vector3) -> Vector3:
-	return Vector3(clampf(p.x, YARD.position.x, YARD.end.x), 0.0, clampf(p.z, YARD.position.y, YARD.end.y))
+	return FarmPond.push_out(Vector3(clampf(p.x, YARD.position.x, YARD.end.x), 0.0, clampf(p.z, YARD.position.y, YARD.end.y)), 0.35)
 
 
 func _animate(moving: bool, delta: float) -> void:

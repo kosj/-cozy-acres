@@ -58,6 +58,38 @@ func place(anchor: Vector2i, id: StringName, rot: int, grid: FarmGrid) -> bool:
 	return true
 
 
+## 물 칸이나 막힌 칸에 걸린 물건(연못이 넓어지기 전 저장 등)을 가까운 빈 칸으로 옮긴다.
+## 옮길 데가 없으면 가방으로, 가방도 가득하면 그대로 둔다. 옮긴 수.
+func settle(grid: FarmGrid, emit := true) -> int:
+	var moved := 0
+	for a: Vector2i in placed.keys():
+		var e: Dictionary = placed[a]
+		var bad := false
+		for c in cells_of(a, e["id"], int(e["rot"])):
+			if blocked.has(c) or (grid and grid.is_water(c)):
+				bad = true
+		if not bad:
+			continue
+		placed.erase(a)
+		var spot: Variant = null
+		for r in range(1, 8):
+			for dx in range(-r, r + 1):
+				for dz in range(-r, r + 1):
+					if spot == null and maxi(absi(dx), absi(dz)) == r and can_place(a + Vector2i(dx, dz), e["id"], int(e["rot"]), grid):
+						spot = a + Vector2i(dx, dz)
+		if spot != null:
+			placed[spot] = e
+		elif Inventory.can_add(e["id"], 1):
+			Inventory.add_item(e["id"], 1)
+		else:
+			placed[a] = e
+			continue
+		moved += 1
+	if moved > 0 and emit:
+		changed.emit()
+	return moved
+
+
 ## 되찾는다(가방이 가득하면 못 한다). 되찾은 물건 id(못 했으면 &"").
 func take(anchor: Vector2i) -> StringName:
 	if not placed.has(anchor):

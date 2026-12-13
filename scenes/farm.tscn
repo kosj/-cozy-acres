@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://src/world/farm.gd" id="1_farm"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/buildings/bld_farmhouse.glb" id="8_house"]
 [ext_resource type="PackedScene" path="res://assets/models/props/prop_shipping_bin.glb" id="9_bin"]
 [ext_resource type="Shader" path="res://assets/shaders/ground_grass.gdshader" id="11_ground"]
-[ext_resource type="Shader" path="res://assets/shaders/pond_water.gdshader" id="12_water"]
+[ext_resource type="Script" path="res://src/world/farm_pond.gd" id="12_pond"]
 [ext_resource type="Script" path="res://src/world/grass_field.gd" id="13_grass"]
 [ext_resource type="Script" path="res://src/fx/farm_fx.gd" id="14_fx"]
 [ext_resource type="Script" path="res://src/world/day_lighting.gd" id="15_light"]
@@ -54,24 +54,6 @@ size = Vector3(6.2, 4, 5.6)
 
 [sub_resource type="BoxShape3D" id="Shape_bin"]
 size = Vector3(1.0, 0.9, 1.0)
-
-[sub_resource type="ShaderMaterial" id="Mat_water"]
-render_priority = 0
-shader = ExtResource("12_water")
-shader_parameter/center = Vector3(-6, 0, 7)
-shader_parameter/radius = 2.4
-
-[sub_resource type="CylinderMesh" id="Mesh_pond"]
-material = SubResource("Mat_water")
-top_radius = 2.4
-bottom_radius = 2.4
-height = 0.04
-radial_segments = 24
-rings = 1
-
-[sub_resource type="CylinderShape3D" id="Shape_pond"]
-height = 1.0
-radius = 2.2
 
 [sub_resource type="StandardMaterial3D" id="Mat_cursor"]
 transparency = 1
@@ -144,16 +126,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("Shape_bin")
 
 [node name="Pond" type="StaticBody3D" parent="Props"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3, 0, 7.6)
+script = ExtResource("12_pond")
 
 [node name="Water" type="MeshInstance3D" parent="Props/Pond"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 cast_shadow = 0
-mesh = SubResource("Mesh_pond")
-
-[node name="Collision" type="CollisionShape3D" parent="Props/Pond"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-shape = SubResource("Shape_pond")
 
 [node name="Spawns" type="Node3D" parent="."]
 
@@ -179,7 +156,7 @@ script = ExtResource("16_rain")
 [node name="GrassField" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("13_grass")
 exclude_rects = Array[Rect2]([Rect2(-0.6, -0.6, 17.2, 13.2), Rect2(-9, -12, 8, 8.2), Rect2(-2.2, -4, 2, 2), Rect2(-6.6, -4.6, 2.4, 3.6), Rect2(-6.6, -3.3, 10.4, 2.2), Rect2(1.3, -3.3, 2.4, 3.2), Rect2(7.1, 12, 2.8, 18), Rect2(3, -3, 6.8, 1.6), Rect2(8.2, -3.9, 1.6, 1.8)])
-exclude_circles = Array[Vector3]([Vector3(-6, 7, 3), Vector3(-12, 2, 0.7), Vector3(-13, -6, 0.7), Vector3(19, -3, 0.7), Vector3(18, 14, 0.7), Vector3(4, 16, 0.7), Vector3(-10, 14, 0.7), Vector3(12, 20, 0.7), Vector3(15, 23, 0.7), Vector3(4, 23, 0.7), Vector3(-4, 19, 0.7), Vector3(7, 19, 0.6)])
+exclude_circles = Array[Vector3]([Vector3(-12, 2, 0.7), Vector3(-13, -6, 0.7), Vector3(19, -3, 0.7), Vector3(18, 14, 0.7), Vector3(4, 16, 0.7), Vector3(-10, 14, 0.7), Vector3(12, 20, 0.7), Vector3(15, 23, 0.7), Vector3(4, 23, 0.7), Vector3(-4, 19, 0.7), Vector3(7, 19, 0.6)])
 
 [node name="Fx" type="Node3D" parent="."]
 script = ExtResource("14_fx")

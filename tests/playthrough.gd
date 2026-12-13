@@ -860,10 +860,9 @@ func _fish_until(end_minutes: int) -> int:
 	var rod := _slot_of(Fishing.ROD)
 	if rod < 0 or World.location != &"farm":
 		return 0
-	var pond: Vector3 = preload("res://src/world/farm.gd").POND_CENTER
-	await _walk_to(pond + Vector3(3.0, 0, 0.6))
-	_player.global_position = pond + Vector3(3.0, 0, 0.6)
-	_player.face_direction(Vector3.LEFT)
+	await _walk_to(FarmPond.fishing_spot())
+	_player.global_position = FarmPond.fishing_spot()
+	_player.face_direction(FarmPond.dock_dir())
 	await _frames(2)
 	var got := 0
 	while GameClock.minutes < end_minutes and _has_energy(Fishing.ENERGY) and Fishing.left_today() > 0:

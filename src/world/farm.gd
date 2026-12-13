@@ -2,9 +2,6 @@ extends Location
 ## 농장. 밭, 집(잠자기), 출하 상자, 연못이 있고 남쪽 길로 마을에 간다.
 ## 하루가 끝날 때 World 가 settle_shipping() 과 advance_night() 를 부른다.
 
-## 연못 중심과 반지름(m). 이 안의 칸은 물을 뜰 수 있다.
-const POND_CENTER := Vector3(-6.0, 0.0, 7.0)
-const POND_RADIUS := 2.4
 ## 농장 둘레 나무. 위치마다 크기와 방향을 조금씩 달리하고 바람에 흔들리게 한다.
 const TREE := preload("res://assets/models/trees/tree_oak.glb")
 const SIGNPOST := preload("res://assets/models/props/prop_signpost.glb")
@@ -26,9 +23,6 @@ var _reach_cursors: Array[MeshInstance3D] = []
 func _build() -> void:
 	_player.grid = _grid
 	_register_pond()
-	_apply_pond_season()
-	add_to_group(&"pond")
-	EventBus.season_changed.connect(func(_s: int) -> void: _apply_pond_season())
 	_place_fences()
 	_spawn_trees()
 	_place_town_sign()
@@ -122,48 +116,10 @@ func advance_night(raining: bool) -> void:
 
 # ---------------------------------------------------------------- 월드 만들기
 
+## 연못(낚시터, farm_pond.gd)의 물 칸: 물을 뜨고 낚싯대를 던질 수 있다.
 func _register_pond() -> void:
-	var r := ceili(POND_RADIUS)
-	for x in range(-r, r + 1):
-		for z in range(-r, r + 1):
-			var cell := Vector2i(floori(POND_CENTER.x) + x, floori(POND_CENTER.z) + z)
-			if Player.cell_center(cell).distance_to(POND_CENTER) <= POND_RADIUS + 0.4:
-				_grid.water_cells[cell] = true
-
-
-## 겨울 얼음 연못: 기본 얼음 구멍은 집 쪽 물가에 하나. 낚싯대를 던지면 그 자리에 구멍을 낸다(open_hole).
-const ICE_HOLE := Vector3(-5.6, 0.0, 5.5)
-
-
-func _pond_material() -> ShaderMaterial:
-	var water := get_node_or_null("Props/Pond/Water") as MeshInstance3D
-	if water == null or water.mesh == null:
-		return null
-	return water.mesh.surface_get_material(0) as ShaderMaterial
-
-
-func _apply_pond_season() -> void:
-	var mat := _pond_material()
-	if mat == null:
-		return
-	var frozen := GameClock.season == GameClock.Season.WINTER
-	mat.set_shader_parameter("frozen", 1.0 if frozen else 0.0)
-	mat.set_shader_parameter("hole", ICE_HOLE)
-
-
-## 얼음낚시: 찌가 떨어질 자리에 얼음 구멍을 낸다(FishingSession 이 부른다). 구멍은 물가에서 조금 안쪽에 낸다.
-## 찌를 둘 자리를 돌려준다(겨울이 아니면 그대로).
-func open_hole(at: Vector3) -> Vector3:
-	var mat := _pond_material()
-	if mat == null or GameClock.season != GameClock.Season.WINTER:
-		return at
-	var d := Vector3(at.x - POND_CENTER.x, 0.0, at.z - POND_CENTER.z)
-	var max_r := POND_RADIUS - 0.6
-	if d.length() > max_r:
-		d = d.normalized() * max_r
-	var spot := Vector3(POND_CENTER.x + d.x, at.y, POND_CENTER.z + d.z)
-	mat.set_shader_parameter("hole", Vector3(spot.x, 0.0, spot.z))
-	return spot
+	for cell in FarmPond.water_cells():
+		_grid.water_cells[cell] = true
 
 
 ## 집 앞 왼쪽 모서리에 보관 상자(storage_chest.gd).
@@ -274,6 +230,11 @@ func _register_decor_blocks() -> void:
 		for x in range(r.position.x, r.end.x):
 			for z in range(r.position.y, r.end.y):
 				b[Vector2i(x, z)] = true
+	# 연못가 벤치와 잔교 들머리
+	for p: Vector3 in [FarmPond.bench_position(), FarmPond.dock_start() - FarmPond.dock_dir() * 0.8]:
+		for x in range(-1, 2):
+			for z in range(-1, 2):
+				b[Vector2i(floori(p.x) + x, floori(p.z) + z)] = true
 	# 나무 둘레(줄기와 잎 그늘 아래는 놓아도 가려 보이지 않는다)
 	for t: Vector3 in TREE_SPOTS:
 		var c := Vector2i(floori(t.x), floori(t.z))
@@ -292,6 +253,7 @@ var _decor_root: Node3D
 
 
 func _build_decor() -> void:
+	Decorations.settle(_grid, false)
 	if _decor_root:
 		_decor_root.queue_free()
 	_decor_root = Node3D.new()
@@ -414,7 +376,7 @@ func _dress() -> void:
 	var field := Rect2(Vector2(_grid.area.position), Vector2(_grid.area.size)).grow(0.9)
 	d.avoid_rects = [field, Rect2(-2.0, -3.8, 1.6, 1.6), Rect2(6.5, 18.5, 1.0, 1.0), Greenhouse.outline().grow(0.6),
 		Rect2(SNOWMAN_POS.x - 0.8, SNOWMAN_POS.z - 0.8, 1.6, 1.6)]
-	d.avoid_circles = [Vector3(POND_CENTER.x, POND_CENTER.z, POND_RADIUS + 0.5)]
+	d.avoid_fn = FarmPond.keeps_clear
 	# 우체통·가마솥·개집과 배우자가 서는 자리는 비워 둔다
 	for p: Vector3 in [MAILBOX_POS, CAULDRON_POS, DOGHOUSE_POS]:
 		d.avoid_circles.append(Vector3(p.x, p.z, 1.1))
@@ -429,12 +391,14 @@ func _dress() -> void:
 	d.bush_line(Vector2(-3.7, -4.9), Vector2(-2.4, -4.9), 1.3, 22, 0.1, Vector2(0.7, 0.85))
 	d.flowers(Vector2(-8.6, -3.4), 1.0, 14, 31, [Decor.Kind.DAISY, Decor.Kind.COSMOS])
 	d.flowers(Vector2(-3.4, -3.9), 0.7, 8, 32, [Decor.Kind.COSMOS, Decor.Kind.BUTTERCUP])
-	# 연못가: 제비꽃과 데이지, 작은 돌
-	d.flowers(Vector2(-9.3, 5.6), 1.1, 14, 41, [Decor.Kind.VIOLET, Decor.Kind.DAISY])
-	d.flowers(Vector2(-3.0, 9.1), 1.0, 12, 42, [Decor.Kind.VIOLET, Decor.Kind.DAISY])
-	d.flowers(Vector2(-7.6, 10.4), 0.9, 10, 43, [Decor.Kind.VIOLET])
-	d.rocks(Vector2(-8.9, 8.2), 0.5, 3, 44)
-	d.rocks(Vector2(-3.3, 5.6), 0.5, 2, 45)
+	# 연못가: 제비꽃과 데이지, 물가 돌. 물가 흙 띠 바로 바깥에 둔다(FarmPond.keeps_clear 가 물·잔교·벤치를 비운다).
+	for f: Array in [[155.0, 14, 41, [Decor.Kind.VIOLET, Decor.Kind.DAISY]], [345.0, 10, 42, [Decor.Kind.VIOLET, Decor.Kind.DAISY]],
+			[125.0, 10, 43, [Decor.Kind.VIOLET]], [245.0, 12, 46, [Decor.Kind.DAISY, Decor.Kind.BUTTERCUP]]]:
+		var at := FarmPond.edge_point(deg_to_rad(float(f[0])), FarmPond.BANK + 1.3)
+		d.flowers(Vector2(at.x, at.z), 1.0, f[1], f[2], f[3])
+	for r: Array in [[70.0, 3, 44], [300.0, 2, 45], [190.0, 2, 47], [110.0, 2, 48]]:
+		var at := FarmPond.edge_point(deg_to_rad(float(r[0])), FarmPond.BANK + 0.55)
+		d.rocks(Vector2(at.x, at.z), 0.4, r[1], r[2])
 	# 밭 동쪽 풀밭과 마을 가는 길가
 	d.flowers(Vector2(19.0, 3.0), 1.6, 18, 51)
 	d.flowers(Vector2(18.4, 9.6), 1.2, 12, 52)

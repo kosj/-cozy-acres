@@ -320,6 +320,17 @@ func _test_projects() -> void:
 	_expect(Decorations.count() == 2 and Decorations.kinds() == 2, "두 가지 꾸미기")
 	_expect(Decorations.rotate(Vector2i(-6, 6), grid), "돌리기")
 	_expect(Decorations.take(Vector2i(-6, 6)) == &"deco_lantern" and Inventory.count_of(&"deco_lantern") == 1, "가방에 다시 넣기")
+	# 연못이 넓어지기 전 저장: 이제 물이 된 칸의 물건은 곁의 빈 마당 칸으로 옮긴다
+	for c: Vector2i in [Vector2i(-4, 6), Vector2i(-3, 6), Vector2i(-4, 7)]:
+		grid.water_cells[c] = true
+	_expect(Decorations.settle(grid) == 1, "물에 잠긴 물건 하나를 옮긴다")
+	var spot: Vector2i = Decorations.placed.keys()[0] if Decorations.placed.size() == 1 else Vector2i(99, 99)
+	_expect(Decorations.placed.size() == 1 and spot.distance_to(Vector2i(-4, 6)) <= 3.0, "가까운 자리로 옮긴다 (%s)" % spot)
+	var dry := true
+	for c in Decorations.cells_of(spot, &"deco_pyeongsang", 0):
+		dry = dry and not grid.is_water(c)
+	_expect(dry, "옮긴 자리는 물이 아니다")
+	_expect(Decorations.settle(grid) == 0, "다시 부르면 옮길 것이 없다")
 	grid.free()
 
 

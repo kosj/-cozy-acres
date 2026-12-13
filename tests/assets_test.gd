@@ -106,6 +106,15 @@ func _ready() -> void:
 			if rel.match(pat) and not town_files.has(f) and not missing_town.has(rel):
 				missing_town.append(rel)
 	_expect(web_excl.size() > 5 and missing_town.is_empty(), "웹에서 뺀 파일이 모두 마을 묶음에 있다%s" % ("" if missing_town.is_empty() else " — 빠짐: " + ", ".join(missing_town)))
+	# 농장 씬(과 그 스크립트가 preload 하는 것)은 마을 묶음 없이 떠야 한다(웹은 농장에서 시작하고 마을 묶음은 나중에 받는다).
+	var farm_deps := {}
+	_collect_deps("res://scenes/farm.tscn", farm_deps)
+	var farm_town := PackedStringArray()
+	for f: String in farm_deps:
+		for pat in web_excl:
+			if f.trim_prefix("res://").match(pat) and not farm_town.has(f):
+				farm_town.append(f)
+	_expect(farm_deps.size() > 10 and farm_town.is_empty(), "농장 씬이 마을 묶음 파일에 기대지 않는다 (의존 %d개)%s" % [farm_deps.size(), "" if farm_town.is_empty() else " — " + ", ".join(farm_town)])
 
 	# 리소스 UID 가 겹치지 않는다
 	var uids := {}
@@ -293,3 +302,34 @@ func _expect(ok: bool, what: String) -> void:
 	print("  %s  %s" % ["PASS" if ok else "FAIL", what])
 	if not ok:
 		_failures.append(what)
+
+
+## 리소스가 기대는 파일을 끝까지 따라간다. 스크립트는 글에서 preload/load 경로와 쓰는 전역 클래스(class_name)도 따라간다
+## (ResourceLoader.get_dependencies 는 스크립트의 preload 를 알려 주지 않는다).
+func _collect_deps(path: String, out: Dictionary) -> void:
+	if out.has(path) or not ResourceLoader.exists(path):
+		return
+	out[path] = true
+	var next: Array[String] = []
+	for dep in ResourceLoader.get_dependencies(path):
+		next.append(dep.get_slice("::", dep.get_slice_count("::") - 1))
+	if path.ends_with(".gd"):
+		var src := FileAccess.get_file_as_string(path)
+		var re := RegEx.create_from_string("(?:preload|load)\\(\"(res://[^\"]+)\"\\)")
+		for m in re.search_all(src):
+			next.append(m.get_string(1))
+		if _classes.is_empty():
+			for c: Dictionary in ProjectSettings.get_global_class_list():
+				_classes[str(c["class"])] = str(c["path"])
+		for cls: String in _classes:
+			if src.contains(cls) and RegEx.create_from_string("\\b%s\\b" % cls).search(src):
+				next.append(_classes[cls])
+	for p in next:
+		if p.begins_with("uid://"):
+			var id := ResourceUID.text_to_id(p)
+			p = ResourceUID.get_id_path(id) if ResourceUID.has_id(id) else ""
+		if p.begins_with("res://"):
+			_collect_deps(p, out)
+
+
+var _classes := {}

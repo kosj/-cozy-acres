@@ -112,7 +112,8 @@ func _add(n: Node3D) -> void:
 
 func _add_known() -> void:
 	for tool: int in ToolRig.TOOLS:
-		_add((ToolRig.TOOLS[tool]["model"] as PackedScene).instantiate() as Node3D)
+		var model: Variant = ToolRig.TOOLS[tool]["model"]
+		_add(ToolRig.build_rod() if model == null else (model as PackedScene).instantiate() as Node3D)
 	for crop in [FarmGrid.SPROUT, FarmGrid.YOUNG]:
 		_add(crop.instantiate() as Node3D)
 	# 밭의 작물은 바람 셰이더로 그린다(다 자란 모델은 작물마다). 처음 심거나 처음 다 자랄 때 멈추지 않게.

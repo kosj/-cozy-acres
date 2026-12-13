@@ -724,23 +724,21 @@ func _empty_can() -> void:
 
 ## 물 채우기: 빈 물뿌리개를 들면 연못으로 안내하고, 연못 가에서는 '물 채우기' 안내와 함께 행동·도구 어느 쪽으로도 가득 찬다.
 func _test_refill_farm(guide: PathGuide) -> void:
-	var farm_script := preload("res://src/world/farm.gd")
-	var pond: Vector3 = farm_script.POND_CENTER
-	var radius: float = farm_script.POND_RADIUS
+	var pond := FarmPond.CENTER
 	Inventory.select(_slot_of(&"watering_can"))
 	_empty_can()
 	_teleport(Vector2i(2, -3), Vector3.BACK)
 	await _seconds(0.9)
 	var st := guide.debug_state()
 	_expect(st["goal"].get("why") == &"refill", "빈 물뿌리개를 들면 무엇보다 먼저 연못으로 안내한다 (%s)" % st["goal"].get("why"))
-	_expect(st["chevrons"] > 0 and (st["target"] as Vector3).distance_to(pond) < radius + 1.0, "화살표가 연못까지 이어진다")
+	_expect(st["chevrons"] > 0 and FarmPond.contains(st["target"] as Vector3, 1.0), "화살표가 연못까지 이어진다")
 	# 다른 것을 들면 연못 안내는 사라진다
 	Inventory.select(_slot_of(&"hoe"))
 	await _seconds(0.6)
 	_expect(guide.debug_state()["goal"].get("why") != &"refill", "물뿌리개를 내려놓으면 연못 안내를 하지 않는다")
 	Inventory.select(_slot_of(&"watering_can"))
 	# 연못 가: 안내 글 + 행동 버튼으로 채우기
-	_player.global_position = pond + Vector3(radius + 0.5, 0, 0)
+	_player.global_position = FarmPond.edge_point(0.0, 0.5)
 	_player.velocity = Vector3.ZERO
 	_player.facing = Vector3.LEFT
 	await _seconds(0.5)
@@ -1130,11 +1128,8 @@ func _test_fishing() -> void:
 	_set_date(0, 10)
 	GameClock.minutes = 9 * 60
 	World.weather = World.SUNNY
-	var farm_script := preload("res://src/world/farm.gd")
-	var pond: Vector3 = farm_script.POND_CENTER
-	var radius: float = farm_script.POND_RADIUS
 	Inventory.select(_slot_of(Fishing.ROD))
-	_player.global_position = pond + Vector3(radius + 0.6, 0, 0)
+	_player.global_position = FarmPond.edge_point(0.0, 0.6)
 	_player.velocity = Vector3.ZERO
 	_player.facing = Vector3.LEFT
 	_player._update_facing_cell(true)
@@ -1194,6 +1189,33 @@ func _test_fishing() -> void:
 	await _frames(2)
 	_player.use_tool()
 	_expect(_player.fishing == null, "물이 없는 곳에서는 던지지 않는다")
+	# 잔교: 물가에서 걸어 올라가 끝에 서서 던지면 찌는 잔교 너머 물에 떨어진다
+	Fishing.caught_today = 0
+	_player.global_position = FarmPond.dock_start() - FarmPond.dock_dir() * 1.6
+	_player.velocity = Vector3.ZERO
+	await _frames(2)
+	Input.action_press(&"move_up")
+	await _until(func() -> bool: return Vector2(_player.global_position.x - FarmPond.dock_end().x, _player.global_position.z - FarmPond.dock_end().z).length() < 0.7, 4.0)
+	await _seconds(0.4)
+	Input.action_release(&"move_up")
+	await _seconds(0.3)
+	var on := _player.global_position
+	_expect(FarmPond.on_dock(on) and absf(on.y - FarmPond.DECK_Y) < 0.05, "잔교에 걸어 올라가 데크 위에 선다 (%s)" % on)
+	_expect(on.distance_to(FarmPond.dock_end()) < 0.6, "잔교 끝에서 물에 빠지지 않고 멈춘다 (%.2f)" % on.distance_to(FarmPond.dock_end()))
+	FishingSession.debug_wait = 5.0
+	_player.facing = FarmPond.dock_dir()
+	_player._update_facing_cell(true)
+	await _frames(2)
+	_player.use_tool()
+	s = _player.fishing
+	_expect(s != null, "잔교 끝에서 낚싯대를 던진다")
+	if s:
+		await _seconds(FishingSession.CAST_SECONDS + 0.2)
+		var bob: Vector3 = s._target
+		_expect(FarmPond.contains(bob, -0.4) and not FarmPond.on_dock(bob, 0.3), "찌는 잔교 너머 물 위에 떨어진다 (%s)" % bob)
+		_expect(bob.distance_to(on) > 1.5, "넓은 연못이라 멀리 던진다 (%.1fm)" % bob.distance_to(on))
+		_player.use_tool()
+		await _frames(2)
 	FishingSession.debug_wait = -1.0
 	# 저장
 	var saved := Fishing.to_dict()
