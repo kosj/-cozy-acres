@@ -15,12 +15,13 @@ GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다. 태그(v
 
 ## 화면과 표지
 
-`tools/itch_shots.sh`로 1920×1080 화면을 한국어·영어로 다시 찍는다(`docs/itch/*.png`, 저장소에는 넣지 않는다).
-첫 화면, 해 질 녘 농장, 축제, 밤 별빛 축제, 대화, 일지, 출하 상자, 정산, 겨울(온실·눈사람) 순으로 9장씩 찍는다.
-첫 화면, 해 질 녘 농장, 축제, 밤 별빛 축제, 대화, 일지, 가방, 정산 순으로 8장씩 찍는다.
+itch.io 페이지는 영어로 둔다. 입력값 전체는 출시 때 만든 `00_itch-page-fields.txt`(영어)와 같다.
 
-표지(Cover image)는 `python3 tools/itch_cover.py`로 만든다(`docs/itch/cover.png`, 1260×1000 = itch.io 권장 630×500의 2배).
-첫 화면 배경 렌더에 게임과 같은 종이 카드로 제목을 얹는다.
+- 화면: `GODOT=... tools/itch_shots.sh` → `docs/itch/en/01_title.png` … `10_winter.png`(1920×1080, 영어 화면, 저장소에는 넣지 않는다).
+  추천 순서: 02_farm, 03_wedding, 06_fishing, 04_night, 05_town, 10_winter, 07_letter, 08_cooking, 09_journal.
+- 움직이는 표지: `GODOT=... python3 tools/itch_cover_gif.py` → `docs/itch/cover.gif`(630×500, 약 1.8MB, 7.6초 반복).
+  첫 장은 제목 카드(목록에서는 이 장이 보이고 마우스를 올리면 움직인다), 이어서 농장 노을·마당·혼례·별빛 축제 1.4초씩.
+  itch 표지 파일은 3MB까지. GIF가 멈춘 그림으로 보이면 `python3 tools/itch_cover.py`의 정지 표지를 쓴다.
 
 ## 소개 글 (초안)
 
@@ -55,33 +56,43 @@ GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다. 태그(v
 
 ### English
 
-Spend a year on a small farm next to Wildflower Village in **Cozy Acres**.
+Your grandpa has left you his farm on the hill. It's been empty for years and the fields have gone to grass. Spend a cozy year bringing it back to life next to Wildflower Village in Cozy Acres.
 
+FARM
 - Till, sow, water and harvest, then drop your crops in the shipping bin to sell them overnight.
 - Spring, summer, fall and winter: 12 crops, changing scenery and snowy winters.
-- Pick up sparkling wild finds in the grass: wild chives, raspberries, chestnuts, shiitake, winter strawberries…
-- Chat with six villagers and give them gifts. Grow close and they'll share their stories, and a few perks. Birthday gifts count triple.
-- Give a bouquet to someone very dear, propose with a pair of wooden geese and marry in the village square. Your spouse moves to the farm and lends a hand most mornings.
-- Dodam the mail carrier fills your mailbox each morning: festival invitations, birthday reminders and your neighbors' recipes.
-- Cook ten dishes at the iron pot by your house, from potato pancakes to pumpkin porridge, or grab a bowl of noodles at Yunseul's shop.
-- Name the little white Jindo puppy that wandered in from the road, and give it a pat every day.
-- Decorate your yard with crock stands, silk lanterns, sotdae poles and a wooden platform, and help Sol build flower beds, a village gate and a pavilion.
-- A summer fishing contest, and ice fishing on the frozen pond in winter.
-- A festival in the plaza every season: the Flower Festival, the Watermelon Feast, the Harvest Fair and the Starlight Festival at night.
-- Help with requests on the notice board, and have Bau the carpenter upgrade your tools and build sprinklers.
-- Have Bau rebuild the old greenhouse and keep farming through the winter.
-- In winter, build a snowman by the house, help with the village kimchi-making day and deliver red bean porridge on the solstice.
+- Pick up sparkling wild finds in the grass: wild chives, raspberries, chestnuts, shiitake, winter strawberries...
+- Cook ten dishes at the iron pot by your house, from potato pancakes to pumpkin porridge.
+- Fish in the farm pond, enter the summer fishing contest, and go ice fishing when it freezes over in winter.
+- Have Bau the carpenter upgrade your tools, build sprinklers and rebuild the old greenhouse to farm all winter.
+- Name the little white Jindo puppy that wanders in from the road, and give it a pat every day.
+- Decorate your yard with crock stands, silk lanterns, sotdae poles and a wooden platform.
+
+VILLAGE
+- Get to know six villagers. Chat and give gifts to grow close, and they'll share their stories, recipes and a few perks. Birthday gifts count triple.
+- Give a bouquet to someone very dear, propose with a pair of wooden geese and marry in the village square. Your spouse moves to the farm and helps out most mornings.
+- Dodam the mail carrier fills your mailbox every morning: festival invitations, birthday reminders and your neighbors' recipes.
+- Grab a bowl of noodles at Yunseul's shop, and help with requests on the notice board.
+- Help Sol, the village chief, build flower beds, a village gate and a pavilion.
+- A festival in the square every season: the Flower Festival, the Watermelon Feast, the Harvest Fair and the Starlight Festival at night.
+- In winter, build a snowman, help with kimchi-making day and deliver red bean porridge on the solstice.
+
+COZY BY DESIGN
+- A note at the top left and arrows on the ground show you what to try next, from your first turnip to your first festival. You can switch them off.
 - Your farm journal tracks goals, collections and what's coming up this season.
-- A to-do card and arrows on the ground show you where to go while you learn the ropes.
 - Golden sunsets, glowing windows at night and fireflies on summer evenings, with music that changes with the season and the hour.
 - Choose how long a day lasts in the menu (14, 10 or 7 minutes).
-- Korean and English, keyboard and mouse, gamepad or touch.
+- English and Korean. Keyboard and mouse, gamepad or touch.
 
-Controls: WASD to walk, left-click (C) to use a tool, right-click (E) to talk or harvest, I for your bag, J for the journal, N for villagers, Esc for the menu.
+CONTROLS
+WASD to walk, left-click (C) to use a tool, right-click (E) to talk or harvest, I for your bag, J for the journal, N for villagers, Esc for the menu.
 
-Saving: the game saves every time you go to bed. The browser version keeps your save in this browser, so use "Back up save" in the menu before clearing site data.
-Windows version: the program isn't code-signed, so if "Windows protected your PC" appears on first launch, click "More info → Run anyway".
+SAVING
+The game saves every time you go to bed. The browser version keeps your save in this browser, so use "Back up save" in the menu before clearing site data.
+
+WINDOWS
+The program isn't code-signed. If "Windows protected your PC" appears on first launch, click "More info" and then "Run anyway".
 
 ### 태그 후보
 
-farming, cozy, relaxing, 3D, life-simulation, cute, singleplayer, Korean, festivals, foraging, seasons, romance, cooking, fishing, pets
+farming, cozy, life-simulation, relaxing, 3d, cute, romance, cooking, fishing, seasons (10개). 바꿔 넣을 것: pets, foraging, singleplayer, korean

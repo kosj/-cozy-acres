@@ -94,6 +94,10 @@ func _ready() -> void:
 	# --clean: 할 일 꼬리표를 숨긴다(홍보용 화면)
 	# --nohud → 화면 정보 없이(첫 화면 배경용)
 	if args.has("nohud"):
+		# 밭 칸 커서도 그리지 않는다(카메라 층에서 뺀다)
+		for c in farm.get_children():
+			if c is VisualInstance3D and String(c.name).begins_with("TileCursor"):
+				(c as VisualInstance3D).layers = 0
 		var hud := farm.get_node_or_null("HUD")
 		if hud:
 			hud.visible = false
@@ -147,6 +151,7 @@ func _ready() -> void:
 	if args.has("clean"):
 		for t in get_tree().get_nodes_in_group(&"tutorial"):
 			t.set("finished", true)
+			t.set("enabled", false)  # 새 소식 쪽지도 띄우지 않는다
 			t.call("_refresh")
 	if args.has("at"):
 		var xz: PackedStringArray = args["at"].split(",")
@@ -356,6 +361,39 @@ func _ready() -> void:
 			await get_tree().create_timer(0.35).timeout
 			fp.fishing.set_process(false)
 	await get_tree().create_timer(1.5).timeout
+	# --quiet → 알림 글(토스트)을 지운다(홍보용 화면). 찍기 바로 전에 한다(그 전에 뜬 알림까지).
+	if args.has("quiet"):
+		for c: Dictionary in EventBus.toast.get_connections():
+			EventBus.toast.disconnect(c["callable"])
+		for n in get_tree().root.find_children("*", "Control", true, false):
+			if not ("_toast" in n):
+				continue
+			var t: Variant = n.get("_toast")
+			if t is CanvasItem:
+				if n.get("_toast_tween"):
+					(n.get("_toast_tween") as Tween).kill()
+				(t as CanvasItem).visible = false
+		await get_tree().process_frame
+	# --confetti → 혼례 꽃가루를 뿌린다(--wedding 과 함께, 혼례 대사를 기다리지 않고)
+	if args.has("confetti") and farm.has_method("_confetti"):
+		# --confetti=N → N번 뿌린다(조금씩 시간을 두고)
+		for i in maxi(1, int(args["confetti"])):
+			farm.call("_confetti")
+			await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(float(args.get("confetti_wait", "0.4"))).timeout
+	# --frames=N --every=K → 화면 N장을 K프레임마다 찍는다(움직이는 표지용). --out 은 %03d 를 넣은 경로.
+	# 시간이 일정하게 흐르도록 godot 을 --fixed-fps 60 으로 띄운다.
+	if args.has("frames"):
+		var every := int(args.get("every", "6"))
+		var pattern: String = args.get("out", "user://frame_%03d.png")
+		for f in int(args["frames"]):
+			for k in every:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(pattern % f)
+		print("saved %d frames" % int(args["frames"]))
+		get_tree().quit()
+		return
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	var out: String = args.get("out", "user://screenshot.png")

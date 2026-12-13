@@ -13,3 +13,5 @@ Thumbs.db
 *.blend@
 __pycache__/
 docs/itch/*.png
+docs/itch/en/
+docs/itch/*.gif
