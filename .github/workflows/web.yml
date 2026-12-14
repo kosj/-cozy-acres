@@ -92,6 +92,9 @@ jobs:
       - name: Life test
         run: godot --headless --path . res://tests/life_test.tscn
 
+      - name: Pond walk test (shore, bench lane, dog)
+        run: godot --headless --path . res://tests/pond_walk_test.tscn
+
       # 무작위로 며칠씩 놀아 보며 스크립트 오류가 나는지 본다.
       - name: Fuzz test (random play)
         run: |

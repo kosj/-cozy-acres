@@ -230,11 +230,17 @@ func _register_decor_blocks() -> void:
 		for x in range(r.position.x, r.end.x):
 			for z in range(r.position.y, r.end.y):
 				b[Vector2i(x, z)] = true
-	# 연못가 벤치와 잔교 들머리
-	for p: Vector3 in [FarmPond.bench_position(), FarmPond.dock_start() - FarmPond.dock_dir() * 0.8]:
-		for x in range(-1, 2):
-			for z in range(-1, 2):
-				b[Vector2i(floori(p.x) + x, floori(p.z) + z)] = true
+	# 잔교 들머리, 그리고 벤치와 그 앞 물가 길(꾸미기로 막으면 벤치와 연못 사이가 막다른 곳이 된다)
+	var dock_foot := FarmPond.dock_start() - FarmPond.dock_dir() * 0.8
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			b[Vector2i(floori(dock_foot.x) + x, floori(dock_foot.z) + z)] = true
+	var bench := FarmPond.bench_position()
+	for x in range(-3, 4):
+		for z in range(-3, 4):
+			var cell := Vector2i(floori(bench.x) + x, floori(bench.z) + z)
+			if Player.cell_center(cell).distance_to(bench) < 2.4:
+				b[cell] = true
 	# 나무 둘레(줄기와 잎 그늘 아래는 놓아도 가려 보이지 않는다)
 	for t: Vector3 in TREE_SPOTS:
 		var c := Vector2i(floori(t.x), floori(t.z))

@@ -28,10 +28,13 @@ const DOCK_OUT := 0.25
 const DECK_Y := 0.12
 const RAMP := 0.7
 const SEGMENTS := 128
-## 벤치: 서쪽 물가에서 연못을 보고 앉는 자리
+## 벤치: 서쪽 물가에서 연못을 보고 앉는 자리. 물가와 벤치 사이로 넉넉히 지나가게 물가에서 1.9m 물러나 있다
+## (처음엔 1.15m 라 틈이 1m 남짓이었고, 따라오던 강아지와 함께 끼는 일이 있었다).
 const BENCH := preload("res://assets/models/props/prop_bench.glb")
 const BENCH_ANGLE := 200.0
-const BENCH_OUT := 1.15
+const BENCH_OUT := 1.9
+## 벤치 부딪힘 상자: 모델 크기(1.8 x 1.31 x 1.07)에 맞춘다
+const BENCH_SIZE := Vector3(1.75, 0.8, 0.95)
 const WATER_SHADER := preload("res://assets/shaders/pond_water.gdshader")
 const REED_SHADER := preload("res://assets/shaders/pond_reeds.gdshader")
 const WOOD_SHADER := preload("res://assets/shaders/pond_wood.gdshader")
@@ -582,8 +585,8 @@ func _place_bench() -> void:
 	add_child(body)
 	body.add_child(BENCH.instantiate())
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.8, 0.8, 0.7)
+	shape.size = BENCH_SIZE
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
-	cs.position = Vector3(0.0, 0.4, 0.0)
+	cs.position = Vector3(0.0, BENCH_SIZE.y * 0.5, 0.0)
 	body.add_child(cs)

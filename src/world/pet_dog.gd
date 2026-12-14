@@ -3,6 +3,7 @@ extends Interactable
 ## 농장 강아지(Pet). 낮에는 플레이어를 졸졸 따라다니거나 개집 둘레를 돌아다니고,
 ## 밤(20시 뒤)과 비 오는 날에는 개집 앞에 웅크리고 있다. 다가가 행동하면 쓰다듬는다(처음엔 이름 짓기).
 ## 뼈대 없이 셰이더(pet_wiggle)로 다리·꼬리·고개를 움직인다.
+## 몸(부딪힘)은 없다: 좁은 물가(연못과 벤치 사이 등)에서 따라오던 강아지가 길을 막아 플레이어가 갇히던 일이 있었다(2026-12).
 
 const MODEL := "res://assets/models/characters/pet_puppy.glb"
 const SHADER := preload("res://assets/shaders/pet_wiggle.gdshader")
@@ -27,7 +28,6 @@ var _think := 0.0
 var _facing := Vector3.BACK
 var _rng := RandomNumberGenerator.new()
 var _visual: Node3D
-var _body: AnimatableBody3D
 
 
 func _ready() -> void:
@@ -56,17 +56,6 @@ func _build() -> void:
 		mi.mesh = b
 		mi.position.y = 0.2
 		_visual.add_child(mi)
-	_body = AnimatableBody3D.new()
-	var shape := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.18
-	cap.height = 0.5
-	shape.shape = cap
-	shape.rotation_degrees.x = 90.0
-	shape.position.y = 0.25
-	_body.add_child(shape)
-	_body.sync_to_physics = false
-	add_child(_body)
 
 
 ## 원래 재질의 그림을 가져와 꼬리·다리를 움직이는 셰이더로 바꾼다. 기준선은 메시 크기에 맞춘다.
