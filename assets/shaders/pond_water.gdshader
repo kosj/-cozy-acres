@@ -45,46 +45,68 @@ void fragment() {
 	float er = edge_r(atan(d.y, d.x));
 	float out_d = len - er;  // 물가에서 바깥쪽으로 잰 거리(m). 물 안은 음수
 	float r = len / er;
-	// 물가 흙 띠의 바깥 끝(들쭉날쭉)
-	float bank_n = ca_noise(v_world.xz * 1.6 + 11.0);
-	if (out_d > bank * (0.55 + bank_n * 0.7)) {
-		discard;
+	// 물가 흙 띠의 바깥 끝(들쭉날쭉). 노이즈는 띠 바깥쪽 절반에서만 잰다.
+	float bank_n = -1.0;
+	if (out_d > bank * 0.55) {
+		bank_n = ca_noise(v_world.xz * 1.6 + 11.0);
+		if (out_d > bank * (0.55 + bank_n * 0.7)) {
+			discard;
+		}
 	}
-	float ripple = ca_noise(v_world.xz * 2.2 + vec2(TIME * 0.35, TIME * 0.2))
-			+ ca_noise(v_world.xz * 4.1 - vec2(TIME * 0.3, TIME * 0.45)) * 0.5;
-	// 물: 깊은 곳 얼룩(물풀·그늘)이 있어 넓은 물이 단색으로 보이지 않게 한다
-	vec3 c = mix(deep_color.rgb, shallow_color.rgb, smoothstep(0.3, 0.97, r));
-	float weed = smoothstep(0.55, 0.85, ca_noise(v_world.xz * 0.7 + 5.0)) * (1.0 - smoothstep(0.6, 0.9, r));
-	c = mix(c, deep_color.rgb * vec3(0.8, 0.95, 0.85), weed * 0.35);
-	c += (ripple - 0.75) * 0.08;
-	float foam = smoothstep(-0.34, -0.06, out_d + ripple * 0.06);
-	c = mix(c, foam_color.rgb, foam * 0.8);
-	// 겨울: 얼음(옅은 얼룩·가는 금·가장자리 눈)과 얼음 구멍
-	float cloud = ca_noise(v_world.xz * 2.5) * 0.06;
-	float crack = 1.0 - smoothstep(0.0, 0.025, abs(ca_noise(v_world.xz * 4.0 + 7.0) - 0.5));
-	float snow = clamp(smoothstep(0.6, 0.95, ca_noise(v_world.xz * 1.3 + 3.0)) * 0.5 + smoothstep(-0.7, 0.0, out_d) * 0.75, 0.0, 1.0);
-	vec3 ice = mix(ice_color.rgb - cloud - crack * 0.12, vec3(0.95, 0.97, 0.99), snow);
-	float hd = length(v_world.xz - hole.xz);
-	float open = 1.0 - smoothstep(hole_r - 0.03, hole_r, hd);
-	float rim = smoothstep(hole_r + 0.14, hole_r, hd) * (1.0 - open);
-	ice = mix(ice, vec3(0.98, 0.99, 1.0), rim * 0.85);
-	float ice_k = frozen * (1.0 - open);
-	c = mix(c, deep_color.rgb * 0.75 + (ripple - 0.75) * 0.05, open * frozen);
-	c = mix(c, ice, ice_k);
-	// 밤에는 하늘 반사(낮 하늘로 남아 있다)를 줄여 물이 혼자 밝게 뜨지 않게 한다.
-	c *= mix(1.0, 0.55, night_glow);
-	float rough = mix(mix(0.08, 0.3, night_glow), 0.45, ice_k);
-	float spec = mix(mix(0.7, 0.2, night_glow), 0.4, ice_k);
-	// 물가 흙: 물에 닿은 곳은 젖어 어둡고 바깥으로 갈수록 마른다. 자갈 점과 겨울 눈.
-	float wet = smoothstep(0.0, max(bank * 0.8, 0.01), out_d);
-	vec3 soil = mix(mud_color.rgb, bank_color.rgb, wet);
-	float grit = ca_noise(v_world.xz * 9.0);
-	soil *= 0.9 + grit * 0.2;
-	soil = mix(soil, bank_color.rgb * 1.25, smoothstep(0.82, 0.9, ca_noise(v_world.xz * 6.0 + 2.0)) * 0.6);
-	float bank_snow = season_snow * clamp(0.55 + bank_n * 0.6, 0.0, 1.0);
-	soil = mix(soil, vec3(0.93, 0.95, 0.97), bank_snow);
 	float is_bank = smoothstep(-0.02, 0.02, out_d);
+	// 물(물가 흙이 다 덮는 곳은 건너뛴다)
+	vec3 c = vec3(0.0);
+	float rough = 0.0;
+	float spec = 0.0;
+	if (is_bank < 1.0) {
+		float ripple = ca_noise(v_world.xz * 2.2 + vec2(TIME * 0.35, TIME * 0.2))
+				+ ca_noise(v_world.xz * 4.1 - vec2(TIME * 0.3, TIME * 0.45)) * 0.5;
+		// 깊은 곳 얼룩(물풀·그늘)이 있어 넓은 물이 단색으로 보이지 않게 한다(가장자리 쪽은 없음)
+		c = mix(deep_color.rgb, shallow_color.rgb, smoothstep(0.3, 0.97, r));
+		if (r < 0.9) {
+			float weed = smoothstep(0.55, 0.85, ca_noise(v_world.xz * 0.7 + 5.0)) * (1.0 - smoothstep(0.6, 0.9, r));
+			c = mix(c, deep_color.rgb * vec3(0.8, 0.95, 0.85), weed * 0.35);
+		}
+		c += (ripple - 0.75) * 0.08;
+		float foam = smoothstep(-0.34, -0.06, out_d + ripple * 0.06);
+		c = mix(c, foam_color.rgb, foam * 0.8);
+		float ice_k = 0.0;
+		// 겨울: 얼음(옅은 얼룩·가는 금·가장자리 눈)과 얼음 구멍. 얼지 않은 계절엔 통째로 건너뛴다.
+		if (frozen > 0.0) {
+			float cloud = ca_noise(v_world.xz * 2.5) * 0.06;
+			float crack = 1.0 - smoothstep(0.0, 0.025, abs(ca_noise(v_world.xz * 4.0 + 7.0) - 0.5));
+			float snow = clamp(smoothstep(0.6, 0.95, ca_noise(v_world.xz * 1.3 + 3.0)) * 0.5 + smoothstep(-0.7, 0.0, out_d) * 0.75, 0.0, 1.0);
+			vec3 ice = mix(ice_color.rgb - cloud - crack * 0.12, vec3(0.95, 0.97, 0.99), snow);
+			float hd = length(v_world.xz - hole.xz);
+			float open = 1.0 - smoothstep(hole_r - 0.03, hole_r, hd);
+			float rim = smoothstep(hole_r + 0.14, hole_r, hd) * (1.0 - open);
+			ice = mix(ice, vec3(0.98, 0.99, 1.0), rim * 0.85);
+			ice_k = frozen * (1.0 - open);
+			c = mix(c, deep_color.rgb * 0.75 + (ripple - 0.75) * 0.05, open * frozen);
+			c = mix(c, ice, ice_k);
+		}
+		// 밤에는 하늘 반사(낮 하늘로 남아 있다)를 줄여 물이 혼자 밝게 뜨지 않게 한다.
+		c *= mix(1.0, 0.55, night_glow);
+		rough = mix(mix(0.08, 0.3, night_glow), 0.45, ice_k);
+		spec = mix(mix(0.7, 0.2, night_glow), 0.4, ice_k);
+	}
+	// 물가 흙: 물에 닿은 곳은 젖어 어둡고 바깥으로 갈수록 마른다. 자갈 점과 겨울 눈.
+	vec3 soil = vec3(0.0);
+	float soil_rough = 0.9;
+	if (is_bank > 0.0) {
+		if (bank_n < 0.0) {
+			bank_n = ca_noise(v_world.xz * 1.6 + 11.0);
+		}
+		float wet = smoothstep(0.0, max(bank * 0.8, 0.01), out_d);
+		soil = mix(mud_color.rgb, bank_color.rgb, wet);
+		float grit = ca_noise(v_world.xz * 9.0);
+		soil *= 0.9 + grit * 0.2;
+		soil = mix(soil, bank_color.rgb * 1.25, smoothstep(0.82, 0.9, ca_noise(v_world.xz * 6.0 + 2.0)) * 0.6);
+		float bank_snow = season_snow * clamp(0.55 + bank_n * 0.6, 0.0, 1.0);
+		soil = mix(soil, vec3(0.93, 0.95, 0.97), bank_snow);
+		soil_rough = mix(0.9, 0.55, (1.0 - wet) * (1.0 - bank_snow));
+	}
 	ALBEDO = mix(c, soil, is_bank);
-	ROUGHNESS = mix(rough, mix(0.9, 0.55, (1.0 - wet) * (1.0 - bank_snow)), is_bank);
+	ROUGHNESS = mix(rough, soil_rough, is_bank);
 	SPECULAR = mix(spec, 0.2, is_bank);
 }

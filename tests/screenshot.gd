@@ -18,6 +18,8 @@ func _ready() -> void:
 	Quality.auto_adjust = false  # 화면 캡처는 늘 같은 품질로
 	# --open_hand → 쥔 손 블렌드 셰이프 없이(손을 편 예전 모습, 비교용)
 	HandGrip.disabled = args.has("open_hand")
+	# --no_icon_cache → 먹선 그림을 굽지 않고 선으로(비교용)
+	InkIcon.cache_enabled = not args.has("no_icon_cache")
 	if args.has("touch"):
 		Platform.is_touch = true
 	if args.has("quality"):

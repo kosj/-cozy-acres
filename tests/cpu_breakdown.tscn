@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/cpu_breakdown.gd" id="1"]
+
+[node name="CpuBreakdown" type="Node"]
+script = ExtResource("1")

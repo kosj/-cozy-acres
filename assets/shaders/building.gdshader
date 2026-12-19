@@ -46,14 +46,20 @@ void fragment() {
 		}
 	}
 	vec3 c = texture(albedo_tex, UV).rgb;
-	// 위를 보는 면(지붕·창턱·계단)에만 눈. 가장자리는 얼룩지게.
-	float up = smoothstep(0.42, 0.7, v_wnormal.y);
-	float patchy = ca_noise(v_world.xz * 2.3) * 0.6 + ca_noise(v_world.xz * 7.0) * 0.4;
-	float snow = up * smoothstep(0.25, 0.55, season_snow + (patchy - 0.5) * 0.5) * season_snow;
-	c = mix(c, snow_color.rgb, clamp(snow, 0.0, 1.0));
+	// 위를 보는 면(지붕·창턱·계단)에만 눈. 가장자리는 얼룩지게. 눈 없는 계절엔 노이즈를 건너뛴다.
+	float snow = 0.0;
+	if (season_snow > 0.001) {
+		float up = smoothstep(0.42, 0.7, v_wnormal.y);
+		float patchy = ca_noise(v_world.xz * 2.3) * 0.6 + ca_noise(v_world.xz * 7.0) * 0.4;
+		snow = clamp(up * smoothstep(0.25, 0.55, season_snow + (patchy - 0.5) * 0.5) * season_snow, 0.0, 1.0);
+		c = mix(c, snow_color.rgb, snow);
+	}
 	ALBEDO = c;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = mix(1.0, 0.3, snow);
 	ROUGHNESS = roughness;
-	EMISSION = texture(window_tex, UV).rgb * night_glow * window_energy;
+	// 창문 불빛은 밤에만(낮에는 텍스처를 읽지 않는다)
+	if (night_glow > 0.001) {
+		EMISSION = texture(window_tex, UV).rgb * night_glow * window_energy;
+	}
 }

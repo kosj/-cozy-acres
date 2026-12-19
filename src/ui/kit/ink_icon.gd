@@ -41,7 +41,88 @@ func _init(k: Kind = Kind.COIN, px: float = 24.0) -> void:
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
+## 그림을 화면 크기 그대로 작은 텍스처에 한 번 구워 두고 그 뒤로는 그 한 장만 그린다(2026-12 성능).
+## 먹선 그림 하나가 선·원·다각형 10여 개라 그리기 호출도 10여 번이었다. HUD 단추 그림만으로 한 프레임 그리기 호출
+## 189번 중 50번 가까이를 썼다(tests/perf_breakdown --counts). 처음 한두 프레임은 굽는 동안 선으로 그린다.
+## 굽는 열쇠: 그림 종류·화면 픽셀 크기·잉크색·글자·채움. 창 크기가 바뀌면 새로 굽는다.
+static var cache_enabled := true
+static var _cache := {}
+static var _holder: Node
+static var _premult: CanvasItemMaterial
+var _baking := false
+var _waiting := false
+
+
 func _draw() -> void:
+	if cache_enabled and not _baking and not Engine.is_editor_hint():
+		var tex := _baked()
+		if tex:
+			material = _premult
+			draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
+			return
+		material = null
+	_draw_lines()
+
+
+## 구운 그림(아직 굽는 중이거나 구울 수 없으면 null)
+func _baked() -> Texture2D:
+	if size.x < 1.0 or size.y < 1.0 or not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return null
+	var sc := get_viewport().get_final_transform().get_scale() * get_global_transform_with_canvas().get_scale()
+	var px := Vector2i(ceili(size.x * sc.x), ceili(size.y * sc.y))
+	if px.x < 2 or px.y < 2 or px.x > 512 or px.y > 512:
+		return null
+	var key := "%d|%d|%d|%s|%s|%s" % [kind, px.x, px.y, ink.to_html(), text, filled]
+	var e: Dictionary = _cache.get(key, {})
+	if e.is_empty():
+		if _holder == null or not is_instance_valid(_holder):
+			_holder = Node.new()
+			_holder.name = "InkIconCache"
+			get_tree().root.add_child.call_deferred(_holder)
+		if _premult == null:
+			_premult = CanvasItemMaterial.new()
+			_premult.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+		if _cache.size() > 256:
+			for k in _cache:
+				(_cache[k]["vp"] as Node).queue_free()
+			_cache.clear()
+		var vp := SubViewport.new()
+		vp.size = px
+		vp.transparent_bg = true
+		vp.disable_3d = true
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var baker := InkIcon.new(kind, minf(size.x, size.y))
+		baker._baking = true
+		baker.ink = ink
+		baker.text = text
+		baker.filled = filled
+		baker.size = size
+		# 화면 픽셀 크기로 키워 그린다(뷰포트 canvas_transform 은 트리에 들어가기 전에 못 바꾼다)
+		baker.scale = Vector2(float(px.x) / size.x, float(px.y) / size.y)
+		vp.add_child(baker)
+		_holder.add_child.call_deferred(vp)
+		e = {"vp": vp, "frame": Engine.get_frames_drawn()}
+		_cache[key] = e
+	if Engine.get_frames_drawn() < int(e["frame"]) + 3:
+		_redraw_later()
+		return null
+	return (e["vp"] as SubViewport).get_texture()
+
+
+func _redraw_later() -> void:
+	if _waiting:
+		return
+	_waiting = true
+	for i in 4:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			_waiting = false
+			return
+	_waiting = false
+	queue_redraw()
+
+
+func _draw_lines() -> void:
 	var s := minf(size.x, size.y)
 	var o := (size - Vector2(s, s)) * 0.5
 	var w := maxf(1.5, s / 12.0)

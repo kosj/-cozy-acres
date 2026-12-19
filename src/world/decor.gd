@@ -297,9 +297,9 @@ func _flower_material() -> ShaderMaterial:
 
 
 ## 덩어리 여러 개를 합친 덤불. 꼭짓점 색 알파에 높이(0 바닥~1 꼭대기)를 넣어 셰이더가 그늘과 흔들림에 쓴다.
+## 보이지 않는 세모는 버린다(2026-12, 덤불 하나 576 → 약 300개): 땅에 눌린 바닥면(세 점 모두 높이 0)과
+## 다른 덩어리 속에 통째로 묻힌 면. 덤불은 밭·마을 둘레에 수십 개라 한 프레임 삼각형의 3할을 차지했다(그림자 두 장 포함).
 func _bush_mesh() -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lumps := [[Vector3(0, 0.32, 0), 0.38], [Vector3(0.28, 0.24, 0.1), 0.28], [Vector3(-0.26, 0.22, -0.08), 0.3], [Vector3(0.05, 0.22, 0.27), 0.26], [Vector3(-0.08, 0.2, -0.28), 0.25], [Vector3(0.12, 0.48, -0.05), 0.24]]
@@ -309,26 +309,49 @@ func _bush_mesh() -> ArrayMesh:
 	var arr := sphere.get_mesh_arrays()
 	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	for lump in lumps:
-		var c: Vector3 = lump[0]
-		var r: float = lump[1]
-		for i in idx.size():
-			var v: Vector3 = verts[idx[i]]
-			var dir := v.normalized()
-			var bump := 1.0 + 0.12 * sin(dir.x * 7.0 + dir.z * 5.0 + c.x * 9.0) * cos(dir.y * 6.0 + c.z * 7.0)
-			var p := c + dir * r * bump
-			p.y = maxf(p.y, 0.0)
-			# 덤불 전체 가운데에서 바깥쪽 법선 + 덩어리 법선을 섞어 둥글고 부드럽게 보이게 한다.
-			var n := ((p - Vector3(0, 0.15, 0)).normalized() * 0.6 + dir * 0.4).normalized()
-			st.set_normal(n)
-			st.set_color(Color(1, 1, 1, clampf(p.y / 0.75, 0.0, 1.0)))
-			st.add_vertex(p)
+	for li in lumps.size():
+		var c: Vector3 = lumps[li][0]
+		var r: float = lumps[li][1]
+		for t in range(0, idx.size(), 3):
+			var tri: Array[Vector3] = []
+			var dirs: Array[Vector3] = []
+			for k in 3:
+				var v: Vector3 = verts[idx[t + k]]
+				var dir := v.normalized()
+				var bump := 1.0 + 0.12 * sin(dir.x * 7.0 + dir.z * 5.0 + c.x * 9.0) * cos(dir.y * 6.0 + c.z * 7.0)
+				var p := c + dir * r * bump
+				p.y = maxf(p.y, 0.0)
+				tri.append(p)
+				dirs.append(dir)
+			if tri[0].y <= 0.0 and tri[1].y <= 0.0 and tri[2].y <= 0.0:
+				continue  # 땅에 눌린 바닥면
+			if _buried(tri, li, lumps):
+				continue
+			for k in 3:
+				var p := tri[k]
+				# 덤불 전체 가운데에서 바깥쪽 법선 + 덩어리 법선을 섞어 둥글고 부드럽게 보이게 한다.
+				var n := ((p - Vector3(0, 0.15, 0)).normalized() * 0.6 + dirs[k] * 0.4).normalized()
+				st.set_normal(n)
+				st.set_color(Color(1, 1, 1, clampf(p.y / 0.75, 0.0, 1.0)))
+				st.add_vertex(p)
 	var m := st.commit()
 	var mat := ShaderMaterial.new()
 	mat.shader = BUSH_SHADER
 	mat.set_shader_parameter("leaves", LEAVES)
 	m.surface_set_material(0, mat)
 	return m
+
+
+## 세모의 세 점이 모두 다른 덩어리 속 깊이(그 덩어리 겉면의 가장 안쪽 0.88r 보다 더 안)에 있으면 묻힌 면이다.
+static func _buried(tri: Array[Vector3], own: int, lumps: Array) -> bool:
+	for li in lumps.size():
+		if li == own:
+			continue
+		var c: Vector3 = lumps[li][0]
+		var r: float = lumps[li][1] * 0.86
+		if tri[0].distance_to(c) < r and tri[1].distance_to(c) < r and tri[2].distance_to(c) < r:
+			return true
+	return false
 
 
 func _far_tree_mesh() -> Mesh:

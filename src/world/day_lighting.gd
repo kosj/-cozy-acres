@@ -37,6 +37,9 @@ var _sky_mat: ProceduralSkyMaterial
 var _ground_mat: ShaderMaterial
 ## 0 = 맑음, 1 = 비. 날씨가 바뀌면 천천히 따라간다.
 var _rain := 0.0
+## 빛 번짐(glow)을 낮에도 켜 둘 남은 프레임. 장소에 들어와 화면이 밝아지는 동안 켜 두어 빛 번짐 셰이더를
+## 미리 컴파일한다(해 질 녘 처음 켤 때 멈추지 않게).
+var _glow_warm := 12
 
 
 func _ready() -> void:
@@ -56,6 +59,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_rain = move_toward(_rain, World.overcast(), delta * 0.4)
 	update(GameClock.get_day_fraction())
+	if _glow_warm > 0:
+		_glow_warm -= 1
 
 
 func _apply_quality() -> void:
@@ -66,8 +71,16 @@ func _apply_quality() -> void:
 		_sun.directional_shadow_split_1 = 0.45
 	else:
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	# 빛번짐(glow)은 화면 전체를 여러 번 다시 그린다. 효과가 은은해서 LOW에서는 끈다.
-	_env.glow_enabled = Quality.value("glow")
+	_update_glow(night_amount(GameClock.get_day_fraction(), _rain))
+
+
+## 빛번짐(glow)은 화면 전체를 여러 번 다시 그려 MEDIUM 한 프레임의 13~17%를 쓴다(2026-12 tests/perf_breakdown).
+## 낮에는 켜도 화면이 거의 같아서(평균 밝기 차 1/255) 창문·가로등이 켜지는 저녁~밤(비 오는 날 포함)에만 켠다.
+## LOW 에서는 늘 끈다.
+func _update_glow(night: float) -> void:
+	var want := bool(Quality.value("glow")) and (night > 0.01 or _glow_warm > 0)
+	if _env.glow_enabled != want:
+		_env.glow_enabled = want
 
 
 func update(f: float) -> void:
@@ -114,7 +127,9 @@ func update(f: float) -> void:
 	var elevation := 26.0 + sin(day_t * PI) * 36.0 if f < SUNSET else 40.0
 	var azimuth := SUN_AZIMUTH + lerpf(-60.0, 60.0, day_t) if f < SUNSET else SUN_AZIMUTH + 150.0
 	_sun.rotation_degrees = Vector3(-elevation, azimuth, 0.0)
-	RenderingServer.global_shader_parameter_set(&"night_glow", night_amount(f, _rain))
+	var night := night_amount(f, _rain)
+	RenderingServer.global_shader_parameter_set(&"night_glow", night)
+	_update_glow(night)
 
 
 ## 창문·가로등이 켜진 정도(0~1). 해 질 녘에 켜지고 새벽 6시 40분쯤 꺼진다. 비 오는 낮에도 조금 켠다.

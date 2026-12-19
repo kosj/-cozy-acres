@@ -6,6 +6,8 @@ extends Node
 ## - 숲 나무가 걸어 다니는 범위 밖에 있고, 남쪽 줄이 카메라와 플레이어 사이를 가리지 않는가
 ## - 범위 안 덤불에는 부딪힘이 있는가
 ## - 그리기 횟수 예산(MultiMesh 개수)과 삼각형 수를 넘지 않는가
+## - 덤불 메시에 보이지 않는 세모(땅에 눌린 바닥, 다른 덩어리 속)가 없다(2026-12 성능: 덤불 하나 576 → 400개 밑)
+## - 빛 번짐(glow)은 낮에는 끄고 저녁·밤에만 켠다(MEDIUM). 장소에 막 들어온 몇 프레임은 셰이더를 데우려고 켠다.
 
 const MAX_MULTIMESHES := 40
 const MAX_TRIANGLES := 260000
@@ -16,6 +18,8 @@ var _failures: Array[String] = []
 func _ready() -> void:
 	World.forced_weather = World.SUNNY
 	World.weather = World.SUNNY
+	_check_bush_mesh()
+	await _check_glow()
 	await _check("res://scenes/farm.tscn")
 	await _check("res://scenes/town.tscn")
 	if _failures.is_empty():
@@ -25,6 +29,51 @@ func _ready() -> void:
 		for f in _failures:
 			printerr("FAIL: ", f)
 		get_tree().quit(1)
+
+
+func _check_bush_mesh() -> void:
+	var d := Decor.new()
+	var m: ArrayMesh = d._bush_mesh()
+	var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var flat := 0
+	for i in range(0, v.size(), 3):
+		if v[i].y <= 0.0 and v[i + 1].y <= 0.0 and v[i + 2].y <= 0.0:
+			flat += 1
+	_expect(v.size() / 3 < 400 and flat == 0, "덤불 메시에 보이지 않는 세모가 없다 (%d개, 바닥 %d)" % [v.size() / 3, flat])
+	d.free()
+
+
+func _check_glow() -> void:
+	Quality.apply(Quality.Preset.MEDIUM)
+	var loc: Location = load("res://scenes/farm.tscn").instantiate()
+	add_child(loc)
+	var env: Environment = null
+	for we in loc.find_children("*", "WorldEnvironment", true, false):
+		env = (we as WorldEnvironment).environment
+	var dl: Node = null
+	for n in loc.find_children("*", "", true, false):
+		if n.has_method("night_amount"):
+			dl = n
+	_expect(env != null and dl != null, "농장에 환경과 하루 빛이 있다")
+	if env == null or dl == null:
+		loc.queue_free()
+		return
+	_expect(env.glow_enabled, "장소에 막 들어온 프레임에는 빛 번짐 셰이더를 데우려고 켠다")
+	GameClock.minutes = 10 * 60
+	for i in 20:
+		await get_tree().process_frame
+	_expect(not env.glow_enabled, "한낮에는 빛 번짐을 끈다")
+	GameClock.minutes = 21 * 60
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_expect(env.glow_enabled, "밤에는 빛 번짐을 켠다(창문·가로등 불빛)")
+	Quality.apply(Quality.Preset.LOW)
+	await get_tree().process_frame
+	_expect(not env.glow_enabled, "LOW 에서는 밤에도 빛 번짐을 끈다")
+	Quality.apply(Quality.Preset.MEDIUM)
+	GameClock.minutes = 6 * 60
+	loc.queue_free()
+	await get_tree().process_frame
 
 
 func _check(path: String) -> void:

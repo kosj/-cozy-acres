@@ -110,19 +110,27 @@ void fragment() {
 	vec2 lo = p - walk_rect.xy;
 	vec2 hi = walk_rect.xy + walk_rect.zw - p;
 	float inside = min(min(lo.x, lo.y), min(hi.x, hi.y));
-	float forest = smoothstep(1.5, -4.0, inside + (ca_noise(p * 0.35) - 0.5) * 3.0);
-	c = mix(c, forest_color.rgb * (0.82 + ca_noise(p * 1.3 + 3.0) * 0.36), forest * 0.85);
+	// (노이즈가 흔드는 폭이 ±1.5 라 inside 가 3 이상이면 숲 몫은 늘 0 → 노이즈 둘을 건너뛴다)
+	if (inside < 3.0) {
+		float forest = smoothstep(1.5, -4.0, inside + (ca_noise(p * 0.35) - 0.5) * 3.0);
+		c = mix(c, forest_color.rgb * (0.82 + ca_noise(p * 1.3 + 3.0) * 0.36), forest * 0.85);
+	}
 	// 계절 풀색: 밝기는 두고 색만 바꾼다
 	float g_lum = dot(c, vec3(0.3, 0.55, 0.15));
 	c = mix(c, season_grass.rgb * g_lum * 2.1, season_grass.a);
 	// 눈: 군데군데 덜 쌓인 곳이 있게
 	// 눈 덮인 곳과 맨땅의 경계를 또렷하게(흐릿한 얼룩이 되지 않게). season_snow 가 클수록 맨땅이 줄어든다.
-	float snow_n = ca_noise(p * 0.33 + 17.0) * 0.7 + ca_noise(p * 1.9) * 0.3;
-	float snow_m = season_snow > 0.01 ? smoothstep(0.62 - season_snow * 0.5, 0.67 - season_snow * 0.5, snow_n) : 0.0;
-	vec3 snow_c = vec3(0.8, 0.84, 0.9) * (0.94 + ca_noise(p * 2.7) * 0.08);
-	c = mix(c, snow_c, snow_m);
+	// 눈이 없는 계절(season_snow = 0)에는 눈 노이즈 셋을 아예 건너뛴다(모든 픽셀이 같은 쪽으로 가는 분기라 싸다).
+	float snow_m = 0.0;
+	vec3 snow_c = vec3(0.0);
+	if (season_snow > 0.01) {
+		float snow_n = ca_noise(p * 0.33 + 17.0) * 0.7 + ca_noise(p * 1.9) * 0.3;
+		snow_m = smoothstep(0.62 - season_snow * 0.5, 0.67 - season_snow * 0.5, snow_n);
+		snow_c = vec3(0.8, 0.84, 0.9) * (0.94 + ca_noise(p * 2.7) * 0.08);
+		c = mix(c, snow_c, snow_m);
+	}
 
-	float edge_n = ca_noise(p * 1.7) - 0.5;
+	float edge_n = (path_count > 0 || plaza_count > 0) ? ca_noise(p * 1.7) - 0.5 : 0.0;
 	if (path_count > 0) {
 		float d = 100.0;
 		for (int i = 0; i < 12; i++) {
