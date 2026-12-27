@@ -57,6 +57,11 @@ func _process(_delta: float) -> void:
 		_pool_mat.albedo_color = Color(COLOR, 0.55 * night)
 
 
+## 땅에 비친 빛 웅덩이 재질(주인공 초롱 PlayerLantern 도 쓴다. 밝기를 따로 바꾸도록 부를 때마다 새로 만든다)
+static func pool_material() -> StandardMaterial3D:
+	return _material(false)
+
+
 static func _material(billboard: bool) -> StandardMaterial3D:
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 1))

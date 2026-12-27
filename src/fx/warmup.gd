@@ -80,6 +80,14 @@ static func sweep(loc: Node) -> void:
 	var tree := place.get_tree()
 	for i in SWEEP_FRAMES:
 		await tree.process_frame
+	# 한 번 더: 밤에 켜질 주인공 초롱 빛을 장소 전체에 비춰, 등이 닿은 물체용 셰이더도 데운다.
+	var lantern := tree.get_first_node_in_group(PlayerLantern.GROUP) as PlayerLantern
+	if lantern and lantern.is_inside_tree() and Quality.value("lantern_light"):
+		lantern.warm(true)
+		await tree.process_frame
+		await tree.process_frame
+		if is_instance_valid(lantern):
+			lantern.warm(false)
 	if is_instance_valid(old):
 		old.current = true
 	if is_instance_valid(cam):

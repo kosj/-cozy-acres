@@ -101,6 +101,10 @@ func _ready() -> void:
 func _sync_carry(instant: bool = false) -> void:
 	var held := Inventory.selected_item()
 	var rod := held != null and held.tool == ItemData.Tool.ROD
+	# 밤길을 비추는 허리춤 초롱
+	var lantern := PlayerLantern.new()
+	lantern.name = "Lantern"
+	_visual.add_child(lantern)
 	# 낚는 중에 다른 것을 고르면 줄을 감는다
 	if fishing and not rod:
 		fishing.cancel()

@@ -141,9 +141,19 @@ void fragment() {
 		float m = 1.0 - smoothstep(half_w - 0.18, half_w + 0.06, d);
 		if (m > 0.0) {
 			vec3 dirt = mix(dirt_a.rgb, dirt_b.rgb, ca_noise(p * 3.1));
-			// 작은 자갈
-			float pebble = step(0.86, ca_hash(floor(p * 9.0)));
-			dirt = mix(dirt, dirt_a.rgb * 1.18, pebble * 0.6);
+			// 둥근 자갈: 칸마다 드물게 하나, 자리와 크기를 흔들어 줄 맞춘 네모로 보이지 않게 한다
+			vec2 pg = p * 6.0;
+			vec2 pc = floor(pg);
+			float ph = ca_hash(pc + 5.3);
+			if (ph > 0.6) {
+				vec2 pj = (vec2(ca_hash(pc + 2.9), ca_hash(pc + 8.7)) - 0.5) * 0.5;
+				float pr = 0.12 + ca_hash(pc + 11.1) * 0.16;
+				vec2 pd = (fract(pg) - 0.5 - pj) * vec2(1.0, 1.25);
+				float pl = length(pd);
+				// 아래쪽 가장자리를 조금 어둡게 해서 살짝 솟은 돌처럼
+				dirt *= 1.0 - (1.0 - smoothstep(pr, pr + 0.1, length(pd - vec2(0.02, 0.05)))) * 0.14;
+				dirt = mix(dirt, dirt_a.rgb * (1.04 + ph * 0.18), (1.0 - smoothstep(pr - 0.05, pr, pl)) * 0.75);
+			}
 			// 길 가운데가 더 다져져 밝다
 			dirt *= 0.92 + (1.0 - d / max(half_w, 0.1)) * 0.1;
 			c = mix(c, dirt, m);
