@@ -116,6 +116,7 @@ func _process(delta: float) -> void:
 				_set_state(State.BITE)
 				EventBus.fx_requested.emit(&"water", water_cell)
 				AudioDirector.play_sfx("sfx_splash_small", -2.0, 0.15)
+				Platform.buzz(0.8, 60)  # 입질은 화면을 안 보고 있어도 손으로 안다
 		State.BITE:
 			# 쑥 잠겼다가 떨린다
 			_bobber.global_position = _target + Vector3(0, -0.07 + sin(_t * 40.0) * 0.012, 0)
@@ -206,6 +207,7 @@ func _catch() -> void:
 	if it and is_instance_valid(player):
 		player.pop_item(it.icon)
 	AudioDirector.play_sfx("sfx_harvest_pop")
+	Platform.buzz(0.5, 40)
 	AudioDirector.play_ui("ui_quest_done" if (first or fish == &"golden_carp") else "ui_coins")
 	_end(text, fish)
 

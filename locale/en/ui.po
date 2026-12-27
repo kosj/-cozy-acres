@@ -232,11 +232,59 @@ msgstr "Title screen"
 msgid "저장 파일을 내려받았어요"
 msgstr "Save file downloaded"
 
-msgid "아직 저장한 적이 없어요. 잠자리에 들면 저장돼요"
-msgstr "Nothing saved yet. The game saves when you go to bed"
+msgid "문서 폴더에 %s 파일로 남겼어요"
+msgstr "Saved a copy as %s in your Documents folder"
 
-msgid "처음 화면으로 갈까요?\n오늘 한 일은 저장되지 않아요(잠자리에 들면 저장돼요)."
-msgstr "Go back to the title screen?\nToday's progress isn't saved (the game saves when you go to bed)."
+msgid "백업하지 못했어요. 잠시 뒤에 다시 해 보세요"
+msgstr "Couldn't back up. Please try again in a moment"
+
+msgid "처음 화면으로 갈까요?\n하던 자리는 저장돼서 나중에 이어 할 수 있어요."
+msgstr "Go back to the title screen?\nYour spot is saved, so you can pick up right here later."
+
+msgid "저장하지 못했어요. 저장 공간이 남아 있는지 확인해 주세요"
+msgstr "Couldn't save. Please check that you have storage space left"
+
+msgid "저장 파일이 망가져서 하루 전 저장으로 되돌렸어요"
+msgstr "Your save file was damaged, so we went back to the one from the day before"
+
+msgid "저장 파일이 망가져 읽을 수 없어요.\n백업해 둔 파일이 있으면 불러와 주세요."
+msgstr "The save file is damaged and can't be read.\nIf you have a backup file, load it below."
+
+msgid "저장 파일 불러오기"
+msgstr "Load a save file"
+
+msgid "Cozy Acres 저장 파일이 아니에요."
+msgstr "That isn't a Cozy Acres save file."
+
+msgid "지금 저장을 이 파일로 바꿀까요?"
+msgstr "Replace your current save with this file?"
+
+msgid "바꾸기"
+msgstr "Replace"
+
+msgid "저장 파일을 불러왔어요."
+msgstr "Save file loaded."
+
+msgid "설정"
+msgstr "Settings"
+
+msgid "메뉴로"
+msgstr "Back to menu"
+
+msgid "진동"
+msgstr "Vibration"
+
+msgid "이어서 하기"
+msgstr "Keep working"
+
+msgid "누른 채로 걷기(갈기, 물 주기, 심기, 수확)"
+msgstr "Hold and walk (till, water, plant, harvest)"
+
+msgid "버튼을 누른 채 걸으면 다음 칸도 이어서 해요(갈기, 물 주기, 심기, 수확)"
+msgstr "Hold the button while you walk to keep going on the next tile (till, water, plant, harvest)"
+
+msgid "{day}일"
+msgstr "Day {day}"
 
 msgid "걷기"
 msgstr "Walk"

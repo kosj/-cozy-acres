@@ -50,6 +50,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	is_mobile_web = OS.has_feature("web_android") or OS.has_feature("web_ios")
 	is_touch = is_mobile_web or OS.has_feature("mobile")
+	vibration = bool(Settings.read("vibration", true))
 	_register_actions()
 	get_tree().root.size_changed.connect(_update_content_scale)
 	_update_content_scale()
@@ -135,6 +136,26 @@ func _input(event: InputEvent) -> void:
 		is_touch = touch_now
 		is_pad = pad_now
 		EventBus.input_mode_changed.emit(is_touch)
+
+
+## 손에 오는 짧은 떨림: 터치는 휴대폰을, 패드는 패드를 떤다. 키보드에서는 아무 일도 없다. 메뉴에서 끌 수 있다.
+## strength 0~1, ms 는 길이(천분의 일 초).
+func buzz(strength: float, ms: int) -> void:
+	if not vibration:
+		return
+	if is_pad:
+		for pad in Input.get_connected_joypads():
+			Input.start_joy_vibration(pad, strength, strength * 0.4, ms / 1000.0)
+	elif is_touch:
+		Input.vibrate_handheld(ms, strength)
+
+
+## 떨림을 켰는지(설정에 남는다)
+var vibration := true:
+	set(v):
+		if v != vibration:
+			vibration = v
+			Settings.write("vibration", v)
 
 
 ## 행동 단추 이름(안내 글에 쓴다): 패드면 패드 단추, 아니면 키보드 키.

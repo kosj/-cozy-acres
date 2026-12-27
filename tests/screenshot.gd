@@ -16,6 +16,11 @@ func _ready() -> void:
 	# --lang=ko|en (없으면 ko). 설정 파일에는 남기지 않는다.
 	Locale.set_language(args.get("lang", "ko"), false)
 	Quality.auto_adjust = false  # 화면 캡처는 늘 같은 품질로
+	# --fast → 기다리는 동안 그리지 않고 마지막 몇 프레임만 그린다(GPU 없는 컴퓨터에서 몇 배 빠르다).
+	# 그리지 않은 프레임은 아주 짧으므로 --fixed-fps 60 과 함께 쓴다. GPU 파티클을 쓰게 되면 이 옵션은 빼야 한다(그린 프레임에서만 움직인다).
+	var fast := args.has("fast")
+	if fast:
+		RenderingServer.render_loop_enabled = false
 	# --open_hand → 쥔 손 블렌드 셰이프 없이(손을 편 예전 모습, 비교용)
 	HandGrip.disabled = args.has("open_hand")
 	# --no_icon_cache → 먹선 그림을 굽지 않고 선으로(비교용)
@@ -42,11 +47,12 @@ func _ready() -> void:
 		add_child(boot)
 		if args.has("newgame"):
 			await get_tree().process_frame
-			boot.call("_build_actions", true)
+			boot.call("_ask_new")
 		if args.has("credits"):
 			await get_tree().process_frame
 			boot.call("_open_credits")
 		await get_tree().create_timer(0.8).timeout
+		await _draw_again(fast)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(args.get("out", "user://screenshot.png"))
 		get_tree().quit()
@@ -258,6 +264,8 @@ func _ready() -> void:
 				dialogs.call("choose", npc, tr("어서 와요! 뭐가 필요해요?"), PackedStringArray([tr("물건 사기"), tr("이야기하기"), tr("선물하기")]))
 			"menu":
 				dialogs.call("open_menu")
+			"settings":
+				dialogs.call("open_settings")
 			"mail":
 				for id: StringName in [&"welcome", &"dodam_hello", &"recipe_potato_pancake", &"festival_flower"]:
 					Mail.send(id, 0, ["yunseul"] if id == &"recipe_potato_pancake" else [])
@@ -371,6 +379,14 @@ func _ready() -> void:
 			await get_tree().create_timer(0.35).timeout
 			fp.fishing.set_process(false)
 	await get_tree().create_timer(1.5).timeout
+	await _draw_again(fast)
+	# --toast=글|글 → 알림을 띄운다(쌓이는 모습)
+	if args.has("toast"):
+		EventBus.toast.emit("")
+		for t: String in args["toast"].split("|"):
+			EventBus.toast.emit(tr(t))
+		await get_tree().create_timer(0.5).timeout
+		await _draw_again(fast)
 	# --quiet → 알림 글(토스트)을 지운다(홍보용 화면). 찍기 바로 전에 한다(그 전에 뜬 알림까지).
 	if args.has("quiet"):
 		for c: Dictionary in EventBus.toast.get_connections():
@@ -380,8 +396,6 @@ func _ready() -> void:
 				continue
 			var t: Variant = n.get("_toast")
 			if t is CanvasItem:
-				if n.get("_toast_tween"):
-					(n.get("_toast_tween") as Tween).kill()
 				(t as CanvasItem).visible = false
 		await get_tree().process_frame
 	# --confetti → 혼례 꽃가루를 뿌린다(--wedding 과 함께, 혼례 대사를 기다리지 않고)
@@ -456,3 +470,12 @@ func _build_demo(farm: Node) -> void:
 	player.facing = Vector3.FORWARD
 	Inventory.add_item(&"turnip", 6)
 	Inventory.add_item(&"carrot_seeds", 5)
+
+
+## --fast 로 꺼 둔 그리기를 다시 켜고, 그림자·구운 아이콘까지 자리를 잡게 몇 프레임 그린다.
+func _draw_again(fast: bool) -> void:
+	if not fast:
+		return
+	RenderingServer.render_loop_enabled = true
+	for i in 8:
+		await get_tree().process_frame

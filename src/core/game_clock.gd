@@ -99,6 +99,14 @@ func start_day() -> void:
 	EventBus.time_changed.emit(minutes)
 
 
+## 하던 하루를 그 시각부터 이어 간다(하루 중간 저장을 불러왔을 때).
+## day_started 는 보내지 않는다: 아침 일(편지·의뢰·애정 정리)은 저장하기 전에 이미 했다.
+func resume_day() -> void:
+	_accum = 0.0
+	running = true
+	EventBus.time_changed.emit(minutes)
+
+
 ## 잠자리에 들거나 26:00이 되면 호출된다.
 ## 날짜를 먼저 넘긴 뒤 day_ended(끝난 날)를 보낸다. 그래야 이 시그널에서 저장하면 다음 날 아침으로 저장된다.
 func end_day(fainted: bool = false) -> void:

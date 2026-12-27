@@ -10,11 +10,15 @@ const TEXTS := {
 	&"fall": "가을이에요! 잡화점에 가을 씨앗이 들어왔어요",
 	&"winter": "겨울에는 바깥 밭이 쉬어요. 온실이 있으면 겨울에도 농사지을 수 있어요. 눈사람을 만들고, 9일 김장 날에는 솔을 거들어 보세요",
 	&"greenhouse": "돈이 꽤 모였네요. 바우에게 맡기면 농장 북쪽 낡은 온실을 다시 세워 줘요(사계절 농사)",
+	&"hold": "버튼을 누른 채 걸으면 다음 칸도 이어서 해요(갈기, 물 주기, 심기, 수확)",
 	&"sprinkler": "나무와 돌이 모였네요. 바우에게 가면 스프링클러를 만들어 줘요",
 }
 
 var save_key := "hints"
 var shown: Dictionary = {}
+## 도구를 한 칸씩 눌러 쓴 횟수. HOLD_AFTER 번이면 누르고 있어도 된다고 알려 준다(이미 그렇게 하고 있으면 Player 가 본 것으로 친다).
+var _taps := 0
+const HOLD_AFTER := 6
 
 
 func _ready() -> void:
@@ -22,10 +26,16 @@ func _ready() -> void:
 	EventBus.season_changed.connect(_on_season)
 	Inventory.changed.connect(_on_inventory)
 	EventBus.money_changed.connect(_on_money)
+	EventBus.tool_used.connect(func(tool: int, _cell: Vector2i, ok: bool) -> void:
+		if ok and tool >= 0 and not shown.has(&"hold"):
+			_taps += 1
+			if _taps >= HOLD_AFTER:
+				show(&"hold"))
 
 
 func reset() -> void:
 	shown.clear()
+	_taps = 0
 
 
 ## 아직 안 본 도움말이면 띄운다. 띄웠으면 true.

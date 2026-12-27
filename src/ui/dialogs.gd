@@ -1159,7 +1159,7 @@ func open_journal() -> void:
 	for e: Array in Journal.upcoming(5):
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 8)
-		var when := tr("오늘") if int(e[0]) == GameClock.day else tr("%d일") % int(e[0])
+		var when := tr("오늘") if int(e[0]) == GameClock.day else tr("{day}일").format({"day": int(e[0])})
 		var d := Look.hand(when, 20, Look.SEAL if int(e[0]) == GameClock.day else Look.INK)
 		d.custom_minimum_size.x = 44
 		r.add_child(d)
@@ -1514,63 +1514,16 @@ func open_upgrades(npc: NpcData) -> void:
 
 # ---------------------------------------------------------------- 메뉴
 
-## 쉬는 동안 여는 메뉴: 계속하기, 화질, 언어, 효과음·배경음, 조작 안내, 저장 백업, 라이선스, 첫 화면으로.
+## 쉬는 동안 여는 메뉴: 계속하기, 설정, 조작 안내, 저장 백업, 라이선스, 첫 화면으로.
 func open_menu() -> void:
 	if _open:
 		return
 	var panel := _begin()
-	var vbox := _vbox(panel, 460.0, 12)
+	var vbox := _vbox(panel, 420.0, 12)
 	vbox.add_child(Look.hand(tr("메뉴"), Look.SIZE_XL))
 	var resume := _button(tr("계속하기"), func() -> void: _menu_closed.emit(null), &"PrimaryButton")
 	vbox.add_child(resume)
-
-	# 화질
-	var q_row := _setting_row(vbox, tr("화질"))
-	var current_q := Quality.chosen()
-	for spec in [["auto", tr("자동")], ["low", tr("낮음")], ["medium", tr("보통")], ["high", tr("높음")]]:
-		var key: String = spec[0]
-		q_row.add_child(_toggle(spec[1], current_q == key, func() -> void: Quality.choose(key), q_row))
-	# 언어: 바꾸면 메뉴를 닫고 지금 장소를 다시 그린다.
-	var l_row := _setting_row(vbox, tr("언어"))
-	for code: String in Locale.LANGUAGES:
-		l_row.add_child(_toggle(Locale.LANGUAGES[code], Locale.language() == code, func() -> void:
-			if Locale.language() == code:
-				return
-			Locale.set_language(code)
-			_menu_closed.emit(null)
-			World.reload_location(), l_row))
-	# 화면: 창 ↔ 전체 화면(웹에서는 버튼을 누를 때만 브라우저가 허락한다)
-	var f_row := _setting_row(vbox, tr("화면"))
-	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
-	f_row.add_child(_toggle(tr("창"), not full, func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED), f_row))
-	f_row.add_child(_toggle(tr("전체 화면"), full, func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN), f_row))
-	# 길 안내: 할 일이 있는 곳까지 땅 위 화살표(PathGuide)
-	var g_row := _setting_row(vbox, tr("길 안내"))
-	g_row.add_child(_toggle(tr("켬"), PathGuide.is_enabled(), func() -> void: PathGuide.set_enabled(true), g_row))
-	g_row.add_child(_toggle(tr("끔"), not PathGuide.is_enabled(), func() -> void: PathGuide.set_enabled(false), g_row))
-	# 하루 길이: 6시~26시가 현실 몇 분인지(GameClock.DAY_LENGTHS)
-	var d_row := _setting_row(vbox, tr("하루 길이"))
-	for spec in [["long", tr("길게")], ["normal", tr("보통")], ["short", tr("짧게")]]:
-		var key: String = spec[0]
-		var label := tr("%s %d분") % [spec[1], roundi(GameClock.day_minutes(key))]
-		d_row.add_child(_toggle(label, GameClock.day_length() == key, func() -> void: GameClock.set_day_length(key), d_row))
-	# 소리: 효과음(도구·발소리·UI), 배경음(환경음·음악)
-	for spec in [["sfx", tr("효과음")], ["bg", tr("배경음")]]:
-		var group: String = spec[0]
-		var v_row := _setting_row(vbox, spec[1])
-		var slider := HSlider.new()
-		slider.min_value = 0.0
-		slider.max_value = 1.0
-		slider.step = 0.05
-		slider.value = AudioDirector.group_volume(group)
-		slider.custom_minimum_size = Vector2(220, 28)
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slider.value_changed.connect(func(v: float) -> void: AudioDirector.set_group_volume(group, v))
-		if group == "sfx":
-			# 손을 뗄 때 들어 보게 한다
-			slider.drag_ended.connect(func(_c: bool) -> void: AudioDirector.play_ui("ui_click"))
-		v_row.add_child(slider)
+	vbox.add_child(_button(tr("설정"), _menu_then.bind("settings")))
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -1595,19 +1548,100 @@ func open_menu() -> void:
 	AudioDirector.play_ui("ui_close")
 	_end(panel)
 	match picked:
+		"settings":
+			open_settings()
 		"controls":
 			open_controls()
 		"social":
 			open_social()
 		"backup":
-			SaveGame.export_to_download()
-			EventBus.toast.emit(tr("저장 파일을 내려받았어요") if SaveGame.has_save() else tr("아직 저장한 적이 없어요. 잠자리에 들면 저장돼요"))
+			World.keep_today()  # 지금까지 한 일도 백업에 담는다
+			if not SaveGame.export_to_download():
+				EventBus.toast.emit(tr("백업하지 못했어요. 잠시 뒤에 다시 해 보세요"))
+			elif OS.has_feature("web"):
+				EventBus.toast.emit(tr("저장 파일을 내려받았어요"))
+			else:
+				EventBus.toast.emit(tr("문서 폴더에 %s 파일로 남겼어요") % SaveGame.EXPORT_NAME)
 		"credits":
 			_open_credits()
 		"title":
-			var ok: bool = await confirm(tr("처음 화면으로 갈까요?\n오늘 한 일은 저장되지 않아요(잠자리에 들면 저장돼요)."), tr("처음 화면으로"), tr("계속하기"))
+			var ok: bool = await confirm(tr("처음 화면으로 갈까요?\n하던 자리는 저장돼서 나중에 이어 할 수 있어요."), tr("처음 화면으로"), tr("계속하기"))
 			if ok:
 				World.to_title()
+
+
+## 설정: 화질, 언어, 화면, 길 안내, 하루 길이, 진동, 소리. 닫으면 메뉴로 돌아간다.
+func open_settings() -> void:
+	if _open:
+		return
+	var panel := _begin()
+	var vbox := _vbox(panel, 460.0, 12)
+	vbox.add_child(Look.hand(tr("설정"), Look.SIZE_XL))
+
+	# 화질
+	var q_row := _setting_row(vbox, tr("화질"))
+	var current_q := Quality.chosen()
+	for spec in [["auto", tr("자동")], ["low", tr("낮음")], ["medium", tr("보통")], ["high", tr("높음")]]:
+		var key: String = spec[0]
+		q_row.add_child(_toggle(spec[1], current_q == key, func() -> void: Quality.choose(key), q_row))
+	# 언어: 바꾸면 메뉴를 닫고 지금 장소를 다시 그린다.
+	var l_row := _setting_row(vbox, tr("언어"))
+	for code: String in Locale.LANGUAGES:
+		l_row.add_child(_toggle(Locale.LANGUAGES[code], Locale.language() == code, func() -> void:
+			if Locale.language() == code:
+				return
+			Locale.set_language(code)
+			_menu_closed.emit("language")  # 메뉴로 돌아가지 않는다
+			World.reload_location(), l_row))
+	# 화면: 창 ↔ 전체 화면(웹에서는 버튼을 누를 때만 브라우저가 허락한다)
+	var f_row := _setting_row(vbox, tr("화면"))
+	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	f_row.add_child(_toggle(tr("창"), not full, func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED), f_row))
+	f_row.add_child(_toggle(tr("전체 화면"), full, func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN), f_row))
+	# 길 안내: 할 일이 있는 곳까지 땅 위 화살표(PathGuide)
+	var g_row := _setting_row(vbox, tr("길 안내"))
+	g_row.add_child(_toggle(tr("켬"), PathGuide.is_enabled(), func() -> void: PathGuide.set_enabled(true), g_row))
+	g_row.add_child(_toggle(tr("끔"), not PathGuide.is_enabled(), func() -> void: PathGuide.set_enabled(false), g_row))
+	# 하루 길이: 6시~26시가 현실 몇 분인지(GameClock.DAY_LENGTHS)
+	var d_row := _setting_row(vbox, tr("하루 길이"))
+	for spec in [["long", tr("길게")], ["normal", tr("보통")], ["short", tr("짧게")]]:
+		var key: String = spec[0]
+		var label := tr("%s %d분") % [spec[1], roundi(GameClock.day_minutes(key))]
+		d_row.add_child(_toggle(label, GameClock.day_length() == key, func() -> void: GameClock.set_day_length(key), d_row))
+	# 진동: 터치 기기와 패드에서만 느껴지므로 그때만 보인다(Platform.buzz)
+	if Platform.is_touch or Platform.is_pad:
+		var b_row := _setting_row(vbox, tr("진동"))
+		b_row.add_child(_toggle(tr("켬"), Platform.vibration, func() -> void:
+			Platform.vibration = true
+			Platform.buzz(0.6, 40), b_row))
+		b_row.add_child(_toggle(tr("끔"), not Platform.vibration, func() -> void: Platform.vibration = false, b_row))
+	# 소리: 효과음(도구·발소리·UI), 배경음(환경음·음악)
+	for spec in [["sfx", tr("효과음")], ["bg", tr("배경음")]]:
+		var group: String = spec[0]
+		var v_row := _setting_row(vbox, spec[1])
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = AudioDirector.group_volume(group)
+		slider.custom_minimum_size = Vector2(220, 28)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.value_changed.connect(func(v: float) -> void: AudioDirector.set_group_volume(group, v))
+		if group == "sfx":
+			# 손을 뗄 때 들어 보게 한다
+			slider.drag_ended.connect(func(_c: bool) -> void: AudioDirector.play_ui("ui_click"))
+		v_row.add_child(slider)
+
+	var back := _button(tr("메뉴로"), _menu_then.bind("menu"), &"PrimaryButton")
+	vbox.add_child(back)
+	back.grab_focus()
+	AudioDirector.play_ui("ui_open")
+	var picked: Variant = await _menu_closed
+	AudioDirector.play_ui("ui_close")
+	_end(panel)
+	if picked != "language":
+		open_menu()
 
 
 func _menu_then(what: String) -> void:
@@ -1664,6 +1698,7 @@ func open_controls() -> void:
 		rows = [
 			[tr("걷기"), tr("왼쪽 스틱")],
 			[tr("도구 쓰기"), "X"],
+			[tr("이어서 하기"), tr("누른 채로 걷기(갈기, 물 주기, 심기, 수확)")],
 			[tr("말 걸기, 수확, 출하"), "A"],
 			[tr("도구 바꾸기"), "LB / RB, ← →"],
 			[tr("가방"), "Y"],
@@ -1676,6 +1711,7 @@ func open_controls() -> void:
 		rows = [
 			[tr("걷기"), tr("화면 왼쪽을 누른 채 끌기")],
 			[tr("도구 쓰기"), tr("사용 버튼")],
+			[tr("이어서 하기"), tr("누른 채로 걷기(갈기, 물 주기, 심기, 수확)")],
 			[tr("말 걸기, 수확, 출하"), tr("행동 버튼(지금 할 수 있는 일이 적혀 있어요)")],
 			[tr("도구 바꾸기"), tr("도구 버튼, 또는 아래 칸 누르기")],
 			[tr("가방, 주민 수첩, 농장 일지"), tr("왼쪽 위 버튼")],
@@ -1685,6 +1721,7 @@ func open_controls() -> void:
 		rows = [
 			[tr("걷기"), "W A S D / ↑ ↓ ← →"],
 			[tr("도구 쓰기"), tr("왼쪽 클릭, C")],
+			[tr("이어서 하기"), tr("누른 채로 걷기(갈기, 물 주기, 심기, 수확)")],
 			[tr("말 걸기, 수확, 출하"), tr("오른쪽 클릭, E, Space")],
 			[tr("도구 바꾸기"), tr("숫자 1–8, Tab·Q, 아래 칸 누르기")],
 			[tr("가방"), "I, B"],
@@ -2086,23 +2123,9 @@ func _on_button(on_press: Callable) -> void:
 	on_press.call()
 
 
-## 띄어쓰기 단위로 줄을 나눈다. 한글은 글자 사이에서도 줄이 바뀌므로 직접 나눈다.
-## 낱말 하나가 칸보다 길 때만 그 안에서 넘친다. 원래 있던 줄바꿈은 지킨다.
+## 띄어쓰기 단위로 줄을 나눈다(Look.wrap).
 static func _wrap(text: String, label: Label, size: int, width: float) -> String:
-	text = Locale.josa(text)
-	var font := label.get_theme_font("font")
-	var out := PackedStringArray()
-	for para in text.split("\n"):
-		var line := ""
-		for word in para.split(" ", false):
-			var trial := word if line.is_empty() else line + " " + word
-			if line.is_empty() or font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
-				line = trial
-			else:
-				out.append(line)
-				line = word
-		out.append(line)
-	return "\n".join(out)
+	return Look.wrap(Locale.josa(text), label.get_theme_font("font"), size, width)
 
 
 ## 장부 줄 사이 점선.

@@ -486,17 +486,14 @@ func _gift(dialogs: Node, item: ItemData) -> void:
 		EventBus.toast.emit(tr("생일 선물이라 마음이 세 배로 전해졌어요"))
 
 
-## 윤슬의 잔치국수: 하루 한 그릇, 돈을 내고 기력을 채운다.
-static var noodle_day := -1
-
-
 ## 국수 값. 윤슬 6하트 혜택이면 반값.
 static func noodle_price() -> int:
 	return NOODLE_PRICE / 2 if Relationships.has_perk(&"noodle_half") else NOODLE_PRICE
 
 
+## 윤슬의 잔치국수: 하루 한 그릇, 돈을 내고 기력을 채운다.
 func _noodles(dialogs: Node) -> void:
-	if noodle_day == GameClock.total_days():
+	if PlayerState.noodle_day == GameClock.total_days():
 		await dialogs.show_dialogue(data, tr("오늘은 벌써 한 그릇 드셨잖아요. 내일 또 오세요!"))
 		return
 	if PlayerState.energy >= PlayerState.max_energy:
@@ -505,7 +502,7 @@ func _noodles(dialogs: Node) -> void:
 	if not PlayerState.spend(noodle_price()):
 		await dialogs.show_dialogue(data, tr("어머, 돈이 조금 모자라네요. 다음에 꼭 와요."))
 		return
-	noodle_day = GameClock.total_days()
+	PlayerState.noodle_day = GameClock.total_days()
 	PlayerState.energy = mini(PlayerState.max_energy, PlayerState.energy + NOODLE_ENERGY)
 	PlayerState.energy_changed.emit(PlayerState.energy, PlayerState.max_energy)
 	AudioDirector.play_sfx("sfx_eat")
