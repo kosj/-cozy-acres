@@ -1,5 +1,5 @@
 extends Interactable
-## 마을 게시판: 주민 부탁(Requests)을 보고 물건을 건넨다. 부탁이 있으면 위에 빨간 압정 표시가 뜬다.
+## 마을 게시판: 주민 부탁과 큰 주문(Requests)을 보고 물건을 건넨다. 부탁이 있으면 위에 빨간 압정 표시가 뜬다.
 
 var _pin: MeshInstance3D
 
@@ -30,11 +30,11 @@ func _process(_delta: float) -> void:
 
 
 func _refresh() -> void:
-	_pin.visible = not Requests.active.is_empty()
+	_pin.visible = not Requests.active.is_empty() or not Requests.big.is_empty()
 
 
 func get_prompt(_player: Node3D) -> String:
-	var n := Requests.active.size()
+	var n := Requests.active.size() + (0 if Requests.big.is_empty() else 1)
 	return tr("게시판") if n == 0 else tr("게시판 (부탁 %d)") % n
 
 

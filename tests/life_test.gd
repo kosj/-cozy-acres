@@ -31,6 +31,7 @@ func _ready() -> void:
 	_test_birthdays()
 	_test_fishing_links()
 	_test_year_two()
+	_test_big_order()
 	_test_save_roundtrip()
 	await _test_farm_scene()
 	await _test_town_scene()
@@ -390,6 +391,8 @@ func _test_year_two() -> void:
 	World.reset_state()
 	for npc: NpcData in Relationships.npcs.values():
 		_expect(Dialogue.lines(npc.id, "y2").size() >= 2, "%s 두 번째 해 대사" % npc.id)
+		for key in ["y2_s0", "y2_s1", "y2_s2", "y2_s3", "y3"]:
+			_expect(not Dialogue.lines(npc.id, key).is_empty(), "%s 대사 %s" % [npc.id, key])
 	_set_date(2, 0, 1)
 	Mail._morning()
 	var ann := Mail.inbox.filter(func(x: Dictionary) -> bool: return x["id"] == &"anniversary")
@@ -398,6 +401,94 @@ func _test_year_two() -> void:
 	var y2 := Requests.make_request(GameClock.DAYS_PER_SEASON * 4)
 	_expect(not y2.is_empty() and int(y2["reward"]) >= 170, "두 번째 해 부탁은 더 크다 (%s %d개 %dG)" % [y2.get("item", ""), y2.get("count", 0), y2.get("reward", 0)])
 	_expect(not y1.is_empty(), "첫해 부탁")
+	# 축제는 해마다 달라진다
+	_expect(FestivalGame.dance_of(1) != FestivalGame.dance_of(2) and FestivalGame.dance_of(2) != FestivalGame.dance_of(3) and FestivalGame.dance_of(3) != FestivalGame.dance_of(4), "해마다 장단이 바뀐다")
+	_expect(FestivalGame.rival(&"bau", 9) < 7.9, "이웃 기록은 잘 뱉으면 넘을 수 있는 만큼만 는다 (%.2f)" % FestivalGame.rival(&"bau", 9))
+	for id: StringName in Festivals.LATER:
+		_expect(tr(Festivals.LATER[id]) != "", "두 번째 해 축제 말 %s" % id)
+
+
+## 두 번째 해부터 계절마다 붙는 큰 주문: 나눠서 건네기, 다 채우면 돈·호감도·선물 편지, 못 채우면 모은 만큼 값.
+func _test_big_order() -> void:
+	World.reset_state()
+	_set_date(1, 0, 3)
+	Requests.on_new_day()
+	_expect(Requests.big.is_empty(), "첫해에는 큰 주문이 없다")
+	for season in 4:
+		World.reset_state()
+		_set_date(2, season, 2)
+		Requests.on_new_day()
+		_expect(Requests.big.is_empty(), "계절 %d: 둘째 날에는 아직 없다" % season)
+		_set_date(2, season, 3)
+		Requests.on_new_day()
+		var big := Requests.big
+		_expect(not big.is_empty() and (big["parts"] as Array).size() == 3, "계절 %d: 셋째 날 큰 주문이 붙는다" % season)
+		var names := {}
+		for p: Dictionary in big["parts"]:
+			names[p["item"]] = true
+			_expect(ItemDB.item(p["item"]) != null, "계절 %d: 물건 %s" % [season, p["item"]])
+			_expect(not Fishing.FISH.has(p["item"]) and not Cooking.RECIPES.has(p["item"]), "낚싯대·요리법이 없으면 물고기·요리를 부탁하지 않는다 (%s)" % p["item"])
+			for it: ItemData in ItemDB.items.values():
+				var c := ItemDB.crop(it.crop_id) if it.kind == ItemData.Kind.SEED else null
+				if c and c.product_id == p["item"]:
+					_expect(c.seasons.has(season) and c.total_days() <= 14 and it.shop_until_day > 1, "계절 %d: %s 은(는) 그 계절에 길러 낼 수 있다" % [season, p["item"]])
+		_expect(names.size() == 3, "계절 %d: 물건 셋이 서로 다르다" % season)
+		_expect(int(big["reward"]) >= Requests.BIG_REWARD_MIN, "계절 %d: 보상 %d" % [season, big["reward"]])
+		_expect(Requests.big_line() != "" and ItemDB.item(Requests.big_gift()) != null, "계절 %d: 부탁하는 말과 선물" % season)
+		_expect(ResourceLoader.exists(ItemDB.item(Requests.big_gift()).model_path), "계절 %d: 선물 모델" % season)
+		_expect(Mail.has_letter_text(StringName("big_thanks_%d" % season)), "계절 %d: 고마움 편지 글" % season)
+		_expect(Requests.make_big(season, 2)["parts"][0]["item"] == big["parts"][0]["item"], "같은 해에는 같은 주문")
+		_expect(int(Requests.make_big(season, 4)["parts"][0]["count"]) >= int(Requests.BIG[season]["parts"][0].map(func(c: Array) -> int: return c[1]).min() * 1.4), "해가 갈수록 는다")
+		# 조금만 건네고, 저장했다 불러오고, 마저 건넨다
+		_expect(Requests.give_big() == 0 and Requests.big_ready() == 0, "빈손으로는 건넬 것이 없다")
+		var first: Dictionary = big["parts"][0]
+		Inventory.add_item(first["item"], 2)
+		_expect(Requests.big_ready() == 2 and not Requests.big_can_finish(), "가진 만큼만")
+		_expect(Requests.give_big() == 2 and int(Requests.big["parts"][0]["got"]) == 2 and Inventory.count_of(first["item"]) == 0, "조금씩 나눠 건넨다")
+		var saved := JSON.parse_string(JSON.stringify(Requests.to_dict())) as Dictionary
+		Requests.from_dict(saved)
+		_expect(int(Requests.big["parts"][0]["got"]) == 2 and Requests.big["parts"][0]["item"] == first["item"], "저장했다 불러와도 모은 것이 남는다")
+		Requests.on_new_day()
+		_expect(int(Requests.big["parts"][0]["got"]) == 2, "한 계절에 한 번만 붙는다")
+		for p: Dictionary in Requests.big["parts"]:
+			Inventory.add_item(p["item"], int(p["count"]) - int(p["got"]) + 1)
+		_expect(Requests.big_can_finish(), "다 모으면 채울 수 있다")
+		var gift := Requests.big_gift()
+		var who: StringName = Requests.big["npc"]
+		var reward := Requests.big_reward()
+		var money := PlayerState.money
+		var points := Relationships.points_of(who)
+		Journal.rewards_enabled = false
+		Requests.give_big()
+		Journal.rewards_enabled = true
+		_expect(Requests.big.is_empty() and PlayerState.money == money + reward, "계절 %d: 다 채우면 보상 %d" % [season, reward])
+		_expect(Relationships.points_of(who) == points + Requests.BIG_POINTS, "부탁한 사람과 가까워진다")
+		_expect(Requests.big_count() == 1 and Requests.big_done.size() == 1, "채운 횟수")
+		_set_date(2, season, 4)
+		Requests.on_new_day()
+		_expect(Requests.big.is_empty(), "채운 뒤 그 계절에는 또 붙지 않는다")
+		Mail._morning()
+		var at := -1
+		for i in Mail.inbox.size():
+			if Mail.inbox[i]["id"] == StringName("big_thanks_%d" % season):
+				at = i
+		_expect(at >= 0, "계절 %d: 다음 날 아침 고마움 편지" % season)
+		if at >= 0:
+			Mail.open_letter(at)
+			_expect(Inventory.count_of(gift) == 1, "계절 %d: 편지에 선물 %s" % [season, gift])
+	# 못 채우면 모은 만큼 값을 받는다
+	World.reset_state()
+	_set_date(2, 0, 5)
+	Requests.on_new_day()
+	_expect(not Requests.big.is_empty(), "셋째 날을 지나 이어 한 저장에도 붙는다")
+	var part: Dictionary = Requests.big["parts"][0]
+	Inventory.add_item(part["item"], 3)
+	Requests.give_big()
+	var before := PlayerState.money
+	_set_date(2, 1, 1)
+	Requests.on_new_day()
+	_expect(Requests.big.is_empty() and PlayerState.money == before + 3 * ItemDB.item(part["item"]).sell_price, "기한을 넘기면 모은 만큼 값을 받는다 (+%d)" % (PlayerState.money - before))
+	World.reset_state()
 
 
 func _test_save_roundtrip() -> void:

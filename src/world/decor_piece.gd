@@ -7,6 +7,7 @@ var anchor := Vector2i.ZERO
 var item_id: StringName
 var rot := 0
 var grid: FarmGrid
+var _spins: Array[Node3D] = []
 
 
 func setup(a: Vector2i, id: StringName, r: int, g: FarmGrid) -> void:
@@ -55,6 +56,22 @@ func _ready() -> void:
 	add_child(body)
 	if item_id == &"deco_lantern":
 		add_child(LampGlow.new(1.35, 0.8, 3.4))
+	elif item_id == &"deco_stonelamp":
+		add_child(LampGlow.new(0.92, 0.75, 3.2))
+	# 바람개비처럼 도는 조각("Spin…" 노드)
+	for n in model.find_children("Spin*", "MeshInstance3D", true, false):
+		_spins.append(n as Node3D)
+	set_process(not _spins.is_empty())
+
+
+## 바람은 셌다 약했다 한다. 비 오는 날은 더 빨리 돈다.
+func _process(delta: float) -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	var gust := 2.2 + sin(t * 0.5 + position.x) * 1.4 + sin(t * 1.3 + position.z) * 0.6
+	if World.is_raining():
+		gust *= 1.7
+	for i in _spins.size():
+		_spins[i].rotate_object_local(Vector3.BACK, -delta * gust * (1.0 + i * 0.22))
 
 
 ## 모델의 가로·세로가 칸 크기 안에 들도록 같은 비율로 줄인다(키는 같이 준다).

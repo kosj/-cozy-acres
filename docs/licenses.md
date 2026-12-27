@@ -28,6 +28,7 @@
 | `assets/shaders/*` | 땅·풀·물·흙·들꽃·덤불 셰이더 | 이 프로젝트 | 이 프로젝트 소유 | — |
 | `assets/textures/*` | 들꽃 아틀라스, 덤불 잎 무늬 | 이 프로젝트 (`tools/decor/make_decor_textures.py`, 코드로 그림) | 이 프로젝트 소유 | — |
 | `assets/audio/*` | 효과음·환경음(첫 판) | 대부분 이 프로젝트가 코드로 합성(`tools/audio/make_sfx.py`). 새소리 환경음·동전·떨어뜨림·발소리 일부는 Kenney Starter Kit(3D Platformer, City Builder, FPS)의 소리를 다듬음 | 합성: 이 프로젝트 소유. Kenney 소리: CC0 1.0(저장소 README) | 없음(Kenney 는 크레딧에 예의로 적음). 나중에 ElevenLabs Starter(유료)로 바꾸는 소리는 구독 중에 만든 것만 쓴다 |
+| `assets/models/decor/gift_*.scn`, 아이콘 `deco_pinwheels`·`deco_lotus`·`deco_mums`·`deco_stonelamp` | 큰 주문 선물 네 가지 | 이 프로젝트 (`tools/decor/make_order_gifts.gd`, 코드로 만든 모양) | 이 프로젝트 소유 | — |
 | `icon.svg` | 게임 아이콘 | 이 프로젝트 | 이 프로젝트 소유 | — |
 | `icon.ico` | 윈도우 실행 파일·창 아이콘(icon.svg 를 16~256px 로 그려 묶음) | 이 프로젝트 | 이 프로젝트 소유 | — |
 
@@ -45,4 +46,5 @@ Godot Engine은 MIT 라이선스다. 엔진 저작권 표시와, 엔진 안에 �
 - ElevenLabs: 2026-12-02 기준 Starter(유료) 플랜. 소리를 만들 때 구독이 유지되어 있어야 한다.
 - VARCO Sound(NCSOFT): 배경음 8곡(`assets/audio/music/`, 목록 generator `varco`). 2026-12-05 MAX(유료) 등급 계정으로 생성.
   0.11 효과음 5개(`sfx_dog_bark`, `sfx_dog_happy`, `sfx_letter_open`, `sfx_cook`, `sfx_mailbox`)도 같은 계정으로 생성(audio_manifest generator `varco`).
+  이 가운데 `sfx_mailbox`는 받은 파일이 무음이라 0.13에서 코드로 합성한 소리로 바꿨다(generator `synth`).
   상업적 이용 범위는 VARCO Sound 이용약관을 따른다(출시 전에 약관의 생성물 이용 조항을 한 번 더 확인할 것).

@@ -39,6 +39,9 @@ const GOALS := {
 	&"dating": ["마음에 둔 사람에게 꽃다발 건네기", 1, 300],
 	&"married": ["마을 광장에서 혼례 올리기", 1, 2000],
 	&"year_2": ["한 해를 다 보내고 두 번째 봄 맞기", 1, 1000],
+	&"big_1": ["두 번째 해, 계절의 큰 주문 하나 채우기", 1, 1000],
+	&"big_4": ["네 계절의 큰 주문 모두 채우기", 4, 4000],
+	&"year_3": ["세 번째 봄 맞기", 1, 2000],
 }
 
 var save_key := "journal"
@@ -113,6 +116,10 @@ func upcoming(n: int = 5) -> Array:
 	for d: int in Requests.POST_DAYS:
 		if d >= today and not (GameClock.year == 1 and season == 0 and d == 1):
 			out.append([d, tr("게시판에 새 부탁")])
+	if GameClock.year >= Requests.BIG_YEAR and Requests.BIG_DAY >= today:
+		out.append([Requests.BIG_DAY, tr("게시판에 큰 주문")])
+	if not Requests.big.is_empty():
+		out.append([GameClock.DAYS_PER_SEASON, tr("큰 주문 마지막 날")])
 	for it: ItemData in ItemDB.items.values():
 		if it.kind != ItemData.Kind.SEED or it.shop_from_day <= 1 or it.shop_from_day < today:
 			continue
@@ -217,6 +224,12 @@ func progress(id: StringName) -> int:
 			return 1 if Romance.is_married() else 0
 		&"year_2":
 			return 1 if GameClock.year >= 2 else 0
+		&"big_1":
+			return Requests.big_count()
+		&"big_4":
+			return Requests.big_done.size()
+		&"year_3":
+			return 1 if GameClock.year >= 3 else 0
 	return 0
 
 

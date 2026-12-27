@@ -65,6 +65,8 @@ func _ready() -> void:
 		SaveGame._pending["tutorial"] = {"step_id": "done", "finished": true, "enabled": true, "flags": {"intro": true},
 			"news_done": [], "news_now": String(args["news"])}
 	# --day=N(+ --season) 은 장소를 만들기 전에 맞춘다(축제 장식·주민 일과가 날짜를 본다).
+	if args.has("year"):
+		GameClock.year = int(args["year"])
 	if args.has("day"):
 		GameClock.day = int(args["day"])
 	if args.has("season"):
@@ -82,6 +84,9 @@ func _ready() -> void:
 		Mail.send(&"welcome", 0)
 		var spots := {Vector2i(-11, -2): &"deco_jangdok", Vector2i(-9, 1): &"deco_pyeongsang", Vector2i(-9, -2): &"deco_lantern",
 			Vector2i(-6, 0): &"deco_sotdae", Vector2i(-11, 4): &"deco_scarecrow", Vector2i(-3, 1): &"deco_cairn"}
+		# --decor=gifts: 큰 주문 선물 네 가지
+		if args.get("decor", "") == "gifts":
+			spots = {Vector2i(11, 13): &"deco_pinwheels", Vector2i(15, 13): &"deco_lotus", Vector2i(12, 14): &"deco_mums", Vector2i(16, 13): &"deco_stonelamp"}
 		for a: Vector2i in spots:
 			Decorations.placed[a] = {"id": spots[a], "rot": 0}
 	if args.has("spouse"):
@@ -319,6 +324,14 @@ func _ready() -> void:
 					GameClock.day = d
 					Requests.on_new_day()
 				Inventory.add_item(Requests.active[0]["item"], int(Requests.active[0]["count"]))
+				# --year=2: 큰 주문도, 조금 모은 채로
+				if GameClock.year >= 2:
+					GameClock.day = 9
+					Requests.on_new_day()
+					var part: Dictionary = Requests.big["parts"][0]
+					part["got"] = int(part["count"]) / 2
+					Requests.big["parts"][2]["got"] = Requests.big["parts"][2]["count"]
+					Inventory.add_item(part["item"], 5)
 				dialogs.call("open_board")
 			"bag", "ship":
 				for id in [&"turnip", &"carrot", &"wood", &"stone", &"fiber", &"potato", &"garlic_seeds", &"strawberry", &"cauliflower", &"tomato_seeds", &"pumpkin"]:

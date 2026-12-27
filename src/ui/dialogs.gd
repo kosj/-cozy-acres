@@ -1338,7 +1338,30 @@ func open_board() -> void:
 	var vbox := _vbox(panel, 560.0, 10)
 	vbox.add_child(Look.hand(tr("마을 게시판"), Look.SIZE_TITLE))
 	var first: Button = null
+	# 큰 주문까지 붙으면 길어지므로 목록만 굴린다(글 줄바꿈이 끝난 뒤의 높이에 맞춘다).
+	var page := vbox
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	vbox = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 오른쪽은 굴림 막대, 나머지는 단추 둘레 초점 테두리 자리
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side: String in ["margin_left", "margin_top", "margin_bottom"]:
+		pad.add_theme_constant_override(side, 4)
+	pad.add_theme_constant_override("margin_right", 16)
+	pad.minimum_size_changed.connect(func() -> void:
+		scroll.custom_minimum_size.y = minf(pad.get_combined_minimum_size().y, get_viewport_rect().size.y - 250.0))
+	pad.add_child(vbox)
+	scroll.add_child(pad)
+	page.add_child(scroll)
+	if not Requests.big.is_empty():
+		first = _big_order(vbox)
 	if Requests.active.is_empty():
+		if not Requests.big.is_empty():
+			vbox.add_child(_Dashed.new())
 		var none := Look.body(tr("지금은 붙은 부탁이 없어요. 1·8·15·22일에 새 부탁이 붙어요."), Look.SIZE_M, Look.INK_SOFT)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(none)
@@ -1385,15 +1408,17 @@ func open_board() -> void:
 		row.add_child(give)
 		if first == null and not give.disabled:
 			first = give
-	vbox.add_child(_Dashed.new())
+	page.add_child(_Dashed.new())
 	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(-1))
 	close.size_flags_horizontal = Control.SIZE_SHRINK_END
-	vbox.add_child(close)
+	page.add_child(close)
 	(first if first else close).grab_focus()
 	AudioDirector.play_ui("ui_open")
 	var picked: Variant = await _menu_closed
 	_end(panel)
-	if picked is int and picked >= 0 and picked < Requests.active.size():
+	if picked is int and picked == BIG_PICK:
+		_give_big()
+	elif picked is int and picked >= 0 and picked < Requests.active.size():
 		var r: Dictionary = Requests.active[picked]
 		var npc := Relationships.npc(r["npc"])
 		var reward := Requests.reward_of(r)
@@ -1402,6 +1427,95 @@ func open_board() -> void:
 			EventBus.toast.emit(tr("%s의 부탁을 들어줬어요! +%sG") % [tr(npc.display_name), Look.number(reward)])
 	else:
 		AudioDirector.play_ui("ui_close")
+
+
+const BIG_PICK := 1000
+
+
+## 게시판 맨 위의 큰 주문: 세 가지를 얼마나 모았는지와 선물. 지금 건넬 것이 있으면 그 단추를 돌려준다.
+func _big_order(vbox: VBoxContainer) -> Button:
+	var big := Requests.big
+	var npc := Relationships.npc(big["npc"])
+	vbox.add_child(_Dashed.new())
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	vbox.add_child(head)
+	head.add_child(Look.hand(tr("이번 계절의 큰 주문"), Look.SIZE_L, Look.SEAL))
+	var left := Requests.big_days_left()
+	var due := Look.body(tr("기한 %d일 남음") % left, Look.SIZE_S, Look.SEAL if left <= 5 else Look.INK_SOFT)
+	due.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	due.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	due.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(due)
+	var line := Look.body("%s: %s" % [tr(npc.display_name), Requests.big_line()], Look.SIZE_S, Look.INK_SOFT)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(line)
+	for p: Dictionary in big["parts"]:
+		var item := ItemDB.item(p["item"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		vbox.add_child(row)
+		row.add_child(_item_icon(item, 34.0))
+		var name_label := Look.body(tr(item.display_name), Look.SIZE_M)
+		name_label.custom_minimum_size.x = 130.0
+		row.add_child(name_label)
+		var bar := ProgressBar.new()
+		bar.max_value = int(p["count"])
+		bar.value = int(p["got"])
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(60, 14)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(bar)
+		var full := int(p["got"]) >= int(p["count"])
+		var count := Look.body("%d/%d" % [p["got"], p["count"]], Look.SIZE_M, Look.SPROUT.darkened(0.3) if full else Look.INK)
+		count.custom_minimum_size.x = 58.0
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(count)
+		var have := Look.body(tr("다 모음") if full else tr("가진 것 %d") % Inventory.count_of(p["item"]), Look.SIZE_S, Look.INK_SOFT)
+		have.custom_minimum_size.x = 84.0
+		have.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(have)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 8)
+	vbox.add_child(foot)
+	var gift := ItemDB.item(Requests.big_gift())
+	foot.add_child(_item_icon(gift, 44.0))
+	var gift_label := Look.body(tr("선물: %s") % tr(gift.display_name), Look.SIZE_M)
+	gift_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(gift_label)
+	foot.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
+	foot.add_child(Look.hand(Look.number(Requests.big_reward()), 24))
+	var ready := Requests.big_ready()
+	var give := _button(tr("%d개 건네기") % ready if ready > 0 else tr("건네기"), func() -> void: _menu_closed.emit(BIG_PICK))
+	give.disabled = ready == 0
+	give.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(give)
+	return give if ready > 0 else null
+
+
+func _item_icon(item: ItemData, size: float) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = item.icon
+	icon.custom_minimum_size = Vector2(size, size)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return icon
+
+
+func _give_big() -> void:
+	var npc := Relationships.npc(Requests.big["npc"])
+	var reward := Requests.big_reward()
+	var n := Requests.give_big()
+	if n == 0:
+		return
+	if Requests.big.is_empty():
+		AudioDirector.play_ui("ui_quest_done")
+		EventBus.toast.emit(tr("큰 주문을 다 채웠어요! +%sG") % Look.number(reward))
+		EventBus.toast.emit(tr("%s의 선물은 내일 아침 편지로 와요") % tr(npc.display_name))
+	else:
+		AudioDirector.play_ui("ui_coins")
+		EventBus.toast.emit(tr("큰 주문에 %d개를 보탰어요") % n)
 
 
 ## 바우의 물건 만들기(PlayerState.CRAFTS). 만들고 나면 창이 그대로 남아 더 만들 수 있다.
