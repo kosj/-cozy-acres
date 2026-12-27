@@ -1,7 +1,13 @@
 extends Node
 ## 저장과 불러오기.
 ## user:// 에 JSON으로 쓴다. 웹에서는 브라우저 저장소(IndexedDB)에 남고,
-## 브라우저 데이터를 지우면 사라지므로 export_to_download()로 파일 백업을 제공한다.
+## 브라우저 데이터를 지우면 사라지므로 export_to_download()로 파일 백업을, import_text()로 되돌리기를 제공한다.
+##
+## 파일은 셋이다:
+##   save_0.json      아침 저장(잠자리에 들 때). 임시 파일에 다 쓴 뒤 바꿔치기해서, 쓰다가 꺼져도 앞 저장이 남는다.
+##   save_0.bak.json  그 앞날 아침 저장. save_0.json 이 망가졌을 때만 쓴다.
+##   save_0.day.json  오늘 하던 자리(시각·장소·자리까지). 다음 아침 저장이 되면 지운다.
+## 읽을 수 없는 파일은 지우지 않고 save_0.broken.json 으로 옮겨 둔다(나중에라도 살려 볼 수 있게).
 ##
 ## 저장 대상 시스템은 "saveable" 그룹에 들어가서 다음을 구현한다:
 ##   var save_key: String
@@ -10,61 +16,173 @@ extends Node
 
 const SAVE_VERSION := 1
 const SLOT_PATH := "user://save_%d.json"
+const TEMP_PATH := "user://save_%d.tmp.json"
+const BACKUP_PATH := "user://save_%d.bak.json"
+const TODAY_PATH := "user://save_%d.day.json"
+const BROKEN_PATH := "user://save_%d.broken.json"
 const SAVEABLE_GROUP := &"saveable"
+
+## 마지막으로 불러온 저장이 하루 중간이면 그때 하던 자리(World 가 읽는다), 아침 저장이면 빈 사전.
+var session: Dictionary = {}
+## 마지막으로 불러올 때 원래 파일이 망가져 앞날 저장으로 되돌렸는지.
+var recovered := false
 
 ## 불러온 데이터 중 아직 씬에 등장하지 않은 시스템 몫. 해당 시스템이 _ready에서 claim()으로 가져간다.
 var _pending: Dictionary = {}
 
 
+## 이어 할 수 있는(읽을 수 있는) 저장이 있는지
 func has_save(slot: int = 0) -> bool:
-	return FileAccess.file_exists(SLOT_PATH % slot)
+	return newest_path(slot) != ""
 
 
-## 저장 파일의 날짜만 읽는다(첫 화면 "이어 하기" 표시용). 없거나 망가졌으면 빈 사전.
+## 저장이 있기는 한데 하나도 읽을 수 없는지(첫 화면에서 알려 준다)
+func is_broken(slot: int = 0) -> bool:
+	return not has_save(slot) and (FileAccess.file_exists(SLOT_PATH % slot) or FileAccess.file_exists(BROKEN_PATH % slot))
+
+
+## 저장의 날짜만 읽는다(첫 화면 "이어 하기" 표시용). 하루 중간 저장이면 "minutes"도 들어 있다. 없으면 빈 사전.
 func peek_clock(slot: int = 0) -> Dictionary:
-	if not has_save(slot):
+	var data := _read(newest_path(slot))
+	if data.is_empty():
 		return {}
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SLOT_PATH % slot))
-	if typeof(data) != TYPE_DICTIONARY:
-		return {}
-	return data.get("systems", {}).get("clock", {})
+	var clock: Dictionary = data["systems"].get("clock", {}).duplicate()
+	if data.has("session"):
+		clock["minutes"] = int(data["session"].get("minutes", GameClock.DAY_START_MINUTES))
+	return clock
 
 
 ## 저장 파일을 지운다(새 게임).
 func delete_slot(slot: int = 0) -> void:
-	if has_save(slot):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SLOT_PATH % slot))
+	for path: String in [SLOT_PATH, TEMP_PATH, BACKUP_PATH, TODAY_PATH, BROKEN_PATH]:
+		_remove(path % slot)
 	_pending.clear()
 
 
+## 아침 저장. 앞 저장은 한 벌 남겨 두고, 하루 중간 저장은 이제 옛것이라 지운다.
 func save(slot: int = 0) -> bool:
-	var json := JSON.stringify(_collect(), "\t")
-	var f := FileAccess.open(SLOT_PATH % slot, FileAccess.WRITE)
-	if f == null:
-		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
+	if not _write_main(JSON.stringify(_collect(), "\t"), slot):
+		EventBus.toast.emit(tr("저장하지 못했어요. 저장 공간이 남아 있는지 확인해 주세요"))
 		return false
-	f.store_string(json)
-	f.close()
 	EventBus.game_saved.emit(slot)
 	return true
 
 
+## 하루 중간 저장: 지금 상태에 하던 자리(where)를 붙여 따로 쓴다. 아침 저장은 그대로 둔다.
+func save_today(where: Dictionary, slot: int = 0) -> bool:
+	var data := _collect()
+	data["session"] = where
+	return _write(TODAY_PATH % slot, JSON.stringify(data), slot)
+
+
 func load_slot(slot: int = 0) -> bool:
-	if not has_save(slot):
+	session = {}
+	recovered = false
+	var path := newest_path(slot)
+	if FileAccess.file_exists(SLOT_PATH % slot) and _read(SLOT_PATH % slot).is_empty():
+		push_warning("저장 파일이 손상됐습니다: slot %d" % slot)
+		_move(SLOT_PATH % slot, BROKEN_PATH % slot)
+		recovered = path == BACKUP_PATH % slot
+	if path == "":
 		return false
-	var text := FileAccess.get_file_as_string(SLOT_PATH % slot)
-	var data: Variant = JSON.parse_string(text)
-	if typeof(data) != TYPE_DICTIONARY:
-		push_error("저장 파일이 손상됐습니다: slot %d" % slot)
-		return false
-	data = _migrate(data)
-	var systems: Dictionary = data.get("systems", {})
+	var data := _migrate(_read(path))
+	session = data.get("session", {})
+	var systems: Dictionary = data["systems"]
 	GameClock.from_dict(systems.get("clock", {}))
 	_pending = systems.duplicate()
 	for node in get_tree().get_nodes_in_group(SAVEABLE_GROUP):
 		_restore(node)
 	EventBus.game_loaded.emit(slot)
 	return true
+
+
+## 이어 할 저장 파일: 하루 중간 저장이 아침 저장보다 옛날이 아니면 그것, 아니면 아침 저장.
+## 아침 저장이 없거나 망가졌으면 바꿔치기하려던 임시 파일, 그다음 앞날 저장을 본다. 없으면 "".
+func newest_path(slot: int = 0) -> String:
+	var morning := ""
+	var morning_day := -1
+	for path: String in [SLOT_PATH, TEMP_PATH, BACKUP_PATH]:
+		var data := _read(path % slot)
+		if not data.is_empty():
+			morning = path % slot
+			morning_day = _total_days(data)
+			break
+	var today := _read(TODAY_PATH % slot)
+	if not today.is_empty() and _total_days(today) >= morning_day:
+		return TODAY_PATH % slot
+	return morning
+
+
+## 저장 파일로 읽을 수 있으면 그 내용, 없거나 망가졌으면 빈 사전.
+func _read(path: String) -> Dictionary:
+	if path == "" or not FileAccess.file_exists(path):
+		return {}
+	return parse(FileAccess.get_file_as_string(path))
+
+
+## 글이 이 게임의 저장이면 그 내용, 아니면 빈 사전(백업 파일을 고를 때도 쓴다).
+func parse(text: String) -> Dictionary:
+	var json := JSON.new()
+	if text.is_empty() or json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		return {}
+	var data: Dictionary = json.data
+	var systems: Variant = data.get("systems")
+	if typeof(systems) != TYPE_DICTIONARY or typeof(systems.get("clock")) != TYPE_DICTIONARY or typeof(systems.get("player")) != TYPE_DICTIONARY:
+		return {}
+	if data.has("session") and typeof(data["session"]) != TYPE_DICTIONARY:
+		data.erase("session")
+	return data
+
+
+func _total_days(data: Dictionary) -> int:
+	var c: Dictionary = data["systems"]["clock"]
+	return ((int(c.get("year", 1)) - 1) * 4 + int(c.get("season", 0))) * GameClock.DAYS_PER_SEASON + int(c.get("day", 1)) - 1
+
+
+## 임시 파일에 다 쓴 뒤 이름을 바꾼다. 쓰다가 멈추거나 공간이 모자라도 원래 파일은 그대로다.
+func _write(path: String, text: String, slot: int) -> bool:
+	var temp := TEMP_PATH % slot
+	var f := FileAccess.open(temp, FileAccess.WRITE)
+	if f == null:
+		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
+		return false
+	var ok := f.store_string(text)
+	f.flush()
+	ok = ok and f.get_error() == OK
+	f.close()
+	if not ok:
+		push_error("저장 실패: 다 쓰지 못함")
+		_remove(temp)
+		return false
+	return _move(temp, path)
+
+
+## 아침 저장 자리에 쓴다. 읽을 수 있는 앞 저장만 백업으로 넘긴다(망가진 파일이 성한 백업을 덮지 않게).
+func _write_main(text: String, slot: int) -> bool:
+	var main := SLOT_PATH % slot
+	var keep := main + ".old"
+	var had := not _read(main).is_empty()
+	if had and DirAccess.copy_absolute(main, keep) != OK:
+		had = false
+	if not _write(main, text, slot):
+		_remove(keep)
+		return false
+	if had:
+		_move(keep, BACKUP_PATH % slot)
+	_remove(TODAY_PATH % slot)
+	return true
+
+
+func _remove(path: String) -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+
+
+func _move(from: String, to: String) -> bool:
+	var err := DirAccess.rename_absolute(from, to)
+	if err != OK:
+		push_error("저장 파일 옮기기 실패: %s → %s (%s)" % [from, to, error_string(err)])
+	return err == OK
 
 
 ## 씬에 늦게 들어온 시스템이 자기 몫의 저장 데이터를 가져갈 때 쓴다.
@@ -86,21 +204,64 @@ func stash(root: Node) -> void:
 ## 새 게임: 맡아 둔 상태를 모두 버린다.
 func clear_pending() -> void:
 	_pending.clear()
+	session = {}
+	recovered = false
 
 
-## 웹: 저장 파일을 내려받게 한다. 데스크톱: 문서 폴더에 사본을 쓴다.
-func export_to_download(slot: int = 0) -> void:
-	if not has_save(slot):
-		return
-	var bytes := FileAccess.get_file_as_bytes(SLOT_PATH % slot)
-	var file_name := "cozy-acres-save-%d.json" % slot
+const EXPORT_NAME := "cozy-acres-save.json"
+
+
+## 웹: 가장 새 저장을 내려받게 한다. 데스크톱: 문서 폴더에 사본을 쓴다. 저장이 없거나 쓰지 못하면 false.
+func export_to_download(slot: int = 0) -> bool:
+	var path := newest_path(slot)
+	if path == "":
+		return false
+	var bytes := FileAccess.get_file_as_bytes(path)
 	if OS.has_feature("web"):
-		JavaScriptBridge.download_buffer(bytes, file_name, "application/json")
-	else:
-		var path := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join(file_name)
-		var f := FileAccess.open(path, FileAccess.WRITE)
-		if f:
-			f.store_buffer(bytes)
+		JavaScriptBridge.download_buffer(bytes, EXPORT_NAME, "application/json")
+		return true
+	var f := FileAccess.open(OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join(EXPORT_NAME), FileAccess.WRITE)
+	return f != null and f.store_buffer(bytes)
+
+
+## 백업해 둔 파일의 글로 저장을 바꾼다. 지금 저장은 앞날 저장 자리로 밀려난다. 이 게임의 저장이 아니면 아무것도 바꾸지 않고 false.
+func import_text(text: String, slot: int = 0) -> bool:
+	if parse(text).is_empty() or not _write_main(text, slot):
+		return false
+	_remove(BROKEN_PATH % slot)
+	return true
+
+
+## 백업 파일을 고르게 한다(첫 화면). 고른 파일의 글을 done(text)으로 돌려준다. 취소하면 부르지 않는다.
+func pick_file(done: Callable) -> void:
+	if OS.has_feature("web"):
+		# 브라우저는 파일 고르기를 <input type=file>로만 허락한다. 콜백은 붙잡아 두지 않으면 사라진다.
+		_picked = JavaScriptBridge.create_callback(func(args: Array) -> void: done.call(str(args[0])))
+		var window := JavaScriptBridge.get_interface("window")
+		window.cozyAcresPicked = _picked
+		JavaScriptBridge.eval("""(function () {
+			var input = document.createElement('input');
+			input.type = 'file';
+			input.accept = '.json,application/json';
+			input.onchange = function () {
+				var file = input.files[0];
+				if (file) file.text().then(function (text) { window.cozyAcresPicked(text); });
+			};
+			input.click();
+		})()""", true)
+		return
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+		DisplayServer.file_dialog_show(tr("저장 파일 불러오기"), folder, EXPORT_NAME, false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+			PackedStringArray(["*.json"]), func(ok: bool, paths: PackedStringArray, _filter: int) -> void:
+				if ok and not paths.is_empty():
+					done.call(FileAccess.get_file_as_string(paths[0])))
+		return
+	# 파일 창이 없는 곳에서는 백업이 쓰는 자리를 바로 읽는다.
+	done.call(FileAccess.get_file_as_string(folder.path_join(EXPORT_NAME)))
+
+
+var _picked: JavaScriptObject
 
 
 func _collect() -> Dictionary:

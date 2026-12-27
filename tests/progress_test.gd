@@ -400,6 +400,9 @@ func _test_winter_days() -> void:
 	await _frames(1)
 	_expect(WinterDays.snowman == WinterDays.SNOWMAN_DONE and Inventory.count_of(&"wood") == 0, "나무 %d개로 팔을 달아 다 만든다" % WinterDays.ARM_WOOD)
 	_expect(Journal.progress(&"snowman") == 1, "일지: 눈사람 만들기")
+	# 막 켠 충돌체는 물리 프레임이 지나야 조회에 잡힌다(그리기 프레임만 기다리면 가끔 놓친다).
+	for i in 3:
+		await get_tree().physics_frame
 	var space := _farm.get_world_3d().direct_space_state
 	var q := PhysicsPointQueryParameters3D.new()
 	q.position = snow.global_position + Vector3(0, 0.6, 0)

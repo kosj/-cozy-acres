@@ -31,6 +31,8 @@ const MAX_TOOL_LEVEL := 3
 ## 수치(시작 돈, 최대 기력, 물뿌리개 용량)는 Balance.data 에서 읽는다.
 
 var save_key := "player"
+## 윤슬의 잔치국수를 마지막으로 먹은 날(GameClock.total_days, 하루 한 그릇)
+var noodle_day := -1
 var money: int = 0
 var energy: int = 0
 var water: int = 0
@@ -56,6 +58,7 @@ func reset() -> void:
 	money = Balance.data.start_money
 	energy = max_energy
 	water = max_water
+	noodle_day = -1
 	_emit_all()
 
 
@@ -252,7 +255,7 @@ func to_dict() -> Dictionary:
 	var levels := {}
 	for id: StringName in tool_levels:
 		levels[String(id)] = tool_levels[id]
-	return {"money": money, "energy": energy, "water": water, "tools": levels}
+	return {"money": money, "energy": energy, "water": water, "tools": levels, "noodle_day": noodle_day}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -264,6 +267,7 @@ func from_dict(d: Dictionary) -> void:
 	money = int(d.get("money", Balance.data.start_money))
 	energy = int(d.get("energy", max_energy))
 	water = int(d.get("water", max_water))
+	noodle_day = int(d.get("noodle_day", -1))
 	_emit_all()
 
 

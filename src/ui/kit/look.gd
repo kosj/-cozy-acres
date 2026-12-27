@@ -126,3 +126,20 @@ static func icon_button(text: String, kind: InkIcon.Kind, icon_px: float = 26.0)
 			sb.content_margin_left = 10.0
 			sb.content_margin_right = 10.0
 	return b
+
+
+## 띄어쓰기 단위로 줄을 나눈다. 한글은 글자 사이에서도 줄이 바뀌므로 직접 나눈다.
+## 낱말 하나가 칸보다 길 때만 그 안에서 넘친다. 원래 있던 줄바꿈은 지킨다.
+static func wrap(text: String, font: Font, size: int, width: float) -> String:
+	var out := PackedStringArray()
+	for para in text.split("\n"):
+		var line := ""
+		for word in para.split(" ", false):
+			var trial := word if line.is_empty() else line + " " + word
+			if line.is_empty() or font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
+				line = trial
+			else:
+				out.append(line)
+				line = word
+		out.append(line)
+	return "\n".join(out)

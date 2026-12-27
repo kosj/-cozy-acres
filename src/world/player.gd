@@ -23,6 +23,8 @@ const ACTIONS := {
 }
 ## 동작이 없는 모델(테스트용 등)에서 쓰는 기본값
 const FALLBACK_ACTION := {"speed": 1.0, "impact": 0.15, "length": 0.32}
+## 동작이 끝나기 이만큼 전(초)부터 누른 것은 기억했다가 끝나자마자 한다(빨리 두 번 눌러도 씹히지 않게).
+const BUFFER_SECONDS := 0.4
 ## 손이 닿는 거리(m). 상호작용 물체의 radius 에 더해진다.
 const HAND_REACH := 0.9
 
@@ -53,6 +55,11 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _anim: AnimationPlayer
 ## 동작 중이면 남은 시간(초). 이 동안은 걷지도, 다른 도구를 쓰지도 않는다.
 var _busy := 0.0
+## 동작 중에 미리 누른 것: &"use_tool" 또는 &"interact"
+var _queued: StringName = &""
+## 누른 채로 있어 이어서 하는 일. 처음 누를 때 한 일(갈기·물 주기·심기·수확…)과 같은 일만 이어 한다
+## (예: 돌을 캐다가 옆의 갈아 둔 땅을 되돌리지 않게). 빈 값이면 이어 하지 않는다.
+var _repeat: StringName = &""
 ## 도구 쓰기(휘두르기·물 주기)는 ToolRig 가 도구 길과 IK로 만든다. 줍기는 모델 동작(pickup)을 쓴다.
 var _rig: ToolRig
 var _prompt := ""
@@ -94,6 +101,10 @@ func _ready() -> void:
 		EventBus.hotbar_selected.connect(_sync_carry.unbind(1))
 		Inventory.changed.connect(_sync_carry)
 		_sync_carry(true)
+	# 밤길을 비추는 허리춤 초롱
+	var lantern := PlayerLantern.new()
+	lantern.name = "Lantern"
+	_visual.add_child(lantern)
 	_update_facing_cell(true)
 
 
@@ -101,10 +112,6 @@ func _ready() -> void:
 func _sync_carry(instant: bool = false) -> void:
 	var held := Inventory.selected_item()
 	var rod := held != null and held.tool == ItemData.Tool.ROD
-	# 밤길을 비추는 허리춤 초롱
-	var lantern := PlayerLantern.new()
-	lantern.name = "Lantern"
-	_visual.add_child(lantern)
 	# 낚는 중에 다른 것을 고르면 줄을 감는다
 	if fishing and not rod:
 		fishing.cancel()
@@ -272,22 +279,94 @@ func _process(delta: float) -> void:
 
 	# 터치 버튼은 입력 이벤트 없이 액션 상태만 바꾸므로 여기서 눌림을 확인한다.
 	if Input.is_action_just_pressed(&"use_tool"):
-		use_tool()
+		_press(&"use_tool")
 	if Input.is_action_just_pressed(&"interact"):
-		interact()
+		_press(&"interact")
 	_update_mouse_cell()
 	_update_target()
+	_keep_working()
 	_update_prompt()
+
+
+## 누르는 순간: 지금 할 수 있으면 하고, 동작이 곧 끝나면 기억해 둔다.
+func _press(what: StringName) -> void:
+	if _busy > 0.0 and fishing == null:
+		if _busy <= BUFFER_SECONDS:
+			_queued = what
+		return
+	_repeat = _use_work() if what == &"use_tool" else _hand_work()
+	if what == &"use_tool":
+		use_tool()
+	else:
+		interact()
+
+
+## 동작이 끝난 뒤: 미리 누른 것을 하고, 누른 채로 있으면 같은 일을 다음 칸에 이어 한다.
+func _keep_working() -> void:
+	if _busy > 0.0 or fishing:
+		return
+	if _queued != &"":
+		var what := _queued
+		_queued = &""
+		_press(what)
+		return
+	if _repeat == &"":
+		return
+	var hand := _repeat in HAND_WORK
+	if not _is_held(&"interact", MOUSE_BUTTON_RIGHT) if hand else not _is_held(&"use_tool", MOUSE_BUTTON_LEFT):
+		_repeat = &""
+		return
+	if (_hand_work() if hand else _use_work()) != _repeat:
+		return  # 이 칸에는 할 일이 없다. 누른 채 걸어가면 다음 칸에서 이어 한다.
+	Hints.shown[&"hold"] = true  # 이미 알고 있다
+	if hand:
+		interact()
+	else:
+		use_tool()
+	# 기력이 모자라거나 가방이 차서 하지 못했으면 다시 누를 때까지 멈춘다(같은 알림이 계속 뜨지 않게).
+	if _busy <= 0.0:
+		_repeat = &""
+
+
+func _is_held(action: StringName, button: MouseButton) -> bool:
+	return Input.is_action_pressed(action) or (not Platform.is_touch and Input.is_mouse_button_pressed(button))
+
+
+## 맨손으로 이어 하는 일
+const HAND_WORK: Array[StringName] = [&"harvest", &"pull"]
+
+
+## 지금 도구·씨앗을 쓰면 겨눈 칸에 일어날 일. 이어 할 만한 일이 아니면 빈 값.
+func _use_work() -> StringName:
+	var item := Inventory.selected_item()
+	if grid == null or item == null:
+		return &""
+	if item.kind == ItemData.Kind.SEED:
+		return &"plant" if grid.can_plant(target_cell, item.crop_id) else &""
+	if item.kind != ItemData.Kind.TOOL or item.tool == ItemData.Tool.ROD:
+		return &""
+	if item.tool == ItemData.Tool.WATERING_CAN:
+		return &"water" if PlayerState.water > 0 and grid.can_water(target_cell) else &""
+	return grid.tool_action(item.tool, target_cell)
+
+
+## 지금 행동 단추를 누르면 맨손으로 할 밭일. 주민·문 같은 것은 이어 하지 않는다.
+func _hand_work() -> StringName:
+	if grid == null:
+		return &""
+	if _harvest_candidate() != null:
+		return &"harvest"
+	return &"pull" if grid.debris_at(target_cell) == &"weed" or grid.is_dead(target_cell) else &""
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	# 마우스 클릭으로 도구 사용·상호작용. 터치에서 흉내 낸 마우스 이벤트는 무시한다(터치 버튼이 따로 있음).
 	if event is InputEventMouseButton and event.pressed and event.device != InputEvent.DEVICE_ID_EMULATION:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			use_tool()
+			_press(&"use_tool")
 			get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			interact()
+			_press(&"interact")
 			get_viewport().set_input_as_handled()
 
 
@@ -559,6 +638,8 @@ func _apply_tool_action(tool: int, action: StringName, cell: Vector2i, debris_ki
 	var fx: StringName = {&"stone": &"stone", &"twig": &"wood", &"weed": &"leaf"}.get(debris_kind, &"leaf" if action == &"clear_dead" else &"dirt")
 	EventBus.fx_requested.emit(fx, cell)
 	AudioDirector.play_sfx({&"till": "sfx_hoe_till", &"untill": "sfx_pickaxe_hit"}.get(action, {&"stone": "sfx_rock_break", &"twig": "sfx_axe_chop", &"weed": "sfx_bush_rustle"}.get(debris_kind, "sfx_tool_swing")))
+	# 돌·나뭇가지는 단단하게, 흙과 풀은 가볍게 손에 온다.
+	Platform.buzz(0.6 if debris_kind in [&"stone", &"twig"] else 0.3, 28 if debris_kind in [&"stone", &"twig"] else 14)
 	EventBus.tool_used.emit(tool, cell, true)
 
 
@@ -788,6 +869,7 @@ func _apply_harvest(cell: Vector2i, crop_id: StringName) -> void:
 	EventBus.crop_harvested.emit(crop_id, cell)
 	EventBus.fx_requested.emit(&"leaf", cell)
 	AudioDirector.play_sfx("sfx_harvest_pop")
+	Platform.buzz(0.35, 18)
 
 
 func _interactable_candidate() -> Interactable:

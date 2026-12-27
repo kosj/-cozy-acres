@@ -182,6 +182,7 @@ func _place_corners() -> void:
 	_version.reset_size()
 	_version.position = size - _version.size - Vector2(20, 16)
 	# 가로 화면: 카드는 왼쪽(집이 가운데에 보이게). 세로 화면: 아래 가운데.
+	_hint.visible = _hint.text != ""  # 빈 줄이 카드를 키우지 않게
 	_card.reset_size()
 	var cs := _card.get_combined_minimum_size()
 	if size.x >= size.y * 1.2:
@@ -255,37 +256,84 @@ func _open_credits() -> void:
 	add_child(credits)
 
 
-## 시작 단추: 저장이 있으면 "이어 하기(날짜)"와 "새 게임", 없으면 "시작하기".
-func _build_actions(confirming_new := false) -> void:
+func _ask_new() -> void:
+	_ask(tr("저장된 게임을 지우고 새로 시작할까요?"), tr("새로 시작"), func() -> void: _start(true))
+
+
+## 시작 단추 자리에 물음과 [하기] [취소]를 놓는다.
+func _ask(question: String, yes: String, action: Callable) -> void:
+	_clear_actions()
+	var q := Look.body(question, Look.SIZE_L)
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_actions.add_child(q)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	_actions.add_child(row)
+	var primary := _action_button(yes, action, &"PrimaryButton")
+	row.add_child(primary)
+	row.add_child(_action_button(tr("취소"), _build_actions, &""))
+	primary.grab_focus.call_deferred()
+	_place_corners.call_deferred()
+
+
+## 카드 높이를 바로 잴 수 있게 옛 단추를 먼저 떼어 낸다.
+func _clear_actions() -> void:
 	for c in _actions.get_children():
+		_actions.remove_child(c)
 		c.queue_free()
+
+
+## 시작 단추: 저장이 있으면 "이어 하기(날짜)"와 "새 게임", 없으면 "시작하기". 그 아래 백업 불러오기.
+func _build_actions() -> void:
+	_clear_actions()
 	var primary: Button
-	if confirming_new:
-		var q := Look.body(tr("저장된 게임을 지우고 새로 시작할까요?"), Look.SIZE_L)
-		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_actions.add_child(q)
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 14)
-		_actions.add_child(row)
-		primary = _action_button(tr("새로 시작"), func() -> void: _start(true), &"PrimaryButton")
-		row.add_child(primary)
-		row.add_child(_action_button(tr("취소"), func() -> void: _build_actions(), &""))
-	elif SaveGame.has_save():
+	if SaveGame.has_save():
 		primary = _action_button(tr("이어 하기"), func() -> void: _start(false), &"PrimaryButton")
 		_actions.add_child(primary)
 		var clock := SaveGame.peek_clock()
 		if not clock.is_empty():
-			var date := Look.hand(tr("{year}년차 {season} {day}일").format({
+			var when := tr("{year}년차 {season} {day}일").format({
 				"year": int(clock.get("year", 1)), "season": GameClock.season_name(int(clock.get("season", 0))), "day": int(clock.get("day", 1)),
-			}), Look.SIZE_M, Look.INK_SOFT)
+			})
+			# 하루 중간에 남긴 저장이면 몇 시부터 이어지는지도 적는다.
+			if clock.has("minutes"):
+				when += "  %02d:%02d" % [int(clock["minutes"]) / 60 % 24, int(clock["minutes"]) % 60]
+			var date := Look.hand(when, Look.SIZE_M, Look.INK_SOFT)
 			date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_actions.add_child(date)
-		_actions.add_child(_action_button(tr("새 게임"), func() -> void: _build_actions(true), &""))
+		_actions.add_child(_action_button(tr("새 게임"), _ask_new, &""))
 	else:
 		primary = _action_button(tr("시작하기"), func() -> void: _start(true), &"PrimaryButton")
 		_actions.add_child(primary)
+	var load_file := _action_button(tr("저장 파일 불러오기"), _import, &"LinkButtonFlat")
+	load_file.custom_minimum_size.y = 40.0
+	_actions.add_child(load_file)
+	if SaveGame.is_broken():
+		_hint.text = tr("저장 파일이 망가져 읽을 수 없어요.\n백업해 둔 파일이 있으면 불러와 주세요.")
 	primary.grab_focus.call_deferred()
+	_place_corners.call_deferred()
+
+
+## 백업해 둔 저장 파일을 골라 이어 한다. 하던 저장이 있으면 바꿔도 되는지 먼저 묻는다.
+func _import() -> void:
+	SaveGame.pick_file(func(text: String) -> void:
+		if _starting or not is_inside_tree():
+			return
+		if SaveGame.parse(text).is_empty():
+			_hint.text = tr("Cozy Acres 저장 파일이 아니에요.")
+			_place_corners.call_deferred()
+			return
+		_hint.text = ""
+		if SaveGame.has_save():
+			_ask(tr("지금 저장을 이 파일로 바꿀까요?"), tr("바꾸기"), _use_file.bind(text))
+		else:
+			_use_file(text))
+
+
+func _use_file(text: String) -> void:
+	_hint.text = tr("저장 파일을 불러왔어요.") if SaveGame.import_text(text) else tr("저장하지 못했어요. 저장 공간이 남아 있는지 확인해 주세요")
+	_build_actions()
 
 
 func _action_button(text: String, action: Callable, variation: StringName) -> Button:
@@ -310,6 +358,7 @@ func _start(fresh: bool) -> void:
 	for c in _actions.get_children():
 		c.queue_free()
 	_hint.text = tr("불러오는 중…")
+	_hint.visible = true
 	# 다음 프레임에 전환해야 "불러오는 중" 글자가 먼저 그려진다.
 	await get_tree().process_frame
 	if fresh:

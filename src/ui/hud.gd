@@ -2,17 +2,17 @@ extends Control
 ## 화면 정보. 오른쪽 위 일력(날짜·시각·돈·기력), 왼쪽 위 주민 수첩 버튼과 할 일 꼬리표,
 ## 아래 가운데 핫바와 행동 안내, 위 가운데 알림 쪽지. 모양은 docs/ui-design.md.
 
-const TOAST_SECONDS := 2.4
 const MARGIN := 18.0
+## 알림 쪽지의 가장 넓은 너비(이보다 길면 줄을 바꾼다)와, 버튼 줄과 일력 사이가 이보다 좁으면 그 아래로 내리는 너비
+const TOAST_WIDTH := 480.0
+const TOAST_ROOM := 300.0
 
 var _calendar: CalendarBlock
 var _hotbar: Hotbar
 var _prompt: PanelContainer
 var _prompt_key: InkIcon
 var _prompt_label: Label
-var _toast: PanelContainer
-var _toast_label: Label
-var _toast_tween: Tween
+var _toast: ToastStack
 var _menu: Button
 var _bag: Button
 var _journal: Button
@@ -77,13 +77,9 @@ func _ready() -> void:
 	prow.add_child(_prompt_label)
 	add_child(_prompt)
 
-	_toast = PanelContainer.new()
-	_toast.theme_type_variation = &"SlipPanel"
-	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_label = Look.body("", Look.SIZE_M)
-	_toast.add_child(_toast_label)
-	_toast.modulate.a = 0.0
+	_toast = ToastStack.new()
 	_toast.z_index = 9  # 창(z 8) 위에도 보이게
+	_toast.reshaped.connect(_place_toast)
 	add_child(_toast)
 
 	_pack_chip = PanelContainer.new()
@@ -131,7 +127,7 @@ func _process(delta: float) -> void:
 
 ## 세로 화면: 알림이 떠 있는 동안 창이 열리거나 닫히면(게임이 멈추거나 풀리면) 알림 자리를 다시 잡는다.
 func _notification(what: int) -> void:
-	if (what == NOTIFICATION_PAUSED or what == NOTIFICATION_UNPAUSED) and is_node_ready() and Platform.is_portrait() and _toast.modulate.a > 0.0:
+	if (what == NOTIFICATION_PAUSED or what == NOTIFICATION_UNPAUSED) and is_node_ready() and Platform.is_portrait() and _toast.is_showing():
 		_place_toast.call_deferred()
 
 
@@ -253,23 +249,22 @@ func _place_prompt() -> void:
 
 
 func _place_toast() -> void:
+	# 왼쪽 위 버튼 줄과 오른쪽 위 일력 사이에 띄운다. 긴 글은 그 폭에서 줄을 바꿔 일력과 할 일 꼬리표를 가리지 않는다.
+	var left := _pause.position.x + _pause.size.x + 12.0
+	var right := _calendar.position.x - 12.0
+	var beside := not Platform.is_portrait() and right - left >= TOAST_ROOM
+	_toast.max_width = minf(TOAST_WIDTH, right - left if beside else size.x - MARGIN * 2.0)
 	_toast.reset_size()
-	# 세로 화면 위쪽은 일력과 할 일 꼬리표가 차지하므로 행동 안내 위에 띄운다(엄지 가까이).
-	var top := MARGIN + 4.0
 	var x := (size.x - _toast.size.x) * 0.5
-	if Platform.is_portrait() and _dialogs_open():
-		# 창이 열려 있으면 창 버튼을 가리지 않게 버튼 줄 바로 아래(위쪽)에 띄운다.
-		top = MARGIN + _menu.size.y + 12.0
-	elif Platform.is_portrait():
+	var top := MARGIN + 4.0
+	if beside:
+		x = clampf(x, left, right - _toast.size.x)
+	elif Platform.is_portrait() and not _dialogs_open():
+		# 세로 화면 위쪽은 일력과 할 일 꼬리표가 차지하므로 행동 안내 위에 띄운다(엄지 가까이).
 		top = _hotbar.position.y - 44.0 - 56.0 - _toast.size.y - 16.0
 	else:
-		# 왼쪽 위 버튼 줄과 오른쪽 위 일력 사이에 들어가면 그 사이 가운데, 아니면 버튼 줄 아래로 내린다.
-		var left := _pause.position.x + _pause.size.x + 12.0
-		var right := _calendar.position.x - 12.0
-		if _toast.size.x <= right - left:
-			x = clampf(x, left, right - _toast.size.x)
-		else:
-			top = MARGIN + _menu.size.y + 12.0
+		# 창이 열려 있으면 창 버튼을 가리지 않게 버튼 줄 바로 아래(위쪽)에 띄운다.
+		top = MARGIN + _menu.size.y + 12.0
 	_toast.position = Vector2(x, top)
 
 
@@ -284,22 +279,10 @@ func _on_prompt_changed(text: String) -> void:
 	_place_prompt.call_deferred()
 
 
+## 빈 글이 오면 떠 있는 알림을 모두 걷는다.
 func _show_toast(text: String) -> void:
-	if _toast_tween:
-		_toast_tween.kill()
 	if text.is_empty():
-		_toast.modulate.a = 0.0
+		_toast.clear()
 		return
-	_toast_label.text = Locale.josa(text)
 	AudioDirector.play_ui("ui_notify")
-	_place_toast()
-	var rest := _toast.position.y
-	_toast.position.y = rest - 10.0
-	_toast.modulate.a = 0.0
-	# 창이 열려 게임이 멈춰 있어도 알림은 사라져야 한다.
-	_toast_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_toast_tween.set_parallel(true)
-	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.12)
-	_toast_tween.tween_property(_toast, "position:y", rest, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_toast_tween.chain().tween_interval(TOAST_SECONDS)
-	_toast_tween.chain().tween_property(_toast, "modulate:a", 0.0, 0.4)
+	_toast.push(Locale.josa(text))
