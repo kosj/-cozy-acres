@@ -248,6 +248,12 @@ func _ready() -> void:
 						{"name": "마늘", "count": 3, "subtotal": 180},
 					], "total": 600, "money": 1240, "weather": "맑음", "tomorrow": "비",
 				})
+			"crop":
+				# 축제에 낼 작물 고르기: --location=town --season=2 --day=22 --time=12 --ui=crop (수박 잔치는 --season=1 --day=20)
+				for id: StringName in [&"potato", &"pumpkin", &"corn", &"watermelon"]:
+					Inventory.add_item(id, 2)
+				Inventory.select(0)
+				(farm.get_node("Npcs/sol") as Npc).call("_festival_crop", dialogs, Festivals.today()["id"])
 			"year":
 				# 한 해를 보낸 새해 아침의 돌아보기 창
 				GameClock.year = 2
