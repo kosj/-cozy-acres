@@ -96,6 +96,7 @@ func _ready() -> void:
 		_prompt_key.kind = InkIcon.Kind.TAP if Platform.is_touch else InkIcon.Kind.KEY
 		_prompt_key.text = Platform.button_name(&"interact")
 		_layout.call_deferred())
+	EventBus.stage_changed.connect(_on_stage)
 	resized.connect(_layout)
 	_on_prompt_changed("")
 	# 처음 며칠 "할 일" 꼬리표(주민 버튼에 매달려 있다)
@@ -129,6 +130,15 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if (what == NOTIFICATION_PAUSED or what == NOTIFICATION_UNPAUSED) and is_node_ready() and Platform.is_portrait() and _toast.is_showing():
 		_place_toast.call_deferred()
+
+
+## 축제 놀이 동안은 일력만 남기고 비켜난다.
+func _on_stage(playing: bool) -> void:
+	for c: Control in [_menu, _bag, _journal, _pause, _hotbar]:
+		c.visible = not playing
+	for c in get_children():
+		if c is Tutorial:
+			c.modulate.a = 0.0 if playing else 1.0
 
 
 func _dialogs_open() -> bool:

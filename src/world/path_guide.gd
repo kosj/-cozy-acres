@@ -529,7 +529,7 @@ func _build_visuals() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	var want := _ready_grid and is_enabled() and _player != null and not World.is_busy()
+	var want := _ready_grid and is_enabled() and _player != null and _player.get("playing") == null and not World.is_busy()
 	if want:
 		_repath_t -= delta
 		var moved := _path_from.distance_to(_player.global_position) if _path_from != Vector3.INF else INF

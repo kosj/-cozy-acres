@@ -37,6 +37,8 @@ var _visual: Node3D
 var _anim: AnimationPlayer
 var _body: AnimatableBody3D
 var _walk_t := 0.0
+## 축제 놀이에서 시키는 걷는 빠르기(m/s). 0이면 서 있다.
+var _stage_speed := 0.0
 
 
 func _ready() -> void:
@@ -134,7 +136,7 @@ func _process(delta: float) -> void:
 		_next += 1
 	if _hold > 0.0:
 		_hold -= delta
-		_animate(false, delta)
+		_animate(_stage_speed > 0.0, delta, _stage_speed)
 		_turn(delta)
 		return
 	var walking := not _route.is_empty()
@@ -226,8 +228,31 @@ func stand_at(pos: Vector3, face: Vector3) -> void:
 	_hold = 9999.0
 
 
+## 축제 춤: 놀이가 프레임마다 자리·보는 쪽·뛰는 높이를 정한다(resume_day 로 되돌린다).
+func perform(pos: Vector3, face: Vector3, speed: float, height: float) -> void:
+	if not visible or not _route.is_empty():
+		stand_at(pos, face)
+	_hold = 9999.0
+	_stage_speed = speed
+	global_position = Vector3(pos.x, 0.0, pos.z)
+	face.y = 0.0
+	if face.length() > 0.01:
+		_facing = face.normalized()
+	_visual.position.y = height
+
+
+## 기뻐서 폴짝 뛴다.
+func hop(height: float) -> void:
+	var tw := create_tween()
+	for k in 2:
+		tw.tween_property(_visual, "position:y", height, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_visual, "position:y", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
 func resume_day() -> void:
 	_hold = 0.0
+	_stage_speed = 0.0
+	_visual.position.y = 0.0
 	_plan_day()
 
 
@@ -335,12 +360,7 @@ func interact(player: Node3D) -> void:
 			0:
 				await _talk(dialogs)
 			1:
-				var res := Festivals.play_host(Inventory.selected)
-				for l: String in res["lines"]:
-					await dialogs.show_dialogue(data, l)
-				if res["toast"] != "":
-					AudioDirector.play_ui("ui_quest_done")
-					EventBus.toast.emit(res["toast"])
+				await _festival_game(dialogs, player as Player)
 			2:
 				if can_give:
 					await _gift(dialogs, item)
@@ -547,6 +567,39 @@ func _romance(dialogs: Node, item: ItemData) -> void:
 		EventBus.toast.emit(tr("%s이(가) 청혼을 받아들였어요! %d일 뒤 마을 광장에서 혼례를 올려요") % [tr(data.display_name), Romance.days_to_wedding()])
 
 
+## 축제 놀거리: 할 수 있으면 놀이(FestivalGame) 한 판을 하고, 그 점수로 보상을 받는다.
+func _festival_game(dialogs: Node, player: Player) -> void:
+	var slot := Inventory.selected
+	var why := Festivals.why_not(slot)
+	if why != "":
+		await dialogs.show_dialogue(data, why)
+		return
+	var id: StringName = Festivals.today()["id"]
+	var wish := -1
+	if id == &"stars":
+		var wishes := PackedStringArray()
+		for w: Array in Festivals.WISHES:
+			wishes.append(tr(w[0]))
+		wish = await dialogs.choose(data, tr("등에 무슨 소원을 적을까요?"), wishes)
+		if wish < 0:
+			return  # 창을 닫았으면 다음에 다시 고른다
+	else:
+		await dialogs.show_dialogue(data, tr(Festivals.RULES[id]))
+	var item := Inventory.item_at(slot)
+	var score: float = await FestivalGame.begin(player, id, item).finished
+	# 놀이 동안 가방에서 자리를 바꿨을 수 있다: 보태기로 한 작물을 다시 찾는다
+	if id in [&"melon", &"harvest"] and Inventory.item_at(slot) != item:
+		slot = range(Inventory.SIZE).find_custom(func(i: int) -> bool: return Inventory.item_at(i) == item)
+		if slot < 0:
+			return
+	var res := Festivals.play_host(slot, score, wish)
+	for l: String in res["lines"]:
+		await dialogs.show_dialogue(data, l)
+	if res["toast"] != "":
+		AudioDirector.play_ui("ui_quest_done")
+		EventBus.toast.emit(res["toast"])
+
+
 func _giftable(item: ItemData) -> bool:
 	return item != null and item.is_giftable()
 
@@ -619,12 +672,12 @@ func _turn(delta: float) -> void:
 	_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(_facing.x, _facing.z), 1.0 - exp(-10.0 * delta))
 
 
-func _animate(walking: bool, delta: float) -> void:
+func _animate(walking: bool, delta: float, speed: float = 0.0) -> void:
 	if _anim:
 		var want := &"walk" if walking else &"idle"
 		if _anim.has_animation(want) and _anim.current_animation != want:
 			_anim.play(want, 0.25)
-		_anim.speed_scale = data.walk_speed / data.walk_anim_speed if walking else 1.0
+		_anim.speed_scale = (speed if speed > 0.0 else data.walk_speed) / data.walk_anim_speed if walking else 1.0
 		return
 	# 임시 모습: 걸을 때 통통 튄다.
 	_walk_t = _walk_t + delta * 9.0 if walking else 0.0

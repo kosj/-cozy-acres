@@ -486,9 +486,6 @@ msgstr "Dance together"
 msgid "수박 잔치"
 msgstr "Watermelon Feast"
 
-msgid "잔치에 작물 보태기"
-msgstr "Add a crop to the feast"
-
 msgid "수확 품평회"
 msgstr "Harvest Fair"
 

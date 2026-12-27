@@ -114,6 +114,7 @@ func reset_state() -> void:
 	Buildings.reset()
 	WinterDays.reset()
 	Hints.reset()
+	YearBook.reset()
 	weather = SUNNY
 	tomorrow = SUNNY
 	location = &""
@@ -504,6 +505,11 @@ func _on_day_ended(_finished_day: int) -> void:
 			"tomorrow": weather_name(tomorrow),
 		})
 		await EventBus.day_summary_closed
+	if YearBook.is_new_year():
+		if not auto_continue:
+			EventBus.show_year_review.emit(YearBook.review())
+			await EventBus.year_review_closed
+		YearBook.begin_year()
 	SaveGame.save()
 	_place_player(&"wake")
 	_busy = false

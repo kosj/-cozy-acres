@@ -516,6 +516,46 @@ def sfx_harvest_pop():
     return norm(trim(room(x, 0.12, 0.1)), -4)
 
 
+def sfx_drum_deong():
+    """축제 북 "덩": 낮은 가죽 울림(음이 살짝 떨어진다) + 채가 닿는 소리."""
+    d = 0.9
+    t = t_axis(d)
+    f = 78 + 34 * np.exp(-t / 0.045)
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.22)
+    skin = modes(d, [168, 236, 305], [0.12, 0.08, 0.06], [0.35, 0.2, 0.12])
+    x = mix(body, skin)
+    place(x, lp(noise(0.03), 1400) * env_exp(0.03, 0.007) * 0.5, 0)
+    return norm(trim(room(x, 0.3, 0.14)), -5)
+
+
+def sfx_drum_tak():
+    """축제 북테 "딱": 짧은 나무 소리."""
+    d = 0.25
+    x = modes(d, [820, 1370, 2240], [0.035, 0.022, 0.012], [1.0, 0.5, 0.25])
+    place(x, bp(noise(0.012), 1500, 6000) * env_exp(0.012, 0.003) * 0.6, 0)
+    return norm(trim(room(x, 0.2, 0.12)), -9)
+
+
+def sfx_spit():
+    """수박씨 "퉤": 입술 터지는 소리 + 짧은 바람."""
+    d = 0.22
+    x = silence(d)
+    place(x, pop(420, 190, 0.04, 0.7), 0)
+    w = bp(noise(0.1), 900, 5200) * env_exp(0.1, 0.022)
+    place(x, w * 0.7, 0.012)
+    return norm(trim(room(x, 0.08, 0.06)), -7)
+
+
+def _lantern(n):
+    """소원 등이 떠오르는 소리: 작은 종 두 음과 숨 같은 바람. 5음계의 n 번째 음."""
+    f = note([74, 76, 79, 81, 83, 86][n])
+    d = 1.6
+    x = mix(glock(f, d, 0.7), glock(f * 1.5, d, 0.22))
+    t = t_axis(0.7)
+    place(x, bp(noise(0.7), 500, 1600) * np.sin(np.pi * t / 0.7) ** 2 * 0.05, 0)
+    return norm(trim(room(x, 0.45, 0.3)), -12)
+
+
 def sfx_eat():
     """작물을 두 번 베어 무는 소리: 아삭한 알갱이 + 낮은 턱 울림, 끝에 꿀꺽."""
     d = 0.75
@@ -741,13 +781,15 @@ def main():
     k = args.kenney
     only = set(filter(None, args.only.split(",")))
 
+    # Kenney 폴더가 없으면(합성한 소리만 --only 로 만들 때) 빈 소리로 둔다.
+    load = load_ext if os.path.isdir(k) else (lambda _path: np.tile(np.r_[np.zeros(4000), np.ones(400)], 12))
     kn = {
-        "coin": load_ext(f"{k}/Starter-Kit-3D-Platformer/sounds/coin.ogg"),
-        "land": load_ext(f"{k}/Starter-Kit-3D-Platformer/sounds/land.ogg"),
-        "rotate": load_ext(f"{k}/Starter-Kit-City-Builder/sounds/rotate.ogg"),
-        "birds": load_ext(f"{k}/Starter-Kit-City-Builder/sounds/ambience.ogg"),
-        "walk_soft": load_ext(f"{k}/Starter-Kit-3D-Platformer/sounds/walking.ogg"),
-        "walk_hard": load_ext(f"{k}/Starter-Kit-FPS/sounds/walking.ogg"),
+        "coin": load(f"{k}/Starter-Kit-3D-Platformer/sounds/coin.ogg"),
+        "land": load(f"{k}/Starter-Kit-3D-Platformer/sounds/land.ogg"),
+        "rotate": load(f"{k}/Starter-Kit-City-Builder/sounds/rotate.ogg"),
+        "birds": load(f"{k}/Starter-Kit-City-Builder/sounds/ambience.ogg"),
+        "walk_soft": load(f"{k}/Starter-Kit-3D-Platformer/sounds/walking.ogg"),
+        "walk_hard": load(f"{k}/Starter-Kit-FPS/sounds/walking.ogg"),
     }
     sfx = {
         "sfx_tool_swing": sfx_tool_swing, "sfx_hoe_till": sfx_hoe_till, "sfx_hoe_till_rock": sfx_hoe_till_rock,
@@ -767,6 +809,8 @@ def main():
         "sfx_door_open": sfx_door_open, "sfx_door_close": sfx_door_close, "sfx_bed_sleep": sfx_bed_sleep,
         "sfx_rooster": sfx_rooster, "sfx_bird_chirp": sfx_bird_chirp, "sfx_bush_rustle": sfx_bush_rustle,
         "sfx_splash_small": sfx_splash_small, "sfx_chest_open": sfx_chest_open,
+        "sfx_drum_deong": sfx_drum_deong, "sfx_drum_tak": sfx_drum_tak, "sfx_spit": sfx_spit,
+        "sfx_lantern_a": lambda: _lantern(0), "sfx_lantern_b": lambda: _lantern(2), "sfx_lantern_c": lambda: _lantern(4),
     }
     # 발소리: 흙길·풀은 Kenney 부드러운 발소리 + 합성, 돌·나무는 Kenney 딱딱한 발소리
     soft = slice_steps(kn["walk_soft"])

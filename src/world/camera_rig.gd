@@ -14,9 +14,23 @@ extends Node3D
 ## 세로 화면에서는 보이는 가로 폭이 좁아지므로 조금 멀리서 본다.
 @export var portrait_distance_scale: float = 1.35
 
+## 하늘을 올려다볼 때의 눈높이·뒤로 물러난 거리·올려다보는 각도·시야각
+const LOOK_UP_HEIGHT := 2.0
+const LOOK_UP_BACK := 9.5
+const LOOK_UP_DEGREES := 10.0
+const LOOK_UP_FOV := 52.0
+
 @onready var _cam: Camera3D = $Camera3D
 
 var _target: Node3D
+## 축제 놀이가 정한 볼 자리(null 이면 대상을 따라간다)
+var _focus: Variant = null
+## 0 = 평소 내려다보기, 1 = 사람 눈높이에서 하늘을 올려다보기(별빛 축제)
+var _lift := 0.0
+var _lift_to := 0.0
+## 놀이 무대가 화면 너비에 다 들어오도록 비출 폭(m)과, 거기까지 물러난 정도(0~1)
+var _stage_width := 0.0
+var _stage := 0.0
 
 
 func _ready() -> void:
@@ -29,9 +43,35 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _target:
+	if _focus != null:
+		global_position = global_position.lerp(_focus, 1.0 - exp(-follow_sharpness * 0.4 * delta))
+	elif _target:
 		var w := 1.0 - exp(-follow_sharpness * delta)
 		global_position = global_position.lerp(_follow_point(), w)
+	var stage_to := 1.0 if _focus != null else 0.0
+	if not is_equal_approx(_lift, _lift_to) or not is_equal_approx(_stage, stage_to):
+		_lift = move_toward(_lift, _lift_to, delta / 2.4)
+		_stage = move_toward(_stage, stage_to, delta / 0.9)
+		_apply_offset()
+
+
+## 그 자리를 비춘다(release 할 때까지 대상을 따라가지 않는다). width: 화면 너비에 꼭 들어와야 하는 폭(m).
+## 세로 화면은 좁아서 그만큼 뒤로 물러난다.
+func look_at_point(p: Vector3, width: float = 0.0) -> void:
+	_focus = p
+	if width > 0.0:
+		_stage_width = width
+
+
+## 그 자리 뒤에서 하늘을 올려다본다.
+func look_up_from(p: Vector3) -> void:
+	_focus = p
+	_lift_to = 1.0
+
+
+func release() -> void:
+	_focus = null
+	_lift_to = 0.0
 
 
 ## 플레이어는 물리 사이를 이은 화면 자리를 따라간다(걸을 때 덜컥거리지 않게).
@@ -59,6 +99,12 @@ func _apply_offset() -> void:
 	var d := distance
 	if Platform.is_portrait():
 		d *= portrait_distance_scale
+	if _stage > 0.0:
+		var view := get_viewport().get_visible_rect().size
+		var fit := _stage_width / (2.0 * tan(deg_to_rad(fov) * 0.5) * view.x / maxf(view.y, 1.0))
+		d = lerpf(d, maxf(d, fit), smoothstep(0.0, 1.0, _stage))
 	rotation = Vector3(0.0, deg_to_rad(yaw_degrees), 0.0)
-	_cam.position = Vector3(0.0, sin(pitch) * d, cos(pitch) * d)
-	_cam.rotation = Vector3(-pitch, 0.0, 0.0)
+	var u := smoothstep(0.0, 1.0, _lift)
+	_cam.position = Vector3(0.0, sin(pitch) * d, cos(pitch) * d).lerp(Vector3(0.0, LOOK_UP_HEIGHT, LOOK_UP_BACK), u)
+	_cam.rotation = Vector3(lerpf(-pitch, deg_to_rad(LOOK_UP_DEGREES), u), 0.0, 0.0)
+	_cam.fov = lerpf(fov, LOOK_UP_FOV, u)

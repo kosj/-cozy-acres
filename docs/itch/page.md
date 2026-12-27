@@ -39,7 +39,8 @@ itch.io 페이지는 영어로 둔다. 입력값 전체는 출시 때 만든 `00
 - 길에서 온 하얀 진돗개 강아지에게 이름을 지어 주고 날마다 쓰다듬어요.
 - 장독대·청사초롱·솟대·평상으로 마당을 꾸미고, 이장 솔과 함께 마을에 꽃밭·솟대·정자를 세워요.
 - 여름엔 윤슬네 낚시 대회, 겨울엔 꽁꽁 언 연못에서 얼음낚시.
-- 계절마다 하루, 광장에서 축제가 열려요: 꽃 축제, 수박 잔치, 수확 품평회, 밤하늘 별빛 축제.
+- 계절마다 하루, 광장에서 축제가 열려요: 북소리에 맞춰 춤추는 꽃 축제, 수박씨 멀리 뱉기 수박 잔치, 작물을 뽐내는 수확 품평회, 밤하늘에 소원 등을 띄우는 별빛 축제.
+- 새해 아침에는 지난 한 해를 한 장으로 돌아봐요.
 - 게시판 부탁을 들어주고, 목수 바우에게 도구를 손보고 스프링클러를 만들어 달라고 해요.
 - 바우에게 맡겨 무너진 온실을 다시 세우면 겨울에도 농사를 지어요.
 - 겨울에는 집 앞에 눈사람을 만들고, 마을 김장을 거들고, 동지에는 이웃에게 팥죽을 날라요.
@@ -74,7 +75,8 @@ VILLAGE
 - Dodam the mail carrier fills your mailbox every morning: festival invitations, birthday reminders and your neighbors' recipes.
 - Grab a bowl of noodles at Yunseul's shop, and help with requests on the notice board.
 - Help Sol, the village chief, build flower beds, a village gate and a pavilion.
-- A festival in the square every season: the Flower Festival, the Watermelon Feast, the Harvest Fair and the Starlight Festival at night.
+- A festival to play in the square every season: dance to the drum at the Flower Festival, spit seeds at the Watermelon Feast, show off your crop at the Harvest Fair, and float wish lanterns at the Starlight Festival at night.
+- Look back on your year on a single page every New Year's morning.
 - In winter, build a snowman, help with kimchi-making day and deliver red bean porridge on the solstice.
 
 COZY BY DESIGN

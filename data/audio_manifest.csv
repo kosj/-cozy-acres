@@ -80,3 +80,9 @@ sfx_dog_happy,animal,sfx/sfx_dog_happy.wav,varco,0,1.2,,"Happy whimpering of a s
 sfx_letter_open,ui,sfx/sfx_letter_open.wav,varco,0,1.15,,"Soft rustling of a paper letter being unfolded",done
 sfx_cook,home,sfx/sfx_cook.wav,varco,0,1.4,,"Sizzle and gentle bubbling sounds from an iron pot",done
 sfx_mailbox,home,sfx/sfx_mailbox.wav,varco,0,0.5,,"Opening a small wooden mailbox lid with a light creak",done
+sfx_drum_deong,festival,sfx/sfx_drum_deong.wav,synth,0,0.9,,"Korean buk drum, deep leather boom with a stick tap, short festival beat",placeholder
+sfx_drum_tak,festival,sfx/sfx_drum_tak.wav,synth,0,0.3,,"Korean buk drum rim tap, dry short wood knock",placeholder
+sfx_spit,festival,sfx/sfx_spit.wav,synth,0,0.3,,"Comical watermelon seed spit, lip pop and tiny puff of air",placeholder
+sfx_lantern_a,festival,sfx/sfx_lantern_a.wav,synth,0,1.6,,"Sky lantern floating up, two soft bell notes and a breath of wind",placeholder
+sfx_lantern_b,festival,sfx/sfx_lantern_b.wav,synth,0,1.6,,"Sky lantern floating up, two soft bell notes and a breath of wind, higher",placeholder
+sfx_lantern_c,festival,sfx/sfx_lantern_c.wav,synth,0,1.6,,"Sky lantern floating up, two soft bell notes and a breath of wind, highest",placeholder

@@ -74,6 +74,12 @@ var _phys_now := Vector3.ZERO
 var _yaw_target := 0.0
 ## 지금 하고 있는 낚시(없으면 null). 사용·행동 버튼은 여기로 가고, 움직이면 줄을 감는다.
 var fishing: FishingSession
+## 지금 하고 있는 축제 놀거리(없으면 null). 사용·행동 버튼은 여기로 가고, 자리·보는 쪽은 놀이가 정한다.
+var playing: FestivalGame
+## 놀이가 시키는 뛰는 높이
+var stage_hop := 0.0
+## 놀이가 시키는 걷는 빠르기(m/s, 춤출 때). 0이면 서 있다.
+var stage_speed := 0.0
 var _mouse_cell := Vector2i.ZERO
 
 
@@ -100,6 +106,7 @@ func _ready() -> void:
 		# 핫바에서 고른 도구를 손에 들고 다닌다(세워 들거나 옆에 들고).
 		EventBus.hotbar_selected.connect(_sync_carry.unbind(1))
 		Inventory.changed.connect(_sync_carry)
+		EventBus.stage_changed.connect(func(_on: bool) -> void: _sync_carry())
 		_sync_carry(true)
 	# 밤길을 비추는 허리춤 초롱
 	var lantern := PlayerLantern.new()
@@ -118,7 +125,7 @@ func _sync_carry(instant: bool = false) -> void:
 	if _rig == null:
 		return
 	var item := Inventory.selected_item()
-	_rig.carry(item.tool if item and item.kind == ItemData.Kind.TOOL else -1, instant)
+	_rig.carry(item.tool if item and item.kind == ItemData.Kind.TOOL and playing == null else -1, instant)
 
 
 ## 검수용: 그 도구를 든 채(바로) 서 있거나 걷는 모습을 본다(tests/anim_sheet.gd).
@@ -129,7 +136,7 @@ func debug_carry(tool: int) -> void:
 
 
 func is_busy() -> bool:
-	return _busy > 0.0 or fishing != null
+	return _busy > 0.0 or fishing != null or playing != null
 
 
 ## 낚싯대 끝(줄이 시작하는 곳, 월드). 낚싯대가 없으면 머리 위쯤.
@@ -211,6 +218,14 @@ func face_direction(dir: Vector3) -> void:
 	_update_facing_cell(true)
 
 
+## 그 방향으로 부드럽게 돌아선다(축제 놀이).
+func turn_to(dir: Vector3) -> void:
+	dir.y = 0.0
+	if dir.length() > 0.01:
+		facing = dir.normalized()
+		_yaw_target = atan2(facing.x, facing.z)
+
+
 ## 동작을 재생하고, 효과가 일어나는 순간에 effect 를 부른다. 그동안 손에 tool 을 든다.
 func _act(anim: StringName, tool: int, effect: Callable) -> void:
 	velocity = Vector3.ZERO
@@ -267,7 +282,7 @@ func _process(delta: float) -> void:
 	_smooth_visual(delta)
 	# 건물이 주인공을 가리면 그 둘레를 비워 보이게 한다(building.gdshader)
 	RenderingServer.global_shader_parameter_set(&"see_through_at", view_position() + Vector3(0, 0.9, 0))
-	var speed := Vector2(velocity.x, velocity.z).length()
+	var speed := Vector2(velocity.x, velocity.z).length() if playing == null else stage_speed
 	if _busy > 0.0:
 		pass  # 한 번 하는 동작이 재생 중
 	elif speed > run_above and _anim and _anim.has_animation(ANIM_RUN):
@@ -290,6 +305,9 @@ func _process(delta: float) -> void:
 
 ## 누르는 순간: 지금 할 수 있으면 하고, 동작이 곧 끝나면 기억해 둔다.
 func _press(what: StringName) -> void:
+	if playing:
+		playing.press()
+		return
 	if _busy > 0.0 and fishing == null:
 		if _busy <= BUFFER_SECONDS:
 			_queued = what
@@ -303,7 +321,7 @@ func _press(what: StringName) -> void:
 
 ## 동작이 끝난 뒤: 미리 누른 것을 하고, 누른 채로 있으면 같은 일을 다음 칸에 이어 한다.
 func _keep_working() -> void:
-	if _busy > 0.0 or fishing:
+	if _busy > 0.0 or fishing or playing:
 		return
 	if _queued != &"":
 		var what := _queued
@@ -371,6 +389,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# 축제 놀이 동안은 놀이가 자리를 정한다
+	if playing:
+		velocity = Vector3.ZERO
+		return
 	var input := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if fishing and input.length() > 0.5:
 		fishing.cancel(tr("줄을 감았어요"))
@@ -401,7 +423,7 @@ func _smooth_visual(delta: float) -> void:
 		# 물리 밖에서 옮겨졌다(처음 놓기, 순간 이동): 이어 붙이지 않고 바로 그 자리
 		_phys_prev = global_position
 		_phys_now = global_position
-	_visual.position = view_position() - global_position
+	_visual.position = view_position() - global_position + Vector3(0, stage_hop if playing else 0.0, 0)
 	_visual.rotation.y = lerp_angle(_visual.rotation.y, _yaw_target, 1.0 - exp(-turn_sharpness * delta))
 
 
@@ -512,6 +534,9 @@ func _face_cell(cell: Vector2i) -> void:
 # ---------------------------------------------------------------- 도구
 
 func use_tool() -> void:
+	if playing:
+		playing.press()
+		return
 	if fishing:
 		fishing.press()
 		return
@@ -794,6 +819,9 @@ func _give(id: StringName, count: int) -> bool:
 # ---------------------------------------------------------------- 상호작용
 
 func interact() -> void:
+	if playing:
+		playing.press()
+		return
 	if fishing:
 		fishing.press()
 		return
@@ -894,6 +922,9 @@ func _interactable_candidate() -> Interactable:
 
 func _update_prompt() -> void:
 	var text := ""
+	if playing:
+		_prompt = ""
+		return
 	if grid:
 		var crop_cell: Variant = _harvest_candidate()
 		if crop_cell != null:
