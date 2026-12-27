@@ -58,6 +58,19 @@ jobs:
       - name: Translation test (Korean → English)
         run: godot --headless --path . res://tests/i18n_test.tscn
 
+      # 글자를 키운 휴대폰 화면(세로·가로)과 컴퓨터 화면에서 모든 창이 화면 안에 들어가는지, 글이 잘리지 않는지.
+      - name: UI fit test (every window on phone screens, both languages)
+        run: |
+          pids=""
+          for l in ko en; do
+            XDG_DATA_HOME="$RUNNER_TEMP/fit_$l" godot --headless --path . res://tests/ui_fit_test.tscn -- --lang=$l > fit_$l.log 2>&1 &
+            pids="$pids $!"
+          done
+          ok=0
+          for p in $pids; do wait $p || ok=1; done
+          grep -hE "FAIL|SCRIPT ERROR|UI FIT" fit_*.log || true
+          exit $ok
+
       # assets/의 모든 파일이 docs/licenses.md에 출처·라이선스와 함께 적혀 있는지, 글꼴에 모든 글자가 있는지.
       - name: Assets test (licenses, fonts)
         run: godot --headless --path . res://tests/assets_test.tscn

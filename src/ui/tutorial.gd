@@ -49,8 +49,10 @@ const NEWS := [
 ]
 const START_SEEDS := &"turnip_seeds"
 const WIDTH := 310.0
-## 꼬리표 안쪽 글 폭(왼쪽 구멍 자리 44px, 오른쪽 여백 16px을 뺀 값)
-const BODY_WIDTH := WIDTH - 60.0
+## 좁은 세로 화면에서 일력 옆에 들어가게 줄일 때의 가장 좁은 폭
+const MIN_WIDTH := 232.0
+## 꼬리표 폭에서 안쪽 글 폭을 뺀 값(왼쪽 구멍 자리 44px, 오른쪽 여백 16px)
+const BODY_PAD := 60.0
 ## 해낸 단계의 체크 표시를 보여 주는 시간(초)
 const CHECK_SECONDS := 1.0
 ## 마지막 카드("이제 자유롭게!")가 저절로 닫히는 시간(초)
@@ -436,7 +438,7 @@ func _build() -> void:
 	vbox.add_child(_content)
 	# 한글은 글자 사이에서도 줄이 바뀌므로 띄어쓰기 단위로 직접 줄을 나눈다(_wrap_words).
 	_body = Look.body("", Look.SIZE_S + 2)
-	_body.custom_minimum_size.x = BODY_WIDTH
+	_body.custom_minimum_size.x = WIDTH - BODY_PAD
 	_content.add_child(_body)
 	_off_button = Button.new()
 	_off_button.text = tr("안내 끄기")
@@ -458,6 +460,16 @@ func _build() -> void:
 	links.add_child(_off_button)
 
 	gui_input.connect(_on_gui_input)
+
+
+## 오른쪽에 room 만큼만 자리가 있다(세로 휴대폰에서는 일력이 바로 옆에 온다). HUD 가 화면 크기가 바뀔 때마다 부른다.
+func fit_width(room: float) -> void:
+	var w := clampf(room, MIN_WIDTH, WIDTH)
+	if is_equal_approx(w, custom_minimum_size.x):
+		return
+	custom_minimum_size.x = w
+	_body.custom_minimum_size.x = w - BODY_PAD
+	_refresh()
 
 
 func _on_gui_input(event: InputEvent) -> void:
@@ -496,7 +508,7 @@ func _refresh_text() -> void:
 		return
 	var s: Dictionary = _news_entry(news_now) if is_news() else STEPS[mini(step, STEPS.size() - 1)]
 	_title.text = tr(s["title"])
-	_body.text = _wrap_words(_fill(tr(s["text"])), _body, BODY_WIDTH)
+	_body.text = _wrap_words(_fill(tr(s["text"])), _body, custom_minimum_size.x - BODY_PAD)
 	var total := STEPS.size() - 1
 	if is_news():
 		_tag.text = tr("새 소식")

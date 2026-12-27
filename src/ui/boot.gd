@@ -189,6 +189,9 @@ func _place_corners() -> void:
 		_card.position = Vector2(maxf(24.0, size.x * 0.05), (size.y - cs.y) * 0.5)
 	else:
 		_card.position = Vector2((size.x - cs.x) * 0.5, size.y - cs.y - maxf(70.0, size.y * 0.06))
+	# 낮은 화면(가로 휴대폰)에서는 카드가 왼쪽 아래까지 내려와 단추와 겹치므로 단추를 카드 오른쪽으로 비킨다.
+	if Rect2(_card.position, cs).grow(6.0).intersects(Rect2(_credits_button.position, _credits_button.size)):
+		_credits_button.position.x = _card.position.x + cs.x + 14.0
 	_petals.position = Vector2(size.x * 0.5, -20.0)
 	_petals.emission_rect_extents = Vector2(size.x * 0.6, 10.0)
 
