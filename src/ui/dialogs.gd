@@ -53,6 +53,7 @@ func _ready() -> void:
 	add_child(_dim)
 	EventBus.open_shop.connect(open_shop)
 	EventBus.show_day_summary.connect(show_day_summary)
+	EventBus.show_year_review.connect(show_year_review)
 
 
 func is_open() -> bool:
@@ -301,6 +302,127 @@ func show_day_summary(summary: Dictionary) -> void:
 	EventBus.day_summary_closed.emit()
 
 
+# ---------------------------------------------------------------- 한 해 돌아보기
+
+## 계절마다 축제 놀이를 잘했을 때 붙는 이름(잘한 정도는 Festivals.GREAT)
+const FESTIVAL_HONORS := ["춤꾼", "수박씨 장사", "품평회 스타", "소원을 띄움"]
+
+
+## 새해 아침: 지난해에 한 일 한 장(YearBook.review).
+func show_year_review(r: Dictionary) -> void:
+	var panel := _begin(&"PagePanel")
+	_dim.color = DIM_NIGHT
+	var tall := Platform.is_portrait()
+	var vbox := _vbox(panel, 720.0, 10)
+	var width := vbox.custom_minimum_size.x
+	vbox.add_child(Look.hand(tr("%d년차를 돌아보며") % int(r["year"]), Look.SIZE_TITLE))
+	var title := Look.hand("", 26, Look.SEAL)
+	title.text = _wrap(tr("지난해의 이름: %s") % tr(String(r["title"])), title, 26, width - _Stamp.SIZE)
+	vbox.add_child(title)
+	vbox.add_child(_Rule.new())
+
+	var cols := BoxContainer.new()
+	cols.vertical = tall
+	cols.add_theme_constant_override("separation", 14 if tall else 30)
+	vbox.add_child(cols)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 5)
+	cols.add_child(list)
+	for row: Array in [[tr("출하로 번 돈"), Look.money(int(r["earned"]))], [tr("보낸 작물"), tr("모두 %d개") % int(r["crops"])],
+			[tr("낚은 물고기"), tr("%d마리") % int(r["fish"])], [tr("주운 채집물"), tr("모두 %d개") % int(r["forage"])],
+			[tr("만든 요리"), tr("%d그릇") % int(r["dishes"])], [tr("들어준 부탁"), tr("%d번") % int(r["requests"])],
+			[tr("이룬 목표"), tr("%d가지") % int(r["goals"])]]:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		list.add_child(h)
+		h.add_child(Look.body(row[0], 20))
+		h.add_child(_Leader.new())
+		h.add_child(Look.hand(row[1], 24))
+
+	# 그해의 사진 세 장: 가장 많이 보낸 작물, 가장 큰 물고기, 가장 가까운 이웃
+	var photos := HBoxContainer.new()
+	photos.add_theme_constant_override("separation", 12)
+	photos.alignment = BoxContainer.ALIGNMENT_CENTER
+	cols.add_child(photos)
+	var crop: StringName = r["top_crop"]
+	if crop != &"":
+		var it := ItemDB.item(crop)
+		photos.add_child(_year_photo(it.icon, tr("으뜸 작물"), "%s ×%d" % [tr(it.display_name), int(r["top_count"])]))
+	var fish: StringName = r["big_fish"]
+	if fish != &"":
+		var it := ItemDB.item(fish)
+		photos.add_child(_year_photo(it.icon, tr("가장 큰 물고기"), "%s %dcm" % [tr(it.display_name), int(r["big_cm"])]))
+	var friend: StringName = r["friend"]
+	if friend != &"":
+		var path := "res://assets/ui/portraits/%s.png" % friend
+		var face: Texture2D = load(path) if ResourceLoader.exists(path) else null
+		photos.add_child(_year_photo(face, tr("가장 가까운 이웃"), "%s ♥%d" % [tr(Relationships.npc(friend).display_name), int(r["hearts"])]))
+
+	vbox.add_child(_Rule.new())
+	var fests := GridContainer.new()
+	fests.columns = 2 if tall else 4
+	fests.add_theme_constant_override("h_separation", 18)
+	fests.add_theme_constant_override("v_separation", 4)
+	vbox.add_child(fests)
+	var scores: Array = r["festivals"]
+	for season in 4:
+		var s: Variant = scores[season]
+		var cell := VBoxContainer.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_theme_constant_override("separation", 0)
+		fests.add_child(cell)
+		cell.add_child(Look.body(Festivals.name_of(Festivals.of_season(season)), Look.SIZE_S, Look.INK_SOFT))
+		var word := tr("못 갔어요")
+		if s != null:
+			word = tr(FESTIVAL_HONORS[season]) if s is float and float(s) >= Festivals.GREAT else tr("함께했어요")
+		cell.add_child(Look.hand(word, 22, Look.INK_SOFT if s == null else Look.INK))
+
+	var note := Look.hand("", 22, Look.INK_SOFT)
+	note.text = _wrap(tr("한 해 농사를 다 지어 봤으니 이제 진짜 농부로구나. 새해에도 땅이 너를 반길 거다. - 할아버지"), note, 22, width)
+	vbox.add_child(note)
+	var go := _button(tr("%d년차 시작") % (int(r["year"]) + 1), func() -> void: _closed.emit(true), &"PrimaryButton")
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.custom_minimum_size.x = 200.0
+	vbox.add_child(go)
+	go.grab_focus()
+	_stamp_on(panel, tr("%d년차") % int(r["year"]))
+	AudioDirector.play_ui("ui_quest_done")
+	await _closed
+	_end(panel)
+	EventBus.year_review_closed.emit()
+
+
+## 테두리 사진 한 장과 아래 글 두 줄
+func _year_photo(texture: Texture2D, caption: String, what: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.custom_minimum_size.x = 104.0
+	var card := PanelContainer.new()
+	var st := PaperStyle.new()
+	st.fill = Look.KRAFT_LIGHT
+	st.corner = 3.0
+	st.wobble = 0.6
+	st.seed = absi(hash(caption)) % 50
+	for side in ["left", "right", "top", "bottom"]:
+		st.set("content_margin_" + side, 6)
+	card.add_theme_stylebox_override("panel", st)
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var pic := TextureRect.new()
+	pic.texture = texture
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.custom_minimum_size = Vector2(98, 98)
+	card.add_child(pic)
+	v.add_child(card)
+	for pair: Array in [[caption, Look.SIZE_S, Look.INK_SOFT], [what, Look.SIZE_M, Look.INK]]:
+		var l := Look.body("", pair[1], pair[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.text = _wrap(pair[0], l, pair[1], 118.0)
+		v.add_child(l)
+	return v
+
+
 ## 왼쪽 큰 일력 한 장: 계절, 오늘 날짜 숫자, 요일, 오늘·내일 날씨, (쓰러졌으면) 쪽지.
 func _calendar_page(summary: Dictionary) -> PanelContainer:
 	var page := PanelContainer.new()
@@ -421,10 +543,11 @@ func _receipt(summary: Dictionary, lines: Array) -> PanelContainer:
 
 
 ## 전표 오른쪽 위에 빨간 "출하" 도장을 한 번 찍는다(창이 열릴 때 한 번만 움직인다).
-func _stamp_on(receipt: PanelContainer) -> void:
+func _stamp_on(receipt: PanelContainer, text: String = "") -> void:
 	var stamp := _Stamp.new()
-	stamp.text = tr("출하")
+	stamp.text = text if text != "" else tr("출하")
 	stamp.top_level = true
+	stamp.z_index = z_index + 1  # 부모를 벗어나 그려지므로 창(z 8)보다 위라고 따로 알려 준다
 	stamp.modulate.a = 0.0
 	receipt.add_child(stamp)
 	var place := func() -> void:

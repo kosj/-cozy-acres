@@ -248,6 +248,25 @@ func _ready() -> void:
 						{"name": "마늘", "count": 3, "subtotal": 180},
 					], "total": 600, "money": 1240, "weather": "맑음", "tomorrow": "비",
 				})
+			"year":
+				# 한 해를 보낸 새해 아침의 돌아보기 창
+				GameClock.year = 2
+				GameClock.season = GameClock.Season.SPRING
+				GameClock.day = 1
+				Journal.rewards_enabled = false
+				for e: Array in [[&"strawberry", 214], [&"tomato", 180], [&"corn", 96], [&"pumpkin", 74], [&"turnip", 60]]:
+					EventBus.item_shipped.emit(e[0], e[1])
+				Journal.total_earned = 86420
+				for f in [&"crucian_carp", &"carp", &"smelt"]:
+					for k in 9:
+						Fishing.record(f, 18 + k * 4)
+				Requests.done_count = 17
+				Cooking.cooked = {&"potato_pancake": 12, &"grilled_corn": 5}
+				for id: StringName in Relationships.npcs:
+					Relationships.met[id] = true
+				Relationships.add_points(&"mira", 1700)
+				Festivals.played = {"1:0": 0.92, "1:1": true, "1:3": 1.0}
+				EventBus.show_year_review.emit(YearBook.review())
 			"faint":
 				dialogs.call("show_day_summary", {
 					"date": "봄 6일", "passed_out": true, "lost": 124, "lines": [],
@@ -378,6 +397,13 @@ func _ready() -> void:
 			fp.use_tool()
 			await get_tree().create_timer(0.35).timeout
 			fp.fishing.set_process(false)
+	# --play=flower|melon|harvest|stars → 그 축제 놀이를 봇이 하는 모습(--after=초, 날짜는 --season --day --time 으로)
+	if args.has("play"):
+		await get_tree().create_timer(0.5).timeout
+		var fp: Player = farm.get_node("Player")
+		var game := FestivalGame.begin(fp, StringName(args["play"]), ItemDB.item(StringName(args.get("item", "potato"))))
+		add_child(preload("res://tests/festival_bot.gd").new(game, float(args.get("skill", "1"))))
+		await get_tree().create_timer(maxf(float(args.get("after", "5")) - 1.5, 0.0)).timeout
 	await get_tree().create_timer(1.5).timeout
 	await _draw_again(fast)
 	# --toast=글|글 → 알림을 띄운다(쌓이는 모습)

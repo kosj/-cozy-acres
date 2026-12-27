@@ -5,6 +5,8 @@ extends Node3D
 
 ## 광장 둘레 가로등(가로등 기둥 꼭대기 아래쯤에 줄을 건다)
 const POSTS := [Vector3(-4.8, 0, -6.8), Vector3(5.6, 0, -6.4), Vector3(6.8, 0, 5.8), Vector3(-6.8, 0, 5.8)]
+## 카메라 앞(남쪽) 줄: POSTS 에서 셋째~넷째 기둥 사이
+const SOUTH_ROPE := 2
 const HANG := 2.25
 const SAG := 0.45
 ## 축제마다 깃발 색
@@ -28,6 +30,7 @@ const PROPS := {
 }
 
 var festival: StringName
+var _front: Array[Node3D] = []
 
 
 func _init(id: StringName = &"flower") -> void:
@@ -36,15 +39,23 @@ func _init(id: StringName = &"flower") -> void:
 
 
 func _ready() -> void:
+	# 축제 놀이 동안은 카메라 앞을 가로지르는 남쪽 줄을 걷는다
+	EventBus.stage_changed.connect(func(playing: bool) -> void:
+		for n in _front:
+			n.visible = not playing)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(festival))
 	for i in POSTS.size():
 		var a: Vector3 = POSTS[i] + Vector3(0, HANG, 0)
 		var b: Vector3 = POSTS[(i + 1) % POSTS.size()] + Vector3(0, HANG, 0)
+		var before := get_child_count()
 		if festival == &"stars":
 			_bulbs(a, b)
 		else:
 			_flags(a, b, rng)
+		if i == SOUTH_ROPE:
+			for k in range(before, get_child_count()):
+				_front.append(get_child(k) as Node3D)
 	for p: Array in PROPS.get(festival, []):
 		var path: String = "res://assets/models/" + p[0]
 		if not ResourceLoader.exists(path):

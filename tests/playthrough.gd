@@ -1094,6 +1094,9 @@ func _autopilot() -> void:
 func _dialog_done() -> void:
 	for i in 300:
 		await get_tree().process_frame
+		# 축제 놀이가 시작됐으면 끝날 때까지(놀이는 저절로 끝난다)
+		while is_instance_valid(_player) and _player.playing:
+			await get_tree().process_frame
 		if not is_instance_valid(_dialogs) or not _dialogs.is_open():
 			break
 	if is_instance_valid(_dialogs) and _dialogs.is_open():

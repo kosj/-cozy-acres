@@ -37,6 +37,9 @@ signal request_sleep
 ## 하루 정산 화면에 보여 줄 내용: {"date": String, "sales": Array[{name, count, price}], "total": int, "passed_out": bool}
 signal show_day_summary(summary: Dictionary)
 signal day_summary_closed
+## 한 해 돌아보기 창(YearBook.review)
+signal show_year_review(review: Dictionary)
+signal year_review_closed
 
 # 저장
 signal game_saved(slot: int)
@@ -45,5 +48,8 @@ signal game_loaded(slot: int)
 # 설정
 signal quality_changed(preset: int)
 signal input_mode_changed(is_touch: bool)
+
+## 축제 놀이(FestivalGame)가 시작되거나(true) 끝났다(false). 화면 정보·길 안내·손에 든 도구·앞을 가리는 깃발 줄이 비켜난다.
+signal stage_changed(playing: bool)
 
 @warning_ignore_restore("unused_signal")

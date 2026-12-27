@@ -225,3 +225,81 @@ msgstr "Have some porridge"
 
 msgid "동지 팥죽 쑤었어요. 한 그릇 드시고 가요."
 msgstr "I made solstice porridge. Have a bowl before you go."
+
+msgid "춤꾼"
+msgstr "Best Dancer"
+
+msgid "수박씨 장사"
+msgstr "Seed Champion"
+
+msgid "품평회 스타"
+msgstr "Star of the Fair"
+
+msgid "소원을 띄움"
+msgstr "Made a Wish"
+
+msgid "%d년차를 돌아보며"
+msgstr "Looking Back on Year %d"
+
+msgid "지난해의 이름: %s"
+msgstr "You were: %s"
+
+msgid "출하로 번 돈"
+msgstr "Earned from shipping"
+
+msgid "보낸 작물"
+msgstr "Crops shipped"
+
+msgid "낚은 물고기"
+msgstr "Fish caught"
+
+msgid "%d마리"
+msgstr "%d"
+
+msgid "주운 채집물"
+msgstr "Things foraged"
+
+msgid "만든 요리"
+msgstr "Dishes cooked"
+
+msgid "%d그릇"
+msgstr "%d"
+
+msgid "들어준 부탁"
+msgstr "Requests done"
+
+msgid "%d번"
+msgstr "%d"
+
+msgid "이룬 목표"
+msgstr "Goals reached"
+
+msgid "%d가지"
+msgstr "%d"
+
+msgid "으뜸 작물"
+msgstr "Top crop"
+
+msgid "가장 큰 물고기"
+msgstr "Biggest fish"
+
+msgid "가장 가까운 이웃"
+msgstr "Closest neighbor"
+
+msgid "못 갔어요"
+msgstr "Missed it"
+
+msgid "함께했어요"
+msgstr "Joined in"
+
+msgid "한 해 농사를 다 지어 봤으니 이제 진짜 농부로구나. 새해에도 땅이 너를 반길 거다. - 할아버지"
+msgstr "You've farmed a whole year, so you're a real farmer now. The land will be glad to see you in the new year too. - Grandpa"
+
+msgid "%d년차 시작"
+msgstr "Start Year %d"
+
+msgid "%d년차"
+msgstr "Year %d"
+
+msgid "모두 %d개"
+msgstr "%d"

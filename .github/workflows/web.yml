@@ -77,6 +77,19 @@ jobs:
       - name: Feel test
         run: godot --headless --path . res://tests/feel_test.tscn
 
+      # 네 축제의 놀이를 솔에게 말 거는 데서 보상까지(잘하는 봇, 가만히 있는 봇). 축제마다 따로 함께 돌린다.
+      - name: Festival games test
+        run: |
+          pids=()
+          for f in flower melon harvest stars; do
+            XDG_DATA_HOME="$RUNNER_TEMP/fest_$f" godot --headless --path . res://tests/festival_test.tscn -- --only=$f > fest_$f.log 2>&1 &
+            pids+=($!)
+          done
+          bad=0
+          for p in "${pids[@]}"; do wait "$p" || bad=1; done
+          cat fest_*.log
+          if [ $bad = 1 ] || grep -q "SCRIPT ERROR" fest_*.log; then exit 1; fi
+
       - name: Tutorial test
         run: godot --headless --path . res://tests/tutorial_test.tscn
 

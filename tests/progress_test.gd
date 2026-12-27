@@ -29,6 +29,7 @@ func _ready() -> void:
 	_test_bag_rules()
 	_test_journal()
 	_test_festivals()
+	_test_year_book()
 	_test_hints()
 
 	_farm = load("res://scenes/farm.tscn").instantiate()
@@ -825,6 +826,45 @@ func _test_hints() -> void:
 	Hints.reset()
 	Inventory.reset()
 	GameClock.running = was
+
+
+## 한 해 돌아보기: 해마다의 몫만 세고, 저장·불러오기를 해도 이어진다.
+func _test_year_book() -> void:
+	for a: Node in [PlayerState, Inventory, Relationships, Festivals, Journal, Fishing, Cooking, Forage, Requests, YearBook]:
+		a.call("reset")
+	GameClock.year = 1
+	_set_date(3, 28)
+	_expect(not YearBook.is_new_year(), "겨울 끝 날은 아직 새해가 아니다")
+	EventBus.item_shipped.emit(&"turnip", 30)
+	EventBus.item_shipped.emit(&"tomato", 50)
+	Journal.add_sales(9000)
+	Fishing.record(&"carp", 41)
+	Festivals.played["1:0"] = 0.92
+	Festivals.played["1:2"] = true
+	Relationships.met[&"bau"] = true
+	Relationships.add_points(&"bau", 700)
+	_set_date(0, 1)
+	GameClock.year = 2
+	_expect(YearBook.is_new_year(), "2년차 봄 1일은 새해")
+	var r := YearBook.review()
+	_expect(r["year"] == 1 and r["earned"] == 9000 and r["crops"] == 80 and r["top_crop"] == &"tomato" and r["top_count"] == 50, "첫해: 번 돈·보낸 작물·으뜸 작물")
+	_expect(r["fish"] == 1 and r["big_fish"] == &"carp" and r["big_cm"] == 41 and r["friend"] == &"bau", "첫해: 물고기와 가장 가까운 이웃")
+	_expect(r["festivals"] == [0.92, null, true, null], "첫해: 축제 네 번의 기록")
+	_expect(r["title"] == "들꽃 마을의 새 이웃", "조금만 했으면 새 이웃")
+	YearBook.begin_year()
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(YearBook.to_dict()))
+	YearBook.reset()
+	YearBook.from_dict(saved)
+	EventBus.item_shipped.emit(&"turnip", 600)
+	Journal.add_sales(500)
+	GameClock.year = 3
+	r = YearBook.review()
+	_expect(r["year"] == 2 and r["earned"] == 500 and r["crops"] == 600 and r["top_crop"] == &"turnip" and r["fish"] == 0, "둘째 해: 지난해 몫은 빼고 센다(저장한 뒤에도)")
+	_expect(r["title"] == "흙을 사랑한 농부" and r["festivals"] == [null, null, null, null], "둘째 해: 많이 한 일이 이름이 된다")
+	for a: Node in [PlayerState, Inventory, Relationships, Festivals, Journal, Fishing, Cooking, Forage, Requests, YearBook]:
+		a.call("reset")
+	GameClock.year = 1
+	_set_date(0, 1)
 
 
 func _test_festivals() -> void:
