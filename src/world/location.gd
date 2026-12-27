@@ -84,11 +84,18 @@ func _apply_ground() -> void:
 	circles.resize(4)
 	for i in mini(plazas.size(), 4):
 		circles[i] = plazas[i]
+	mat.set_shader_parameter("detail", 1.0 if Quality.value("ground_detail") else 0.0)
+	if not EventBus.quality_changed.is_connected(_on_quality):
+		EventBus.quality_changed.connect(_on_quality)
 	mat.set_shader_parameter("path_segs", segs)
 	mat.set_shader_parameter("path_count", mini(paths.size(), 12))
 	mat.set_shader_parameter("plazas", circles)
 	mat.set_shader_parameter("plaza_count", mini(plazas.size(), 4))
 	mat.set_shader_parameter("walk_rect", Vector4(bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y))
+
+
+func _on_quality(_preset: int) -> void:
+	_apply_ground()
 
 
 func _make_bounds() -> void:
