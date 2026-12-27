@@ -324,3 +324,12 @@ msgstr "%s's gift will arrive by mail tomorrow morning"
 
 msgid "큰 주문에 %d개를 보탰어요"
 msgstr "You added %d to the big order"
+
+msgid "%d일이면 자라요"
+msgstr "Ready in %d days"
+
+msgid "글자 크기"
+msgstr "Text size"
+
+msgid "크게"
+msgstr "Large"

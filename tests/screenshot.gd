@@ -4,7 +4,7 @@ extends Node
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
 ##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
 ##       [--step=튜토리얼 단계 id] [--deliver] [--emptycan] [--greenhouse=built|pending]
-##       [--lang=ko|en] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship|journal|chest|crafts]
+##       [--lang=ko|en] [--text=large] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship|journal|chest|crafts]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
 
 func _ready() -> void:
@@ -27,6 +27,9 @@ func _ready() -> void:
 	InkIcon.cache_enabled = not args.has("no_icon_cache")
 	if args.has("touch"):
 		Platform.is_touch = true
+	# --text=large → 휴대폰에서처럼 글자·단추를 키운 배치(설정 파일에는 남기지 않는다)
+	if args.has("text"):
+		Platform.set_text_size(args["text"], false)
 	if args.has("quality"):
 		Quality.apply({"low": Quality.Preset.LOW, "medium": Quality.Preset.MEDIUM, "high": Quality.Preset.HIGH}[args["quality"]])
 
@@ -245,150 +248,7 @@ func _ready() -> void:
 	# --ui=summary|social|confirm|choose|toast → 그 창을 띄운 채 찍는다(UI 모습 확인용).
 	if args.has("ui"):
 		var dialogs := get_tree().get_first_node_in_group(&"dialogs")
-		match args["ui"]:
-			"summary":
-				dialogs.call("show_day_summary", {
-					"date": "봄 5일", "lines": [
-						{"name": "순무", "count": 12, "subtotal": 420},
-						{"name": "마늘", "count": 3, "subtotal": 180},
-					], "total": 600, "money": 1240, "weather": "맑음", "tomorrow": "비",
-				})
-			"crop":
-				# 축제에 낼 작물 고르기: --location=town --season=2 --day=22 --time=12 --ui=crop (수박 잔치는 --season=1 --day=20)
-				for id: StringName in [&"potato", &"pumpkin", &"corn", &"watermelon"]:
-					Inventory.add_item(id, 2)
-				Inventory.select(0)
-				(farm.get_node("Npcs/sol") as Npc).call("_festival_crop", dialogs, Festivals.today()["id"])
-			"year":
-				# 한 해를 보낸 새해 아침의 돌아보기 창
-				GameClock.year = 2
-				GameClock.season = GameClock.Season.SPRING
-				GameClock.day = 1
-				Journal.rewards_enabled = false
-				for e: Array in [[&"strawberry", 214], [&"tomato", 180], [&"corn", 96], [&"pumpkin", 74], [&"turnip", 60]]:
-					EventBus.item_shipped.emit(e[0], e[1])
-				Journal.total_earned = 86420
-				for f in [&"crucian_carp", &"carp", &"smelt"]:
-					for k in 9:
-						Fishing.record(f, 18 + k * 4)
-				Requests.done_count = 17
-				Cooking.cooked = {&"potato_pancake": 12, &"grilled_corn": 5}
-				for id: StringName in Relationships.npcs:
-					Relationships.met[id] = true
-				Relationships.add_points(&"mira", 1700)
-				Festivals.played = {"1:0": 0.92, "1:1": true, "1:3": 1.0}
-				EventBus.show_year_review.emit(YearBook.review())
-			"faint":
-				dialogs.call("show_day_summary", {
-					"date": "봄 6일", "passed_out": true, "lost": 124, "lines": [],
-					"total": 0, "money": 1116, "weather": "비", "tomorrow": "맑음",
-				})
-			"social":
-				Relationships.talk(&"mira")
-				Relationships.met[&"bau"] = true
-				dialogs.call("open_social")
-			"confirm":
-				dialogs.call("confirm", tr("오늘은 이만 잘까요?"), tr("잠자기"), tr("더 있기"))
-			"choose":
-				var npc := Relationships.npc(&"mira")
-				dialogs.call("choose", npc, tr("어서 와요! 뭐가 필요해요?"), PackedStringArray([tr("물건 사기"), tr("이야기하기"), tr("선물하기")]))
-			"menu":
-				dialogs.call("open_menu")
-			"settings":
-				dialogs.call("open_settings")
-			"mail":
-				for id: StringName in [&"welcome", &"dodam_hello", &"recipe_potato_pancake", &"festival_flower"]:
-					Mail.send(id, 0, ["yunseul"] if id == &"recipe_potato_pancake" else [])
-				Mail.open_letter(Mail.inbox.size() - 1)
-				dialogs.call("open_mail")
-			"letter":
-				Mail.send(&"recipe_potato_pancake", 0, ["yunseul"], {"recipe": &"potato_pancake"})
-				dialogs.call("_letter", 0)
-			"cooking":
-				for r: StringName in [&"potato_pancake", &"grilled_corn", &"braised_carp", &"roasted_sweet_potato"]:
-					Cooking.learn(r)
-				Inventory.add_item(&"potato", 4)
-				Inventory.add_item(&"sweet_potato", 1)
-				Inventory.add_item(&"wood", 3)
-				dialogs.call("open_cooking")
-			"projects":
-				PlayerState.money = 15000
-				Inventory.add_item(&"wood", 22)
-				TownProjects.given[&"flowers"] = {"money": 7000, "items": {&"fiber": 30}}
-				dialogs.call("open_projects", Relationships.npc(&"sol"))
-			"controls":
-				dialogs.call("open_controls")
-			"board":
-				# 붙이는 날 둘을 지나 부탁 두 개, 하나는 건넬 수 있게
-				for d in [1, 8]:
-					GameClock.day = d
-					Requests.on_new_day()
-				Inventory.add_item(Requests.active[0]["item"], int(Requests.active[0]["count"]))
-				# --year=2: 큰 주문도, 조금 모은 채로
-				if GameClock.year >= 2:
-					GameClock.day = 9
-					Requests.on_new_day()
-					var part: Dictionary = Requests.big["parts"][0]
-					part["got"] = int(part["count"]) / 2
-					Requests.big["parts"][2]["got"] = Requests.big["parts"][2]["count"]
-					Inventory.add_item(part["item"], 5)
-				dialogs.call("open_board")
-			"bag", "ship":
-				for id in [&"turnip", &"carrot", &"wood", &"stone", &"fiber", &"potato", &"garlic_seeds", &"strawberry", &"cauliflower", &"tomato_seeds", &"pumpkin"]:
-					Inventory.add_item(id, 7)
-				Inventory.swap(1, 9)
-				if args["ui"] == "ship":
-					var bin := World.current_scene().get_node_or_null("Props/ShippingBin")
-					bin.call("ship_slot", 5)
-					dialogs.call("open_bag", bin)
-				else:
-					dialogs.call("open_bag")
-			"chest", "crafts":
-				var chest := World.current_scene().get_node_or_null("Props/StorageChest")
-				for id in [&"turnip", &"carrot", &"wood", &"stone", &"fiber", &"potato"]:
-					Inventory.add_item(id, 9)
-				chest.call("add", &"wood", 120)
-				chest.call("add", &"stone", 45)
-				chest.call("add", &"strawberry", 14)
-				chest.call("add", &"garlic_seeds", 20)
-				if args["ui"] == "chest":
-					dialogs.call("open_chest", chest)
-				else:
-					PlayerState.money = 600
-					dialogs.call("open_crafts", Relationships.npc(&"bau"))
-			"journal":
-				for id in [&"turnip", &"potato", &"carrot", &"strawberry", &"garlic"]:
-					EventBus.item_shipped.emit(id, 12)
-				Journal.add_sales(1240)
-				for f in [&"crucian_carp", &"carp", &"smelt"]:
-					Fishing.record(f, 24)
-				dialogs.call("open_journal")
-			"upgrades":
-				PlayerState.money = 900
-				Inventory.add_item(&"wood", 12)
-				Inventory.add_item(&"stone", 4)
-				PlayerState.tool_levels[&"axe"] = 2
-				dialogs.call("open_upgrades", Relationships.npc(&"bau"))
-			"buildings":
-				PlayerState.money = 16000
-				Inventory.add_item(&"wood", 40)
-				Inventory.add_item(&"stone", 12)
-				dialogs.call("open_buildings", Relationships.npc(&"bau"))
-			"upgrades3":
-				PlayerState.money = 3500
-				Inventory.add_item(&"wood", 25)
-				for id in [&"hoe", &"watering_can", &"axe"]:
-					PlayerState.tool_levels[id] = 2
-				PlayerState.tool_levels[&"pickaxe"] = 3
-				dialogs.call("open_upgrades", Relationships.npc(&"bau"))
-			"winter_shop":
-				GameClock.season = GameClock.Season.WINTER
-				Buildings.debug_build(Buildings.GREENHOUSE)
-				PlayerState.money = 3000
-				dialogs.call("open_shop")
-			"toast":
-				EventBus.toast.emit(tr("돈이 모자라요"))
-				EventBus.prompt_changed.emit(tr("출하 상자"))
+		preload("res://tests/ui_samples.gd").open(args["ui"], dialogs, farm)
 	# --fish=wait|reel → 연못 가에서 낚시하는 모습(기다리기 또는 감기 막대)
 	if args.has("fish") and World.location == &"farm":
 		var fp: Player = farm.get_node("Player")

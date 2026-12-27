@@ -226,6 +226,14 @@ func _set_compact(on: bool) -> void:
 		b.text = "" if on else tr(pair[1])
 		b.tooltip_text = tr(pair[1]) if on else ""
 		b.custom_minimum_size.x = 54.0 if on else 0.0
+		# 글자가 없으면 글자 자리의 여백도 뺀다(메뉴 버튼과 같은 54 네모)
+		for s: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var sb: StyleBox = b.get_theme_stylebox(s)
+			if not sb.has_meta(&"wide"):
+				sb.set_meta(&"wide", Vector2(sb.content_margin_left, sb.content_margin_right))
+			var wide: Vector2 = sb.get_meta(&"wide")
+			sb.content_margin_left = 10.0 if on else wide.x
+			sb.content_margin_right = 10.0 if on else wide.y
 		b.reset_size()
 
 
@@ -233,8 +241,8 @@ func _button_row_end() -> float:
 	var x := MARGIN
 	for b: Button in [_menu, _bag, _journal, _pause]:
 		b.reset_size()
-		x += b.size.x + 10.0
-	return x - 10.0
+		x += b.size.x + _gap
+	return x - _gap
 
 
 ## 화면 크기와 입력 방식에 맞춰 자리를 잡는다.
@@ -243,17 +251,23 @@ func _layout() -> void:
 	var view := size
 	_calendar.reset_size()
 	# 좁은 화면(세로 휴대폰)에서 버튼 줄이 일력에 가리면 글자를 빼고 그림만 남긴다(글자는 풍선 도움말로).
+	_gap = 10.0
 	_set_compact(false)
 	if _button_row_end() + 12.0 > view.x - _calendar.size.x - MARGIN:
 		_set_compact(true)
+		if _button_row_end() + 12.0 > view.x - _calendar.size.x - MARGIN:
+			_gap = 6.0
 	_menu.reset_size()
 	_bag.reset_size()
-	_bag.position = Vector2(_menu.position.x + _menu.size.x + 10.0, MARGIN)
+	_bag.position = Vector2(_menu.position.x + _menu.size.x + _gap, MARGIN)
 	_journal.reset_size()
-	_journal.position = Vector2(_bag.position.x + _bag.size.x + 10.0, MARGIN)
-	_pause.position = Vector2(_journal.position.x + _journal.size.x + 10.0, MARGIN)
+	_journal.position = Vector2(_bag.position.x + _bag.size.x + _gap, MARGIN)
+	_pause.position = Vector2(_journal.position.x + _journal.size.x + _gap, MARGIN)
 	_calendar.reset_size()
 	_calendar.position = Vector2(view.x - _calendar.size.x - MARGIN, MARGIN)
+	for c in get_children():
+		if c is Tutorial:
+			(c as Tutorial).fit_width(_calendar.position.x - (c as Tutorial).position.x - 6.0)
 	_hotbar.reset_size()
 	var lift := 270.0 if Platform.is_touch and Platform.is_portrait() else 0.0
 	_hotbar.position = Vector2((view.x - _hotbar.size.x) * 0.5, view.y - _hotbar.size.y - MARGIN - lift)

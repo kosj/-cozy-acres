@@ -51,6 +51,7 @@ func _ready() -> void:
 	is_mobile_web = OS.has_feature("web_android") or OS.has_feature("web_ios")
 	is_touch = is_mobile_web or OS.has_feature("mobile")
 	vibration = bool(Settings.read("vibration", true))
+	text_size = str(Settings.read("text_size", "auto"))
 	_register_actions()
 	get_tree().root.size_changed.connect(_update_content_scale)
 	_update_content_scale()
@@ -61,12 +62,50 @@ func is_portrait() -> bool:
 	return s.y > s.x
 
 
+## 글자·단추 크기(설정): auto 는 휴대폰처럼 작은 화면에서만 키운다. 컴퓨터에서는 normal 과 같다.
+const TEXT_SIZES := ["auto", "normal", "large"]
+var text_size := "auto"
+## 창들이 다 들어가는 한도에서 가장 크게(짧은 변 562 기준). tests/ui_fit_test 가 이 크기로 모든 창을 본다.
+const ZOOM_MAX := 1.28
+## 휴대폰 화면의 짧은 변(손가락으로 만지는 크기, CSS px)이 이만큼은 돼야 1280×720 기준 글자가 읽을 만하다.
+## 짧은 변 390 인 화면에서 본문 18 이 9.8px 이던 것이 12.5px 이 된다.
+const READABLE_SIDE := 500.0
+
+
+func set_text_size(key: String, remember := true) -> void:
+	if not TEXT_SIZES.has(key):
+		return
+	text_size = key
+	if remember:
+		Settings.write("text_size", key)
+	_update_content_scale()
+
+
+## 화면을 얼마나 키워 그릴지(1 ~ ZOOM_MAX)
+func ui_zoom() -> float:
+	match text_size:
+		"normal":
+			return 1.0
+		"large":
+			return ZOOM_MAX
+	if not is_mobile_web and not OS.has_feature("mobile"):
+		return 1.0
+	var s := get_tree().root.size
+	return zoom_for(minf(s.x, s.y) / maxf(DisplayServer.screen_get_scale(), 1.0))
+
+
+static func zoom_for(short_side: float) -> float:
+	return clampf(READABLE_SIDE / maxf(short_side, 1.0), 1.0, ZOOM_MAX)
+
+
 ## 세로 화면에서 1280x720 기준을 그대로 쓰면 UI가 3분의 1 크기로 작아지므로 기준을 720x1280으로 바꾼다.
+## 휴대폰에서는 기준을 더 작게 잡아(ui_zoom) 글자와 단추를 키운다.
 func _update_content_scale() -> void:
 	var root := get_tree().root
 	var base := BASE_LANDSCAPE
 	if is_portrait():
 		base = Vector2i(BASE_LANDSCAPE.y, BASE_LANDSCAPE.x)
+	base = Vector2i(Vector2(base) / ui_zoom())
 	if root.content_scale_size != base:
 		root.content_scale_size = base
 

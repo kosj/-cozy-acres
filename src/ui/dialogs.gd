@@ -52,6 +52,11 @@ func _ready() -> void:
 	_dim.visible = false
 	_dim.gui_input.connect(_on_dim_input)
 	add_child(_dim)
+	# 창을 연 채 휴대폰을 돌리면 창 크기는 그대로인데 화면이 좁아진다. 다시 맞춘다.
+	resized.connect(func() -> void:
+		for c in get_children():
+			if c is PanelContainer:
+				_fit_panel(c))
 	EventBus.open_shop.connect(open_shop)
 	EventBus.show_day_summary.connect(show_day_summary)
 	EventBus.show_year_review.connect(show_year_review)
@@ -121,7 +126,9 @@ func open_shop() -> void:
 		vbox.add_child(none)
 	else:
 		# 줄 머리: 물건 | 자라는 날 | 값 | 사기
-		var cols := _shop_row()
+		# 좁은 세로 화면에서는 날 칸을 빼고 이름 아래에 적는다(칸을 다 두면 이름이 한 글자만 보인다).
+		var narrow := vbox.custom_minimum_size.x < 560.0
+		var cols := _shop_row(narrow)
 		vbox.add_child(cols)
 		cols.get_child(0).add_child(Look.hand(tr("물건"), Look.SIZE_M, Look.INK_SOFT))
 		_right(cols.get_child(1), Look.hand(tr("자라는 날"), Look.SIZE_L, Look.INK_SOFT))
@@ -130,37 +137,31 @@ func open_shop() -> void:
 		buy_head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		buy_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cols.get_child(3).add_child(buy_head)
-		# 줄이 많으면(겨울 온실 씨앗) 목록만 굴린다.
-		var rows := VBoxContainer.new()
-		rows.add_theme_constant_override("separation", 6)
-		if stock.size() > 7:
-			var scroll := ScrollContainer.new()
-			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-			scroll.follow_focus = true
-			scroll.custom_minimum_size.y = maxf(get_viewport_rect().size.y - 330.0, 240.0)
-			rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			scroll.add_child(rows)
-			vbox.add_child(scroll)
-		else:
-			vbox.add_child(rows)
+		# 줄이 많으면(겨울 온실 씨앗, 휴대폰 화면) 목록만 굴린다.
+		var rows := _scroll_area(panel, vbox, 6)
 		var any_late := false
 		for item in stock:
 			rows.add_child(_Dashed.new())
 			var crop := ItemDB.crop(item.crop_id)
-			var row := _shop_row()
+			var row := _shop_row(narrow)
 			rows.add_child(row)
 			var name_box: HBoxContainer = row.get_child(0)
 			var swatch := TextureRect.new()
 			swatch.texture = item.icon
-			swatch.custom_minimum_size = Vector2(44, 44)
+			swatch.custom_minimum_size = Vector2(38, 38) if narrow else Vector2(44, 44)
 			swatch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			swatch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			name_box.add_child(swatch)
-			var name_label := Look.body(tr(item.display_name), 20)
+			var name_label := Look.body(tr(item.display_name), Look.SIZE_M if narrow else 20)
 			name_label.clip_text = true
 			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			name_box.add_child(name_label)
+			var name_col := VBoxContainer.new()
+			name_col.alignment = BoxContainer.ALIGNMENT_CENTER
+			name_col.add_theme_constant_override("separation", -2)
+			name_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			name_col.add_child(name_label)
+			name_box.add_child(name_col)
 			# 이번 계절 안에 다 자라지 못하는 씨앗은 날수를 빨갛게(계절이 바뀌면 시든다). 한 해 봇 검사에서
 			# 늦게 심어 시든 작물이 200포기였다. 겨울(온실 씨앗)과 다음 계절에도 자라는 작물은 빼고.
 			var late := crop != null and GameClock.season != GameClock.Season.WINTER \
@@ -171,14 +172,21 @@ func open_shop() -> void:
 			if late:
 				days.tooltip_text = tr("이번 계절 안에 다 자라지 못해요")
 				days.mouse_filter = Control.MOUSE_FILTER_PASS
-			_right(row.get_child(1), days)
+			if narrow and crop:
+				days.text = tr("%d일이면 자라요") % crop.total_days()
+				days.add_theme_font_size_override("font_size", Look.SIZE_S)
+				if not late:
+					days.add_theme_color_override("font_color", Look.INK_SOFT)
+				name_col.add_child(days)
+			else:
+				_right(row.get_child(1), days)
 			var price: HBoxContainer = row.get_child(2)
 			price.add_child(InkIcon.new(InkIcon.Kind.COIN, 18.0))
 			price.add_child(Look.hand(Look.number(ItemDB.shop_price(item)), 24))
 			var buy: HBoxContainer = row.get_child(3)
 			for n in [1, 5]:
 				var b := _button(tr("%d개") % n, Callable())
-				b.custom_minimum_size = Vector2(72, 46)
+				b.custom_minimum_size = Vector2(64 if narrow else 72, 46)
 				b.pressed.connect(_on_buy_pressed.bind(item, n))
 				buy.add_child(b)
 				buttons.append({"button": b, "item": item, "count": n})
@@ -241,22 +249,24 @@ func _buy(item: ItemData, count: int, refresh: Callable) -> void:
 
 
 ## 상점 한 줄: [이름 칸(늘어남)] [자라는 날] [값] [사기 버튼]. 머리줄과 같은 너비라 세로로 맞는다.
-func _shop_row() -> HBoxContainer:
+## narrow 면 자라는 날 칸을 숨기고 값 칸을 줄인다.
+func _shop_row(narrow := false) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 8 if narrow else 12)
 	var name_box := HBoxContainer.new()
-	name_box.add_theme_constant_override("separation", 12)
+	name_box.add_theme_constant_override("separation", 8 if narrow else 12)
 	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_box)
-	for w in [110.0, 96.0]:
+	for w: float in [110.0, 66.0 if narrow else 96.0]:
 		var cell := HBoxContainer.new()
 		cell.alignment = BoxContainer.ALIGNMENT_END
 		cell.add_theme_constant_override("separation", 6)
 		cell.custom_minimum_size.x = w
+		cell.visible = not (narrow and w == 110.0)
 		row.add_child(cell)
 	var buy := HBoxContainer.new()
 	buy.add_theme_constant_override("separation", 8)
-	buy.custom_minimum_size.x = 160.0
+	buy.custom_minimum_size.x = 136.0 if narrow else 160.0
 	row.add_child(buy)
 	return row
 
@@ -276,7 +286,9 @@ func show_day_summary(summary: Dictionary) -> void:
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 26)
 	panel.add_child(root)
-	var row := HBoxContainer.new()
+	# 세로 화면에서는 일력 아래에 전표를 놓는다(나란히 두면 화면보다 넓어 글자가 작아진다).
+	var row := BoxContainer.new()
+	row.vertical = Platform.is_portrait()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 28)
 	root.add_child(row)
@@ -284,6 +296,7 @@ func show_day_summary(summary: Dictionary) -> void:
 	# 두 종이는 저마다 제 높이로 위쪽을 맞춘다.
 	var page := _calendar_page(summary)
 	page.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	row.add_child(page)
 	var lines: Array = summary.get("lines", [])
 	var receipt := _receipt(summary, lines)
@@ -1216,7 +1229,9 @@ func open_journal() -> void:
 		return
 	get_tree().call_group(&"tutorial", &"note", &"journal")
 	var panel := _begin(&"PagePanel")
-	var vbox := _vbox(panel, 900.0, 10)
+	# 낮고 넓은 화면(가로 휴대폰)에서는 도감을 옆으로 넓혀 높이를 줄인다.
+	var low := get_viewport_rect().size.y < 640.0
+	var vbox := _vbox(panel, 1080.0 if low else 900.0, 10)
 	var head := HBoxContainer.new()
 	vbox.add_child(head)
 	var title := Look.hand(tr("농장 일지"), Look.SIZE_TITLE)
@@ -1237,7 +1252,7 @@ func open_journal() -> void:
 	# 목표가 많아 화면을 넘으므로 목록만 굴린다(이룬 것은 아래로).
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = 330.0 if portrait else 440.0
+	scroll.custom_minimum_size.y = 330.0 if portrait else (340.0 if low else 440.0)
 	goals.add_child(scroll)
 	_journal_scroll = scroll
 	var list := VBoxContainer.new()
@@ -1273,7 +1288,7 @@ func open_journal() -> void:
 	book.add_child(Look.hand(tr("도감: 작물 %d/%d · 채집 %d/%d · 물고기 %d/%d") % [Journal.shipped.size(), items.size(), Forage.found.size(), forage.size(), Fishing.kinds(), fish.size()], Look.SIZE_M, Look.INK_SOFT))
 	var grid := GridContainer.new()
 	# 가로 화면은 높이가 빠듯해 6칸(30가지 → 5줄)으로 둔다.
-	grid.columns = clampi(int((vbox.custom_minimum_size.x + 6.0) / 54.0), 5, 10) if portrait else 6
+	grid.columns = clampi(int((vbox.custom_minimum_size.x + 6.0) / 54.0), 5, 10) if portrait else (8 if low else 6)
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	book.add_child(grid)
@@ -1309,7 +1324,7 @@ func open_journal() -> void:
 	book.add_child(name_line)
 	# 이번 계절 남은 일정
 	book.add_child(Look.hand(tr("이번 계절 일정"), Look.SIZE_L, Look.INK_SOFT))
-	for e: Array in Journal.upcoming(5):
+	for e: Array in Journal.upcoming(4 if low else 5):
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 8)
 		var when := tr("오늘") if int(e[0]) == GameClock.day else tr("{day}일").format({"day": int(e[0])})
@@ -1345,25 +1360,9 @@ func open_board() -> void:
 	var vbox := _vbox(panel, 560.0, 10)
 	vbox.add_child(Look.hand(tr("마을 게시판"), Look.SIZE_TITLE))
 	var first: Button = null
-	# 큰 주문까지 붙으면 길어지므로 목록만 굴린다(글 줄바꿈이 끝난 뒤의 높이에 맞춘다).
+	# 큰 주문까지 붙으면 길어지므로 목록만 굴린다.
 	var page := vbox
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	vbox = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# 오른쪽은 굴림 막대, 나머지는 단추 둘레 초점 테두리 자리
-	var pad := MarginContainer.new()
-	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side: String in ["margin_left", "margin_top", "margin_bottom"]:
-		pad.add_theme_constant_override(side, 4)
-	pad.add_theme_constant_override("margin_right", 16)
-	pad.minimum_size_changed.connect(func() -> void:
-		scroll.custom_minimum_size.y = minf(pad.get_combined_minimum_size().y, get_viewport_rect().size.y - 250.0))
-	pad.add_child(vbox)
-	scroll.add_child(pad)
-	page.add_child(scroll)
+	vbox = _scroll_area(panel, page, 10)
 	if not Requests.big.is_empty():
 		first = _big_order(vbox)
 	if Requests.active.is_empty():
@@ -1703,6 +1702,8 @@ func open_upgrades(npc: NpcData) -> void:
 	var sub := Look.body(tr("%s에게 돈과 재료를 맡기면 바로 손봐 줘요.") % tr(npc.display_name), Look.SIZE_S, Look.INK_SOFT)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(sub)
+	var page := vbox
+	vbox = _scroll_area(panel, page, 10)
 	var first: Button = null
 	for id: StringName in PlayerState.UPGRADES:
 		# 다음에 손볼 내용(2단계 → 3단계면 "한 번 더"). 다 손봤으면 마지막 단계의 설명을 보여 준다.
@@ -1763,10 +1764,10 @@ func open_upgrades(npc: NpcData) -> void:
 		right.add_child(go)
 		if first == null and not go.disabled:
 			first = go
-	vbox.add_child(_Dashed.new())
+	page.add_child(_Dashed.new())
 	var close := _button(tr("닫기"), func() -> void: _menu_closed.emit(null))
 	close.size_flags_horizontal = Control.SIZE_SHRINK_END
-	vbox.add_child(close)
+	page.add_child(close)
 	(first if first else close).grab_focus()
 	AudioDirector.play_ui("ui_open")
 	var picked: Variant = await _menu_closed
@@ -1844,6 +1845,8 @@ func open_settings() -> void:
 	var panel := _begin()
 	var vbox := _vbox(panel, 460.0, 12)
 	vbox.add_child(Look.hand(tr("설정"), Look.SIZE_XL))
+	var page := vbox
+	vbox = _scroll_area(panel, page, 12)
 
 	# 화질
 	var q_row := _setting_row(vbox, tr("화질"))
@@ -1865,6 +1868,11 @@ func open_settings() -> void:
 	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 	f_row.add_child(_toggle(tr("창"), not full, func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED), f_row))
 	f_row.add_child(_toggle(tr("전체 화면"), full, func() -> void: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN), f_row))
+	# 글자 크기: 자동은 휴대폰처럼 작은 화면에서만 키운다(Platform.ui_zoom). 바꾸면 화면 전체를 다시 배치한다.
+	var t_row := _setting_row(vbox, tr("글자 크기"))
+	for spec in [["auto", tr("자동")], ["normal", tr("보통")], ["large", tr("크게")]]:
+		var key: String = spec[0]
+		t_row.add_child(_toggle(spec[1], Platform.text_size == key, func() -> void: Platform.set_text_size(key), t_row))
 	# 길 안내: 할 일이 있는 곳까지 땅 위 화살표(PathGuide)
 	var g_row := _setting_row(vbox, tr("길 안내"))
 	g_row.add_child(_toggle(tr("켬"), PathGuide.is_enabled(), func() -> void: PathGuide.set_enabled(true), g_row))
@@ -1901,7 +1909,7 @@ func open_settings() -> void:
 		v_row.add_child(slider)
 
 	var back := _button(tr("메뉴로"), _menu_then.bind("menu"), &"PrimaryButton")
-	vbox.add_child(back)
+	page.add_child(back)
 	back.grab_focus()
 	AudioDirector.play_ui("ui_open")
 	var picked: Variant = await _menu_closed
@@ -2086,6 +2094,8 @@ func _mail_list() -> Variant:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.text = "%s  %s — %s" % ["●" if not l["read"] else "○", Mail.title_of(l), Mail.from_of(l)]
+		# 긴 제목은 뒤를 줄인다(좁은 화면에서 창이 화면보다 넓어지지 않게)
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		if Mail.has_attachment(i):
 			# 함께 온 것(돈·물건·요리법)이 남은 편지는 오른쪽에 선물 그림
 			var g := InkIcon.new(InkIcon.Kind.GIFT, 22.0)
@@ -2352,8 +2362,53 @@ func _begin(variation: StringName = &"") -> PanelContainer:
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.resized.connect(_fit_panel.bind(panel))
 	add_child(panel)
 	return panel
+
+
+## 창이 화면보다 크면(글자를 키운 휴대폰 화면의 수첩·돌아보기 등) 들어갈 만큼만 줄여 그린다.
+func _fit_panel(panel: PanelContainer) -> void:
+	var room := get_viewport_rect().size - Vector2(12, 12)
+	var k := minf(1.0, minf(room.x / maxf(panel.size.x, 1.0), room.y / maxf(panel.size.y, 1.0)))
+	# 대화창처럼 아래에 붙은 창은 아래 가운데를, 나머지는 한가운데를 붙잡고 줄인다.
+	panel.pivot_offset = panel.size * Vector2(0.5, panel.anchor_top)
+	panel.scale = Vector2.ONE * k
+
+
+## 창 안에서 길어질 수 있는 부분을 굴리는 칸으로 만든다. 내용이 다 들어가면 굴림 막대 없이 그대로 보이고,
+## 화면보다 길어질 때만 남는 높이에 맞춰 줄인다. 돌려주는 칸에 내용을 넣는다.
+func _scroll_area(panel: PanelContainer, page: VBoxContainer, separation: int) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	# 단추 둘레 초점 테두리가 잘리지 않을 자리. 오른쪽은 굴림 막대가 있을 때만 더 비운다.
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side: String in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+		pad.add_theme_constant_override(side, 6)
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", separation)
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_child(inner)
+	scroll.add_child(pad)
+	page.add_child(scroll)
+	var fit := _fit_scroll.bind(panel, scroll, pad)
+	pad.minimum_size_changed.connect(fit)
+	page.minimum_size_changed.connect(fit)
+	return inner
+
+
+func _fit_scroll(panel: PanelContainer, scroll: ScrollContainer, pad: MarginContainer) -> void:
+	var want := pad.get_combined_minimum_size().y
+	var others := panel.get_combined_minimum_size().y - scroll.get_combined_minimum_size().y
+	var room := get_viewport_rect().size.y - 16.0 - others
+	var tall := maxf(minf(want, room), minf(want, 150.0))
+	if not is_equal_approx(scroll.custom_minimum_size.y, tall):
+		scroll.custom_minimum_size.y = tall
+	var side := 16 if want > tall + 1.0 else 6
+	if pad.get_theme_constant("margin_right") != side:
+		pad.add_theme_constant_override("margin_right", side)
 
 
 func _end(panel: Control) -> void:
