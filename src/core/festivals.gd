@@ -173,8 +173,9 @@ func why_not() -> String:
 	return ""
 
 
+## 밭에서 거두는 작물인지(물고기·채집물도 종류는 PRODUCE 라서 작물 표에서 찾는다).
 func is_crop(item: ItemData) -> bool:
-	return item != null and item.kind == ItemData.Kind.PRODUCE
+	return item != null and ItemDB.crops.values().any(func(c: CropData) -> bool: return c.product_id == item.id)
 
 
 ## 낼 만한 작물이 든 가방 칸들: 종류마다 하나, 비싼 것부터(수박 잔치에서는 수박이 맨 앞).
