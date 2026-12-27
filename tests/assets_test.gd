@@ -244,6 +244,43 @@ static func _matches(path: String, patterns: PackedStringArray) -> bool:
 	return false
 
 
+## 효과음 파일(16비트 모노 WAV)을 재 본다: 무음이거나, 누르고 한참 뒤에야 들리거나, 혼자 너무 크면 그 까닭을 돌려준다.
+## 귀로 듣지 않으면 모르는 문제라 수치로 지킨다(우체통 소리가 무음인 채로 나간 적이 있다).
+func _check_wav(path: String) -> String:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return ""  # 내보낸 게임 안에는 원본이 없다
+	var bytes := f.get_buffer(f.get_length())
+	var rate := bytes.decode_u32(24)
+	var at := 12
+	while at + 8 < bytes.size() and bytes.slice(at, at + 4).get_string_from_ascii() != "data":
+		at += 8 + bytes.decode_u32(at + 4)
+	at += 8
+	var n := (bytes.size() - at) / 2
+	var peak := 0
+	for i in n:
+		peak = maxi(peak, absi(bytes.decode_s16(at + i * 2)))
+	if peak < 330:  # -40 dB
+		return "무음"
+	var onset := n
+	var loudest := 0.0
+	var sum := 0.0
+	var step := rate / 20
+	for i in n:
+		var v := bytes.decode_s16(at + i * 2)
+		if onset == n and absi(v) > peak / 5:
+			onset = i
+		sum += (v / 32768.0) ** 2
+		if i % step == step - 1:
+			loudest = maxf(loudest, sum / step)
+			sum = 0.0
+	if onset > rate * 0.15 and not path.get_file().begins_with("sfx_tree_fall"):
+		return "%.2f초 늦게 들림" % (float(onset) / rate)
+	if 10.0 * log(loudest + 1e-9) / log(10.0) > -7.0:
+		return "너무 큼"
+	return ""
+
+
 func _check_audio() -> void:
 	var f := FileAccess.open("res://data/audio_manifest.csv", FileAccess.READ)
 	var head := f.get_csv_line()
@@ -263,6 +300,9 @@ func _check_audio() -> void:
 				bad.append(row[0])
 			elif row[head.find("loop")] == "1" and s is AudioStreamOggVorbis and not (s as AudioStreamOggVorbis).loop:
 				bad.append(row[0] + "(반복 안 됨)")
+			var wav_bad := _check_wav(path) if path.ends_with(".wav") else ""
+			if wav_bad != "":
+				bad.append("%s(%s)" % [row[0], wav_bad])
 	_expect(bad.is_empty(), "소리 파일 %d개를 불러온다%s" % [with_file, "" if bad.is_empty() else " — 문제: " + ", ".join(bad)])
 	# 코드에 적힌 소리 id(발소리는 sfx_step_<바닥>_<a|b|c>)
 	var used := PackedStringArray()
@@ -277,15 +317,18 @@ func _check_audio() -> void:
 	for floor_kind in ["grass", "dirt", "stone"]:
 		for v in ["a", "b", "c"]:
 			used.append("sfx_step_%s_%s" % [floor_kind, v])
+	for v in ["a", "e", "i", "o", "u"]:
+		used.append("vo_say_%s" % v)
+	_expect([AudioDirector.vowel_of("안"), AudioDirector.vowel_of("녕"), AudioDirector.vowel_of("희"), AudioDirector.vowel_of("E"), AudioDirector.vowel_of("!"), AudioDirector.vowel_of(" ")] == ["a", "o", "i", "e", "", ""], "글자에서 모음을 읽는다(한글·영어)")
 	var unknown := PackedStringArray()
 	var silent := PackedStringArray()
 	for id in used:
 		if not ids.has(id):
 			unknown.append(id)
-		elif not ResourceLoader.exists(ids[id]) and not id.begins_with("mus_") and not id.begins_with("vo_"):
+		elif not ResourceLoader.exists(ids[id]) and not id.begins_with("mus_"):
 			silent.append(id)
 	_expect(unknown.is_empty(), "코드가 부르는 소리 id 가 목록에 있다%s" % ["" if unknown.is_empty() else " — 없음: " + ", ".join(unknown)])
-	_expect(silent.is_empty(), "코드가 부르는 효과음은 파일이 있다(음악·목소리 제외)%s" % ["" if silent.is_empty() else " — 없음: " + ", ".join(silent)])
+	_expect(silent.is_empty(), "코드가 부르는 효과음·목소리는 파일이 있다(음악 제외)%s" % ["" if silent.is_empty() else " — 없음: " + ", ".join(silent)])
 
 
 func _walk(dir: String, out: PackedStringArray) -> void:

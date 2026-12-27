@@ -11,6 +11,7 @@ walk_speed = 1.35
 walk_anim_speed = 0.66
 role = "이장"
 color = Color(0.55, 0.52, 0.78, 1)
+voice_pitch = 0.92
 loved = PackedStringArray("garlic", "cauliflower", "wild_chive", "shiitake", "mandarin_fish")
 liked = PackedStringArray("potato", "turnip", "carrot", "strawberry", "chestnut", "dandelion", "crucian_carp", "smelt")
 disliked = PackedStringArray("fiber")

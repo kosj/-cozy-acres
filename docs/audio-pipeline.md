@@ -10,13 +10,13 @@
 | `id` | 코드에서 부르는 이름. `sfx_`, `ui_`, `vo_`, `amb_`, `mus_` 접두사 |
 | `category` | tool, footstep, ui, crop, nature, voice, amb, music |
 | `file` | `assets/audio/` 아래 경로 |
-| `generator` | `sfx` = Sound Effects, `music` = Eleven Music, `varco` = VARCO Sound 음악 |
+| `generator` | `sfx` = Sound Effects, `music` = Eleven Music, `varco` = VARCO Sound, `synth` = 이 저장소의 `make_sfx.py` |
 | `loop` | 1이면 이음매 없는 반복 소리로 생성 |
 | `duration_s` | 목표 길이(초) |
 | `prompt` | 영어 프롬프트 |
 | `status` | todo → generated → picked → normalized → in_game |
 
-현재 74개: 효과음 60, 환경음 6, 음악 8.
+현재 92개: 효과음 64, 목소리 13, 환경음 7, 음악 8.
 
 ## 첫 판(지금 들어 있는 소리)
 
@@ -29,8 +29,17 @@ ElevenLabs 크레딧이 채워지기 전에 소리 자리를 채운 첫 판이�
 - 효과음은 WAV(가져올 때 QOA 압축), 환경음은 OGG(가져오기에서 반복 켬). 마을 환경음은 마을 묶음(town.pck)에 넣는다.
 - 게임이 쓰는 자리: 도구 휘두름·내려침, 발소리(바닥 종류: 돌 광장·흙길·밭·풀), 시간대별 환경음(아침·낮·저녁·밤, 비),
   알림, 잠자기·문, 메뉴의 효과음·배경음 음량.
-- 아직 없는 것: 주민 목소리. 나중에 같은 id 의 파일만 바꿔 넣으면 된다.
 - `tests/assets_test`가 코드가 부르는 소리 id 가 목록에 있는지, 파일이 불러와지는지, 환경음이 반복하는지 본다.
+  효과음은 파일 속 소리도 잰다: 무음이거나, 첫 소리가 0.15초 넘게 늦거나(나무 쓰러짐은 빼고), 혼자 너무 크면 실패한다.
+
+### 주민 목소리
+
+말이 되지 않는 짧은 소리를 코드로 합성한다(`make_sfx.py`의 `voice()`: 성대 톱니파에 모음의 울림 셋을 건 것).
+
+- 감탄: `vo_npc_hey`·`yay`·`oh`·`hmm`·`huh`·`sigh`·`laugh`, 주인공 하품 `vo_player_yawn`. `AudioDirector.play_voice(id, npc)`로 부른다.
+- 대화 웅얼거림: 글이 찍히는 동안 네 글자마다 그 글자의 모음에 가까운 `vo_say_a·e·i·o·u`를 작게 낸다(`AudioDirector.say_letter`).
+- 주민마다 높이가 다르다(`NpcData.voice_pitch`: 바우 0.64 ~ 하늘 1.28).
+- 사람이 녹음하거나 생성한 목소리로 바꾸려면 같은 id 의 파일만 바꿔 넣으면 된다.
 
 ## 배경음(VARCO Sound)
 

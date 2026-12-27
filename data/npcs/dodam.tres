@@ -11,6 +11,7 @@ walk_speed = 1.75
 walk_anim_speed = 0.8
 role = "우체부"
 color = Color(0.3, 0.5, 0.33, 1)
+voice_pitch = 0.82
 loved = PackedStringArray("fried_smelt", "roasted_sweet_potato", "watermelon", "catfish")
 liked = PackedStringArray("corn", "tomato", "strawberry", "mulberry", "chestnut", "carp", "grilled_corn", "wild_raspberry", "winter_berry")
 disliked = PackedStringArray("fiber", "turnip")

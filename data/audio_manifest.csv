@@ -52,14 +52,19 @@ sfx_bird_chirp,nature,sfx/sfx_bird_chirp.wav,synth,0,1.5,,"Short songbird chirp 
 sfx_bush_rustle,nature,sfx/sfx_bush_rustle.wav,synth,0,1.5,,"Walking through a leafy bush, rustle, short",placeholder
 sfx_splash_small,nature,sfx/sfx_splash_small.wav,synth,0,1.5,,"Small object splashing into a pond, short",placeholder
 sfx_chest_open,nature,sfx/sfx_chest_open.wav,synth,0,1.5,,"Wooden storage chest opening with hinge creak, short",placeholder
-vo_npc_hmm,voice,sfx/vo_npc_hmm.wav,sfx,0,1.0,,"Friendly young woman thoughtful 'hmm' vocalization, short, non-verbal",todo
-vo_npc_oh,voice,sfx/vo_npc_oh.wav,sfx,0,1.0,,"Friendly young woman surprised 'oh!' vocalization, short, non-verbal",todo
-vo_npc_laugh,voice,sfx/vo_npc_laugh.wav,sfx,0,1.0,,"Warm short chuckle from an elderly man, non-verbal",todo
-vo_npc_hey,voice,sfx/vo_npc_hey.wav,sfx,0,1.0,,"Cheerful kid calling 'hey!', short, non-verbal tone",todo
-vo_npc_sigh,voice,sfx/vo_npc_sigh.wav,sfx,0,1.0,,"Tired content sigh from a middle-aged man, short",todo
-vo_npc_yay,voice,sfx/vo_npc_yay.wav,sfx,0,1.0,,"Excited small cheer from a young woman, short, non-verbal",todo
-vo_npc_huh,voice,sfx/vo_npc_huh.wav,sfx,0,1.0,,"Confused 'huh?' from a young man, short",todo
-vo_player_yawn,voice,sfx/vo_player_yawn.wav,sfx,0,1.0,,"Young person yawning sleepily, short",todo
+vo_npc_hmm,voice,sfx/vo_npc_hmm.wav,synth,0,1.0,,"Friendly young woman thoughtful 'hmm' vocalization, short, non-verbal",placeholder
+vo_npc_oh,voice,sfx/vo_npc_oh.wav,synth,0,1.0,,"Friendly young woman surprised 'oh!' vocalization, short, non-verbal",placeholder
+vo_npc_laugh,voice,sfx/vo_npc_laugh.wav,synth,0,1.0,,"Warm short chuckle from an elderly man, non-verbal",placeholder
+vo_npc_hey,voice,sfx/vo_npc_hey.wav,synth,0,1.0,,"Cheerful kid calling 'hey!', short, non-verbal tone",placeholder
+vo_npc_sigh,voice,sfx/vo_npc_sigh.wav,synth,0,1.0,,"Tired content sigh from a middle-aged man, short",placeholder
+vo_npc_yay,voice,sfx/vo_npc_yay.wav,synth,0,1.0,,"Excited small cheer from a young woman, short, non-verbal",placeholder
+vo_npc_huh,voice,sfx/vo_npc_huh.wav,synth,0,1.0,,"Confused 'huh?' from a young man, short",placeholder
+vo_player_yawn,voice,sfx/vo_player_yawn.wav,synth,0,1.0,,"Young person yawning sleepily, short",placeholder
+vo_say_a,voice,sfx/vo_say_a.wav,synth,0,0.1,,"One soft mumbled syllable with the vowel a for typed dialogue",placeholder
+vo_say_e,voice,sfx/vo_say_e.wav,synth,0,0.1,,"One soft mumbled syllable with the vowel e for typed dialogue",placeholder
+vo_say_i,voice,sfx/vo_say_i.wav,synth,0,0.1,,"One soft mumbled syllable with the vowel i for typed dialogue",placeholder
+vo_say_o,voice,sfx/vo_say_o.wav,synth,0,0.1,,"One soft mumbled syllable with the vowel o for typed dialogue",placeholder
+vo_say_u,voice,sfx/vo_say_u.wav,synth,0,0.1,,"One soft mumbled syllable with the vowel u for typed dialogue",placeholder
 amb_farm_morning,amb,amb/amb_farm_day.ogg,kenney_cc0,1,20,,"Peaceful countryside farm morning ambience, songbirds, distant rooster, light breeze in leaves, no music, seamless loop",placeholder
 amb_farm_day,amb,amb/amb_farm_day.ogg,kenney_cc0,1,20,,"Warm sunny farm afternoon ambience, bees, crickets far away, gentle wind through grass, no music, seamless loop",placeholder
 amb_farm_evening,amb,amb/amb_farm_evening.ogg,synth,1,20,,"Calm countryside evening ambience, few birds settling, soft wind, distant frogs starting, no music, seamless loop",placeholder
@@ -79,7 +84,7 @@ sfx_dog_bark,animal,sfx/sfx_dog_bark.wav,varco,0,0.5,,"Single happy yip from a s
 sfx_dog_happy,animal,sfx/sfx_dog_happy.wav,varco,0,1.2,,"Happy whimpering of a small puppy being petted",done
 sfx_letter_open,ui,sfx/sfx_letter_open.wav,varco,0,1.15,,"Soft rustling of a paper letter being unfolded",done
 sfx_cook,home,sfx/sfx_cook.wav,varco,0,1.4,,"Sizzle and gentle bubbling sounds from an iron pot",done
-sfx_mailbox,home,sfx/sfx_mailbox.wav,varco,0,0.5,,"Opening a small wooden mailbox lid with a light creak",done
+sfx_mailbox,home,sfx/sfx_mailbox.wav,synth,0,0.5,,"Opening a small wooden mailbox lid with a light creak",placeholder
 sfx_drum_deong,festival,sfx/sfx_drum_deong.wav,synth,0,0.9,,"Korean buk drum, deep leather boom with a stick tap, short festival beat",placeholder
 sfx_drum_tak,festival,sfx/sfx_drum_tak.wav,synth,0,0.3,,"Korean buk drum rim tap, dry short wood knock",placeholder
 sfx_spit,festival,sfx/sfx_spit.wav,synth,0,0.3,,"Comical watermelon seed spit, lip pop and tiny puff of air",placeholder

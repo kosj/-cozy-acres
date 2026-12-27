@@ -251,7 +251,7 @@ def sfx_water_pour():
         at = RNG.uniform(0.04, 0.95)
         place(x, bubble(RNG.uniform(900, 3200), RNG.uniform(0.012, 0.03), RNG.uniform(0.8, 2.5), RNG.uniform(0.08, 0.35)), at)
     x += lp(noise(d), 500) * 0.05 * np.interp(t_axis(d), [0, 0.2, 0.9, 1.15], [0, 1, 1, 0])
-    return norm(fade(room(x, 0.15, 0.15)), -5)
+    return norm(fade(room(x, 0.15, 0.15)), -10)
 
 
 def sfx_water_refill():
@@ -665,11 +665,88 @@ def sfx_splash_small():
 
 
 def sfx_chest_open():
-    d = 0.7
+    """걸쇠가 풀리는 딸깍(누르자마자) → 경첩 삐걱 → 뚜껑이 뒤로 닿는 소리"""
+    d = 0.6
     x = silence(d)
-    place(x, creak(0.4, 160) * 0.3, 0)
-    place(x, wood_knock(170, 0.9, 0.3), 0.38)
+    place(x, click(0.004, 1200, 6000) * 0.5, 0)
+    place(x, wood_knock(300, 0.7, 0.2), 0.0)
+    place(x, norm(creak(0.22, 160), -10), 0.04)
+    place(x, wood_knock(170, 0.8, 0.3), 0.24)
     return norm(trim(room(x, 0.2, 0.15)), -5)
+
+
+def sfx_mailbox():
+    """작은 나무 우체통 뚜껑: 톡 열리고 짧게 삐걱, 종이 스치는 소리"""
+    d = 0.5
+    x = silence(d)
+    place(x, click(0.003, 1500, 7000) * 0.4, 0)
+    place(x, wood_knock(420, 0.8, 0.18), 0.0)
+    place(x, norm(creak(0.14, 230), -14), 0.05)
+    place(x, wood_knock(330, 0.45, 0.2), 0.17)
+    place(x, bp(noise(0.16), 2500, 8000) * env_exp(0.16, 0.05) * 0.12, 0.24)
+    return norm(trim(room(x, 0.15, 0.12)), -6)
+
+
+# ---------------------------------------------------------------- 주민 목소리(말이 아닌 짧은 웅얼거림)
+# 배음을 더해 만들고 모음의 울림(포먼트)으로 세기를 정한다. 높이는 주민마다 게임에서 바꾼다(NpcData.voice_pitch).
+
+VOWELS = {  # 울림 세 곳의 주파수(Hz)와 전체 세기
+    "a": ((860, 1350, 2850), 1.0), "e": ((520, 2050, 2900), 0.95), "i": ((330, 2550, 3300), 0.85),
+    "o": ((480, 880, 2700), 1.0), "u": ((360, 820, 2600), 0.9), "m": ((270, 1050, 2300), 0.5),
+}
+
+
+def voice(seq, pitch, d, breath=0.02, peak=-8.0):
+    """seq: [(때 0~1, 모음)…], pitch: [(때 0~1, Hz)…]. 사이는 부드럽게 잇는다."""
+    t = t_axis(d)
+    u = t / d
+    ease = lambda pts: np.interp(u, [p[0] for p in pts], [p[1] for p in pts])
+    f0 = ease(pitch) * (1.0 + 0.012 * np.sin(2 * np.pi * 5.5 * t))
+    phase = 2 * np.pi * np.cumsum(f0) / SR
+    formants = [ease([(at, VOWELS[v][0][k]) for at, v in seq]) for k in range(3)]
+    level = ease([(at, VOWELS[v][1]) for at, v in seq])
+    x = np.zeros(len(t))
+    for k in range(1, 40):
+        f = f0 * k
+        if np.min(f) > 6500:
+            break
+        amp = np.zeros(len(t))
+        for F, bw, g in zip(formants, (110, 150, 220), (1.0, 0.5, 0.22)):
+            amp += g / (1.0 + ((f - F) / bw) ** 2)
+        # 목청의 울림은 높은 배음일수록 약하다
+        x += np.sin(phase * k) * (amp + 0.02) / (1.0 + (f / 700.0) ** 1.1) * (f < 6500)
+    x = x * level
+    if breath > 0:
+        x += bp(noise(d), 1200, 5000)[: len(x)] * breath * np.max(np.abs(x))
+    a = min(0.018, d * 0.2)
+    r = min(0.09, d * 0.45)
+    env = np.minimum(np.clip(t / a, 0, 1), np.clip((d - t) / r, 0, 1))
+    return norm(x * (0.5 - 0.5 * np.cos(np.pi * env)), peak)
+
+
+def vo_syllable(v):
+    """대화 글이 찍힐 때 나는 한 글자"""
+    return lambda: voice([(0, v), (1, v)], [(0, 262), (0.3, 270), (1, 250)], 0.085, 0.015, -12.0)
+
+
+def vo_laugh():
+    x = silence(0.62)
+    for i, (f, g) in enumerate([(300, 1.0), (285, 0.85), (262, 0.6)]):
+        place(x, voice([(0, "a"), (1, "e")], [(0, f), (1, f * 0.88)], 0.15, 0.08, -8.0) * g, i * 0.19)
+    return norm(x, -9)
+
+
+VOICES = {
+    "vo_npc_hey": lambda: voice([(0, "e"), (0.45, "e"), (1, "i")], [(0, 255), (0.5, 330), (1, 315)], 0.3, peak=-9),
+    "vo_npc_yay": lambda: voice([(0, "i"), (0.25, "a"), (0.7, "e"), (1, "i")], [(0, 290), (0.45, 420), (1, 380)], 0.46, peak=-12),
+    "vo_npc_oh": lambda: voice([(0, "o"), (1, "u")], [(0, 330), (0.25, 350), (1, 250)], 0.34, peak=-12),
+    "vo_npc_hmm": lambda: voice([(0, "m"), (1, "m")], [(0, 235), (0.5, 220), (1, 262)], 0.42, 0.005, -16),
+    "vo_npc_huh": lambda: voice([(0, "a"), (1, "m")], [(0, 235), (1, 345)], 0.26, 0.04, -9),
+    "vo_npc_sigh": lambda: voice([(0, "a"), (1, "u")], [(0, 265), (1, 175)], 0.55, 0.22, -13),
+    "vo_player_yawn": lambda: voice([(0, "a"), (0.6, "o"), (1, "u")], [(0, 210), (0.35, 290), (1, 160)], 1.0, 0.15, -13),
+    "vo_npc_laugh": vo_laugh,
+    **{f"vo_say_{v}": vo_syllable(v) for v in "aeiou"},
+}
 
 
 # ---------------------------------------------------------------- 환경음(이음매 없이 반복)
@@ -808,7 +885,8 @@ def main():
         "sfx_shipping_bin": sfx_shipping_bin, "sfx_crop_wither": sfx_crop_wither,
         "sfx_door_open": sfx_door_open, "sfx_door_close": sfx_door_close, "sfx_bed_sleep": sfx_bed_sleep,
         "sfx_rooster": sfx_rooster, "sfx_bird_chirp": sfx_bird_chirp, "sfx_bush_rustle": sfx_bush_rustle,
-        "sfx_splash_small": sfx_splash_small, "sfx_chest_open": sfx_chest_open,
+        "sfx_splash_small": sfx_splash_small, "sfx_chest_open": sfx_chest_open, "sfx_mailbox": sfx_mailbox,
+        **VOICES,
         "sfx_drum_deong": sfx_drum_deong, "sfx_drum_tak": sfx_drum_tak, "sfx_spit": sfx_spit,
         "sfx_lantern_a": lambda: _lantern(0), "sfx_lantern_b": lambda: _lantern(2), "sfx_lantern_c": lambda: _lantern(4),
     }
