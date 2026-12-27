@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/deco_mums.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"deco_mums"
+display_name = "국화 화분"
+kind = 7
+stack_max = 9
+model_path = "res://assets/models/decor/gift_mums.scn"
+footprint = Vector2i(2, 1)
+color = Color(0.95, 0.75, 0.17, 1)
+icon = ExtResource("2_icon")

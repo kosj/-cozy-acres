@@ -20,7 +20,7 @@ func _process(_delta: float) -> void:
 		return
 	match game.festival:
 		&"flower":
-			for n: int in FestivalGame.DANCE_NOTES:
+			for n: int in game._notes:
 				if not game._judged.has(n) and absf(game._t - game._note_time(n)) < 0.03:
 					game.press()
 		&"melon":

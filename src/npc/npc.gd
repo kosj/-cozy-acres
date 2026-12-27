@@ -591,6 +591,8 @@ func _festival_game(dialogs: Node, player: Player) -> void:
 		await dialogs.show_dialogue(data, tr("수박은 넉넉하니 걱정 말고, 씨나 뱉어 볼까요? 숨을 가득 모았다가 뱉으면 멀리 가요. 세 번 중 가장 먼 걸로 쳐요!"))
 	else:
 		await dialogs.show_dialogue(data, tr(Festivals.RULES[id]))
+	if GameClock.year >= 2:
+		await dialogs.show_dialogue(data, tr(Festivals.LATER[id]))
 	var item := Inventory.item_at(slot) if slot >= 0 else null
 	var score: float = await FestivalGame.begin(player, id, item).finished
 	# 놀이 동안 가방에서 자리를 바꿨을 수 있다: 보태기로 한 작물을 다시 찾는다

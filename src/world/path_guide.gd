@@ -104,6 +104,8 @@ func current_goal() -> Dictionary:
 	for r: Dictionary in Requests.active:
 		if Requests.can_deliver(r):
 			return _town_goal(&"request", here, "Props/NoticeBoard", 1.4)
+	if Requests.big_can_finish():
+		return _town_goal(&"request", here, "Props/NoticeBoard", 1.4)
 	if Festivals.is_on() and not Festivals.has_played():
 		var host := _npc(&"sol")
 		if host:

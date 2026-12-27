@@ -303,3 +303,24 @@ msgstr "Year %d"
 
 msgid "모두 %d개"
 msgstr "%d"
+
+msgid "이번 계절의 큰 주문"
+msgstr "This season's big order"
+
+msgid "다 모음"
+msgstr "Done"
+
+msgid "선물: %s"
+msgstr "Gift: %s"
+
+msgid "%d개 건네기"
+msgstr "Give %d"
+
+msgid "큰 주문을 다 채웠어요! +%sG"
+msgstr "You filled the big order! +%sG"
+
+msgid "%s의 선물은 내일 아침 편지로 와요"
+msgstr "%s's gift will arrive by mail tomorrow morning"
+
+msgid "큰 주문에 %d개를 보탰어요"
+msgstr "You added %d to the big order"

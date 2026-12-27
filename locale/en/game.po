@@ -594,3 +594,39 @@ msgstr "Each press sends up a wish lantern"
 
 msgid "모두의 소원이 하늘로 올라가요"
 msgstr "Everyone's wishes rise into the sky"
+
+msgid "두 번째 해, 계절의 큰 주문 하나 채우기"
+msgstr "Fill a big seasonal order (year 2 on)"
+
+msgid "네 계절의 큰 주문 모두 채우기"
+msgstr "Fill a big order in all four seasons"
+
+msgid "세 번째 봄 맞기"
+msgstr "See your third spring"
+
+msgid "게시판에 큰 주문"
+msgstr "Big order on the board"
+
+msgid "큰 주문 마지막 날"
+msgstr "Last day for the big order"
+
+msgid "게시판에 이번 계절의 큰 주문이 붙었어요!"
+msgstr "This season's big order is up on the notice board!"
+
+msgid "큰 주문이 기한을 넘겼어요. 모아 준 만큼 값을 받았어요 +%sG"
+msgstr "The big order ran out of time. You were paid for what you gave: +%sG"
+
+msgid "큰 주문이 기한을 넘겨 떼어졌어요"
+msgstr "The big order expired and was taken down"
+
+msgid "연꽃 돌확"
+msgstr "Lotus basin"
+
+msgid "국화 화분"
+msgstr "Mum pots"
+
+msgid "바람개비"
+msgstr "Pinwheels"
+
+msgid "석등"
+msgstr "Stone lantern"

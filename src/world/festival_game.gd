@@ -116,22 +116,32 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- 꽃 축제: 다 함께 춤추기
 
 const RING := 2.65
-const BEAT := 0.62
+## 해마다 장단이 바뀌고 조금씩 빨라진다(셋째 해부터는 둘째·셋째 장단을 번갈아).
+const BEATS := [0.62, 0.58, 0.55]
 const COUNT_IN := 4
 ## 눌러야 하는 박(들어가는 네 박 뒤부터 센다). 처음은 두 박에 한 번, 뒤로 갈수록 촘촘하다.
-const DANCE_NOTES := [0, 2, 4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 22, 23, 24]
+const DANCES := [
+	[0, 2, 4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 22, 23, 24],
+	[0, 2, 3, 4, 6, 7, 8, 11, 12, 14, 15, 16, 19, 20, 22, 23, 24, 26, 27, 28],
+	[0, 1, 2, 4, 5, 6, 9, 10, 12, 13, 15, 16, 17, 20, 21, 23, 24, 25, 27, 28, 29, 30],
+]
 const PERFECT := 0.11
 const GOOD := 0.2
 const LATE := 0.3
 const LANE_SPEED := 190.0
 
+var _notes: Array = DANCES[0]
+var _beat: float = BEATS[0]
 var _judged := {}  # 박 → 점수
 var _combo := 0
 var _hop := 0.0
 
 
 func _dance() -> float:
-	var total := (COUNT_IN + int(DANCE_NOTES[-1]) + 2) * BEAT
+	var k := dance_of(GameClock.year)
+	_notes = DANCES[k]
+	_beat = BEATS[k]
+	var total := (COUNT_IN + int(_notes[-1]) + 2) * _beat
 	_t = 0.0
 	_judged.clear()
 	if _rig:
@@ -144,24 +154,29 @@ func _dance() -> float:
 	var sum := 0.0
 	for v: float in _judged.values():
 		sum += v
-	return sum / DANCE_NOTES.size()
+	return sum / _notes.size()
+
+
+## 그해의 장단 번호: 1, 2, 3년차가 다르고 그 뒤로는 2·3년차 장단이 번갈아 나온다.
+static func dance_of(year: int) -> int:
+	return year - 1 if year <= 3 else 1 + (year % 2)
 
 
 func _dance_tick(delta: float) -> void:
-	var beat := _t / BEAT
-	var before := (_t - delta) / BEAT
+	var beat := _t / _beat
+	var before := (_t - delta) / _beat
 	if floori(beat) != floori(before):
 		# 네 박마다 "덩", 사이는 "딱"
 		var b := floori(beat)
 		AudioDirector.play_sfx("sfx_drum_deong" if b % 2 == 0 else "sfx_drum_tak", -2.0 if b % 4 == 0 else -7.0, 0.02)
-	for n: int in DANCE_NOTES:
+	for n: int in _notes:
 		if not _judged.has(n) and _t - _note_time(n) > LATE:
 			_judged[n] = 0.0
 			_combo = 0
 	if _pressed:
 		_judge()
 	# 노래 가운데에서 도는 쪽을 바꾼다.
-	var half := (COUNT_IN + 13) * BEAT
+	var half := (COUNT_IN + int(_notes[-1]) * 0.5) * _beat
 	var turn := 0.46 * (_t if _t < half else 2.0 * half - _t)
 	var dir := 1.0 if _t < half else -1.0
 	_hop = maxf(_hop - delta * 1.6, 0.0)
@@ -180,13 +195,13 @@ func _dance_tick(delta: float) -> void:
 
 
 func _note_time(n: int) -> float:
-	return (COUNT_IN + n) * BEAT
+	return (COUNT_IN + n) * _beat
 
 
 func _judge() -> void:
 	var best := -1
 	var gap := LATE
-	for n: int in DANCE_NOTES:
+	for n: int in _notes:
 		var d := absf(_t - _note_time(n))
 		if not _judged.has(n) and d <= gap:
 			gap = d
@@ -214,7 +229,7 @@ func _draw_lane(box: Rect2) -> void:
 	_panel.draw_line(Vector2(box.position.x + 14, y), Vector2(box.end.x - 14, y), Color(Look.INK, 0.35), 2.0)
 	_panel.draw_circle(Vector2(hit, y), 22.0, Look.PAGE)
 	_panel.draw_arc(Vector2(hit, y), 22.0, 0.0, TAU, 40, Look.INK, 2.5, true)
-	for n: int in DANCE_NOTES:
+	for n: int in _notes:
 		var x := hit + (_note_time(n) - _t) * LANE_SPEED
 		if _judged.has(n) or x > box.end.x - 18.0 or x < box.position.x + 14.0:
 			continue
@@ -230,6 +245,8 @@ const BREATH_SECONDS := 1.15
 const SWEET := Vector2(0.80, 0.93)
 ## 먼저 뱉은 이웃들의 기록(m)
 const RIVALS := {&"hanul": 3.6, &"dodam": 5.1, &"bau": 6.7}
+## 이웃들도 해마다 연습해 온다(한 해 +0.35m, 세 해까지)
+const RIVAL_GROW := 0.35
 const TRY_SECONDS := 9.0
 
 var _fill := 0.0
@@ -237,11 +254,16 @@ var _holding := false
 var _spat := false
 
 
+static func rival(id: StringName, year: int) -> float:
+	return float(RIVALS[id]) + clampi(year - 1, 0, 3) * RIVAL_GROW
+
+
 func _spit() -> float:
 	_line_up()
 	_lane_marks()
 	for id: StringName in RIVALS:
-		_flag(LANE_FROM.x + float(RIVALS[id]), "%s %.1fm" % [tr(Relationships.npc(id).display_name), RIVALS[id]], Look.KRAFT_DARK)
+		var far := rival(id, GameClock.year)
+		_flag(LANE_FROM.x + far, "%s %.1fm" % [tr(Relationships.npc(id).display_name), far], Look.KRAFT_DARK)
 	_place_player(LANE_FROM, Vector3.RIGHT)
 	var best := 0.0
 	for k in TRIES:
@@ -268,11 +290,11 @@ func _spit() -> float:
 		best = maxf(best, reach)
 		_say("%.1fm" % reach, Look.SPROUT if record else Look.INK)
 		if record:
-			AudioDirector.play_sfx("vo_npc_yay" if reach > float(RIVALS[&"bau"]) else "vo_npc_oh", -3.0)
+			AudioDirector.play_sfx("vo_npc_yay" if reach > rival(&"bau", GameClock.year) else "vo_npc_oh", -3.0)
 			_cheer()
 		_flag(LANE_FROM.x + reach, "%.1fm" % reach, Look.SEAL)
 		await _wait(1.1)
-	var ahead := RIVALS.values().filter(func(r: float) -> bool: return r >= best).size()
+	var ahead := RIVALS.keys().filter(func(id: StringName) -> bool: return rival(id, GameClock.year) >= best).size()
 	return [1.0, 0.7, 0.4, 0.2][ahead]
 
 
@@ -365,9 +387,12 @@ func _flag(x: float, text: String, color: Color) -> void:
 
 # ---------------------------------------------------------------- 수확 품평회: 작물 선보이기
 
-const JUDGES: Array[StringName] = [&"yunseul", &"sol", &"bau"]
+## 심사위원은 해마다 바뀐다(솔은 진행을 맡아 늘 한자리)
+const JUDGES := [[&"yunseul", &"sol", &"bau"], [&"hanul", &"sol", &"mira"], [&"dodam", &"sol", &"yunseul"]]
 const SHOW_ZONES := [0.34, 0.25, 0.17]
 const SHOW_SWEEPS := [1.5, 1.2, 0.95]
+## 두 번째 해부터는 초록 칸이 조금 좁고 바늘이 조금 빠르다.
+const SHOW_LATER := 0.9
 const SHOW_SECONDS := 7.0
 const HELD_HEIGHT := 2.25
 
@@ -379,10 +404,12 @@ var _chosen := false
 
 
 func _show_crop() -> float:
+	var judges: Array = JUDGES[(GameClock.year - 1) % JUDGES.size()]
+	var later := SHOW_LATER if GameClock.year >= 2 else 1.0
 	# 심사위원 셋은 북쪽에 나란히, 나머지는 옆에서 본다.
 	var side := 0
 	for n in _npcs:
-		var j := JUDGES.find(n.data.id)
+		var j := judges.find(n.data.id)
 		if j >= 0:
 			n.stand_at(STAGE + Vector3((j - 1) * 1.5, 0, -1.5), Vector3.BACK)
 		else:
@@ -394,13 +421,13 @@ func _show_crop() -> float:
 		_rig.call("look_at_point", STAGE + Vector3(0, 0, -0.4), 7.8)
 	var crop := _crop_in_hands()
 	var sum := 0.0
-	for k in JUDGES.size():
-		var judge := _npc(JUDGES[k])
-		_label.text = tr("초록 칸에 올 때 %s에게 작물을 들어 보이세요 (%d/%d)") % [tr(Relationships.npc(JUDGES[k]).display_name), k + 1, JUDGES.size()]
-		var w: float = SHOW_ZONES[k]
+	for k in judges.size():
+		var judge := _npc(judges[k])
+		_label.text = tr("초록 칸에 올 때 %s에게 작물을 들어 보이세요 (%d/%d)") % [tr(Relationships.npc(judges[k]).display_name), k + 1, judges.size()]
+		var w: float = SHOW_ZONES[k] * later
 		var c := _rng.randf_range(w * 0.5 + 0.12, 0.88 - w * 0.5)
 		_zone = Vector2(c - w * 0.5, c + w * 0.5)
-		_sweep = SHOW_SWEEPS[k]
+		_sweep = SHOW_SWEEPS[k] * later
 		_marker = 0.0
 		_dir = 1.0
 		_bar_height = 30.0
@@ -422,10 +449,10 @@ func _show_crop() -> float:
 		if judge:
 			_card(judge.global_position, points)
 			judge.hop(0.25 if points >= 9 else 0.12)
-		AudioDirector.play_sfx("vo_npc_yay" if points >= 9 else ("vo_npc_oh" if points >= 7 else "vo_npc_hmm"), -3.0)
+		AudioDirector.play_voice("vo_npc_yay" if points >= 9 else ("vo_npc_oh" if points >= 7 else "vo_npc_hmm"), judge.data if judge else null)
 		_say(tr("%d점") % points, Look.SPROUT if points >= 8 else Look.INK)
 		await _wait(0.95)
-	return sum / (10.0 * JUDGES.size())
+	return sum / (10.0 * judges.size())
 
 
 ## 표시가 멈춘 자리로 심사 점수(4~10). 초록 칸 가운데 10, 안쪽 9, 가장자리 8, 밖은 멀수록 낮다.

@@ -5,6 +5,9 @@ extends Node
 ## 부탁 하나: {npc, item, count, reward, points, due(총 날짜), line(문구 번호)}
 ## 미라·하늘·솔·도담은 그 계절 작물, 바우는 나무·돌·섬유, 윤슬은 연못 물고기를 자주 부탁한다.
 ## 기를 작물이 없는 겨울에는 모두 재료나 채집물(윤슬은 빙어)을 부탁한다.
+##
+## 두 번째 해부터는 계절마다 "큰 주문"(big)도 하나 붙는다: 세 가지 물건을 많이, 계절이 끝날 때까지.
+## 있는 만큼 나눠서 건넬 수 있고, 다 채우면 큰돈과 그 계절에만 받는 꾸미기 물건이 온다(다음 날 편지로).
 
 signal changed
 
@@ -33,10 +36,55 @@ const MATERIAL_REWARD := 250
 const YEAR2_COUNT := 1.5
 const YEAR2_REWARD := 1.7
 
+## 큰 주문: 셋째 날에 붙어 28일까지. 자리마다 후보 [물건, 개수] 가운데 하나를 해마다 다르게 고른다.
+## 물고기는 낚싯대가 있을 때, 요리는 만들 줄 알 때만 고르고, 첫 후보는 언제나 구할 수 있는 것이다.
+const BIG_YEAR := 2
+const BIG_DAY := 3
+const BIG_LAST_DAY_TO_POST := 14
+const BIG := {
+	GameClock.Season.SPRING: {"npc": &"sol", "gift": &"deco_pinwheels",
+		"line": "고개 너머 봄 장터에 우리 마을 이름으로 한 수레 보내기로 했어요. 한 철 동안 천천히 모아 주세요!",
+		"parts": [
+			[[&"turnip", 30], [&"potato", 20], [&"carrot", 16]],
+			[[&"strawberry", 12], [&"cauliflower", 8], [&"garlic", 18]],
+			[[&"wild_chive", 5], [&"dandelion", 6], [&"crucian_carp", 4], [&"potato_pancake", 3]]]},
+	GameClock.Season.SUMMER: {"npc": &"yunseul", "gift": &"deco_lotus",
+		"line": "강 아랫마을 천렵 잔치 음식을 맡았어요! 재료가 산더미처럼 필요해요. 되는 대로 조금씩 가져다주세요.",
+		"parts": [
+			[[&"corn", 20], [&"tomato", 24]],
+			[[&"watermelon", 7], [&"tomato", 16], [&"corn", 14]],
+			[[&"mulberry", 6], [&"wild_raspberry", 6], [&"crucian_carp", 5], [&"grilled_corn", 3]]]},
+	GameClock.Season.FALL: {"npc": &"mira", "gift": &"deco_mums",
+		"line": "읍내 큰 상점에서 한가위 선물 바구니를 주문했어요. 우리 가게가 생긴 뒤로 제일 큰 주문이에요!",
+		"parts": [
+			[[&"eggplant", 18], [&"corn", 16], [&"sweet_potato", 12]],
+			[[&"pumpkin", 6], [&"sweet_potato", 9]],
+			[[&"chestnut", 6], [&"shiitake", 5], [&"roasted_chestnuts", 2], [&"pumpkin_porridge", 2]]]},
+	GameClock.Season.WINTER: {"npc": &"bau", "gift": &"deco_stonelamp",
+		"line": "눈에 갇힌 윗마을에 겨울 날 것을 올려 보내려 하네. 땔감이랑 먹을 것을 넉넉히 모아 주게.",
+		"parts": [
+			[[&"wood", 60], [&"stone", 50]],
+			[[&"winter_berry", 8], [&"pinecone", 10]],
+			[[&"fiber", 40], [&"smelt", 8], [&"fried_smelt", 3], [&"roasted_sweet_potato", 2]]]},
+}
+## 해가 갈수록 개수가 는다(3년차 +20%, 많아야 +60%)
+const BIG_GROW := 0.2
+const BIG_GROW_MAX := 0.6
+## 물건값의 이만큼을 준다. 재료가 싼 겨울도 이보다는 많이 준다.
+const BIG_REWARD := 1.7
+const BIG_REWARD_MIN := 2500
+const BIG_POINTS := 300
+
 var save_key := "requests"
 var active: Array[Dictionary] = []
 ## 지금까지 들어준 부탁 수(업적·대사용)
 var done_count := 0
+## 지금 붙은 큰 주문: {season, year, npc, reward, parts: [{item, count, got}]}. 없으면 비어 있다.
+var big: Dictionary = {}
+## 큰 주문을 채운 횟수: 계절 → 횟수
+var big_done: Dictionary = {}
+## 마지막으로 붙인 큰 주문의 계절 번호(한 계절에 한 번만 붙인다)
+var big_posted := -1
 var _rng := RandomNumberGenerator.new()
 
 
@@ -48,6 +96,9 @@ func _ready() -> void:
 func reset() -> void:
 	active.clear()
 	done_count = 0
+	big = {}
+	big_done.clear()
+	big_posted = -1
 	changed.emit()
 
 
@@ -65,7 +116,125 @@ func on_new_day() -> void:
 		if not r.is_empty():
 			active.append(r)
 			EventBus.toast.emit(tr("마을 게시판에 새 부탁이 붙었어요"))
+	_big_morning()
 	changed.emit()
+
+
+# ---------------------------------------------------------------- 큰 주문
+
+func _big_morning() -> void:
+	var now := _season_index()
+	if not big.is_empty() and int(big["year"]) * 4 + int(big["season"]) != now + 4:
+		_close_big()
+	if GameClock.year < BIG_YEAR or big_posted == now or GameClock.day < BIG_DAY or GameClock.day > BIG_LAST_DAY_TO_POST:
+		return
+	big_posted = now
+	big = make_big(int(GameClock.season), GameClock.year)
+	EventBus.toast.emit(tr("게시판에 이번 계절의 큰 주문이 붙었어요!"))
+
+
+## 첫해 봄이 0 인 계절 번호
+func _season_index() -> int:
+	return (GameClock.year - 1) * 4 + int(GameClock.season)
+
+
+## 그해 그 계절의 큰 주문. 같은 해에는 늘 같다(그때 낚싯대·요리법이 있는지만 다르다).
+func make_big(season: int, year: int) -> Dictionary:
+	_rng.seed = hash("big:%d:%d" % [year, season])
+	var def: Dictionary = BIG[season]
+	var grow := 1.0 + minf((year - BIG_YEAR) * BIG_GROW, BIG_GROW_MAX)
+	var parts: Array = []
+	var worth := 0.0
+	for slot: Array in def["parts"]:
+		var pick := _rng.randi()
+		var can := slot.filter(func(c: Array) -> bool: return _big_can_get(c[0]) and not parts.any(func(p: Dictionary) -> bool: return p["item"] == c[0]))
+		var c: Array = can[pick % can.size()]
+		var count := ceili(int(c[1]) * grow)
+		parts.append({"item": c[0], "count": count, "got": 0})
+		worth += ItemDB.item(c[0]).sell_price * count
+	return {"season": season, "year": year, "npc": def["npc"], "reward": maxi(BIG_REWARD_MIN, roundi(worth * BIG_REWARD / 100.0) * 100), "parts": parts}
+
+
+func _big_can_get(id: StringName) -> bool:
+	if Fishing.FISH.has(id):
+		return Fishing.rod_given
+	if Cooking.RECIPES.has(id):
+		return Cooking.knows(id)
+	return true
+
+
+func big_gift() -> StringName:
+	return BIG[int(big["season"])]["gift"] if not big.is_empty() else &""
+
+
+func big_line() -> String:
+	return tr(BIG[int(big["season"])]["line"]) if not big.is_empty() else ""
+
+
+## 큰 주문 남은 날(오늘 포함)
+func big_days_left() -> int:
+	return GameClock.DAYS_PER_SEASON - GameClock.day + 1
+
+
+## 가방에 있는 것으로 지금 더 건넬 수 있는 개수
+func big_ready() -> int:
+	var n := 0
+	for p: Dictionary in big.get("parts", []):
+		n += mini(Inventory.count_of(p["item"]), int(p["count"]) - int(p["got"]))
+	return n
+
+
+## 지금 건네면 다 채워지는지
+func big_can_finish() -> bool:
+	if big.is_empty():
+		return false
+	return (big["parts"] as Array).all(func(p: Dictionary) -> bool: return Inventory.count_of(p["item"]) >= int(p["count"]) - int(p["got"]))
+
+
+## 가진 만큼 건넨다. 건넨 개수를 돌려준다. 다 채우면 보상을 주고 떼며 선물은 다음 날 아침 편지로 온다.
+func give_big() -> int:
+	var given := 0
+	for p: Dictionary in big.get("parts", []):
+		var n := mini(Inventory.count_of(p["item"]), int(p["count"]) - int(p["got"]))
+		if n > 0 and Inventory.remove_item(p["item"], n):
+			p["got"] = int(p["got"]) + n
+			given += n
+	if given == 0:
+		return 0
+	if (big["parts"] as Array).all(func(p: Dictionary) -> bool: return int(p["got"]) >= int(p["count"])):
+		var season := int(big["season"])
+		PlayerState.add_money(big_reward())
+		Relationships.add_points(big["npc"], BIG_POINTS)
+		Mail.send(StringName("big_thanks_%d" % season), 1, [int(big["year"])], {"items": {big_gift(): 1}})
+		big_done[season] = int(big_done.get(season, 0)) + 1
+		big = {}
+	changed.emit()
+	return given
+
+
+func big_reward() -> int:
+	return reward_of(big)
+
+
+## 지금까지 채운 큰 주문 수
+func big_count() -> int:
+	var n := 0
+	for s: int in big_done:
+		n += int(big_done[s])
+	return n
+
+
+## 계절이 바뀌어 기한이 지난 큰 주문: 모아 준 만큼은 물건값을 받는다.
+func _close_big() -> void:
+	var worth := 0
+	for p: Dictionary in big["parts"]:
+		worth += ItemDB.item(p["item"]).sell_price * int(p["got"])
+	big = {}
+	if worth > 0:
+		PlayerState.add_money(worth)
+		EventBus.toast.emit(tr("큰 주문이 기한을 넘겼어요. 모아 준 만큼 값을 받았어요 +%sG") % Look.number(worth))
+	else:
+		EventBus.toast.emit(tr("큰 주문이 기한을 넘겨 떼어졌어요"))
 
 
 ## 새 부탁 하나. 날짜로 씨앗을 정해 같은 날에는 같은 부탁이 나온다(저장·불러오기 뒤에도).
@@ -199,7 +368,17 @@ func to_dict() -> Dictionary:
 	for r in active:
 		list.append({"npc": String(r["npc"]), "item": String(r["item"]), "count": r["count"], "reward": r["reward"],
 			"points": r["points"], "due": r["due"], "line": r["line"]})
-	return {"active": list, "done": done_count}
+	var out := {"active": list, "done": done_count, "big_posted": big_posted}
+	if not big.is_empty():
+		var parts := []
+		for p: Dictionary in big["parts"]:
+			parts.append({"item": String(p["item"]), "count": p["count"], "got": p["got"]})
+		out["big"] = {"season": big["season"], "year": big["year"], "npc": String(big["npc"]), "reward": big["reward"], "parts": parts}
+	var seasons := {}
+	for s: int in big_done:
+		seasons[str(s)] = big_done[s]
+	out["big_done"] = seasons
+	return out
 
 
 func from_dict(d: Dictionary) -> void:
@@ -208,4 +387,16 @@ func from_dict(d: Dictionary) -> void:
 		active.append({"npc": StringName(r["npc"]), "item": StringName(r["item"]), "count": int(r["count"]),
 			"reward": int(r["reward"]), "points": int(r.get("points", POINTS)), "due": int(r["due"]), "line": int(r.get("line", 0))})
 	done_count = int(d.get("done", 0))
+	big_posted = int(d.get("big_posted", -1))
+	big = {}
+	var b: Dictionary = d.get("big", {})
+	if not b.is_empty():
+		var parts := []
+		for p: Dictionary in b["parts"]:
+			parts.append({"item": StringName(p["item"]), "count": int(p["count"]), "got": int(p["got"])})
+		big = {"season": int(b["season"]), "year": int(b["year"]), "npc": StringName(b["npc"]), "reward": int(b["reward"]), "parts": parts}
+	big_done.clear()
+	var seasons: Dictionary = d.get("big_done", {})
+	for s: String in seasons:
+		big_done[int(s)] = int(seasons[s])
 	changed.emit()

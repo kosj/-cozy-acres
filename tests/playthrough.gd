@@ -220,6 +220,12 @@ func _town_day(did: PackedStringArray) -> void:
 			await _walk_to_node(town.get_node_or_null("Props/NoticeBoard"))
 			if Requests.deliver(i):
 				done += 1
+	if Requests.big_ready() > 0:
+		await _walk_to_node(town.get_node_or_null("Props/NoticeBoard"))
+		var given := Requests.give_big()
+		if given > 0:
+			did.append("큰 주문 %d" % given)
+			_first("큰 주문 거들기")
 	if done > 0:
 		_requests_done += done
 		did.append("부탁 %d" % done)

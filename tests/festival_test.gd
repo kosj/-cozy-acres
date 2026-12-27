@@ -1,12 +1,14 @@
 extends Node
 ## 축제 놀이(FestivalGame) 검사: 네 축제를 솔에게 말을 걸어 처음부터 끝까지 해 본다.
-##   godot --headless --path . res://tests/festival_test.tscn [-- --only=flower,melon]
+##   godot --headless --path . res://tests/festival_test.tscn [-- --only=flower,melon] [--later]
+## --later: 두 번째·세 번째 해의 축제(바뀐 장단, 늘어난 이웃 기록, 바뀐 심사위원)를 잘하는 봇으로만 해 본다.
 ## 잘하는 봇과 아무것도 안 하는 봇으로 한 번씩: 끝까지 멈추지 않고, 점수·보상이 맞고, 끝나면 모두 제자리로 돌아간다.
 
 const Bot := preload("res://tests/festival_bot.gd")
 const DATES := {&"flower": [0, 24, 12 * 60], &"melon": [1, 20, 12 * 60], &"harvest": [2, 22, 12 * 60], &"stars": [3, 25, 20 * 60]}
 
 var _failures := 0
+var _year := 1
 var _town: Node
 var _player: Player
 
@@ -21,6 +23,13 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = Array(a.trim_prefix("--only=").split(",")).map(func(x: String) -> StringName: return StringName(x))
+	if OS.get_cmdline_user_args().has("--later"):
+		for y in [2, 3]:
+			_year = y
+			for id: StringName in only:
+				await _play(id, 1.0)
+		_done()
+		return
 	for id: StringName in only:
 		for skill: float in [1.0, 0.0]:
 			await _play(id, skill)
@@ -34,6 +43,10 @@ func _ready() -> void:
 		await _from_bag(&"harvest", "", &"")
 	if &"stars" in only:
 		await _leave_midway()
+	_done()
+
+
+func _done() -> void:
 	print("FESTIVAL TEST %s" % ("OK" if _failures == 0 else "FAILED (%d)" % _failures))
 	get_tree().quit(0 if _failures == 0 else 1)
 
@@ -61,7 +74,7 @@ func _open(id: StringName) -> void:
 	for n: StringName in Relationships.npcs:
 		Relationships.met[n] = true
 		Relationships.talked_today[n] = true
-	GameClock.year = 1
+	GameClock.year = _year
 	GameClock.season = DATES[id][0] as GameClock.Season
 	GameClock.day = DATES[id][1]
 	GameClock.minutes = DATES[id][2]
@@ -76,7 +89,7 @@ func _open(id: StringName) -> void:
 
 
 func _play(id: StringName, skill: float) -> void:
-	var who := "%s %s" % [id, "잘하는 봇" if skill > 0.0 else "가만히 있는 봇"]
+	var who := "%d년차 %s %s" % [_year, id, "잘하는 봇" if skill > 0.0 else "가만히 있는 봇"]
 	await _open(id)
 	var sol: Npc = _town.get_node("Npcs/sol")
 	_expect(sol.visible, "%s: 솔이 광장에 있다" % who)

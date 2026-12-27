@@ -87,6 +87,13 @@ jobs:
           done
           bad=0
           for p in "${pids[@]}"; do wait "$p" || bad=1; done
+          # 두 번째·세 번째 해: 바뀐 장단, 늘어난 이웃 기록, 바뀐 심사위원
+          pids=()
+          for f in flower melon harvest; do
+            XDG_DATA_HOME="$RUNNER_TEMP/fest_$f" godot --headless --path . res://tests/festival_test.tscn -- --only=$f --later > fest_later_$f.log 2>&1 &
+            pids+=($!)
+          done
+          for p in "${pids[@]}"; do wait "$p" || bad=1; done
           cat fest_*.log
           if [ $bad = 1 ] || grep -q "SCRIPT ERROR" fest_*.log; then exit 1; fi
 

@@ -456,3 +456,27 @@ msgstr "What's new"
 
 msgid "할아버지"
 msgstr "Grandpa"
+
+msgid "올해는 장단이 새로 바뀌었어요. 작년보다 조금 빠르니 북소리를 잘 들어 보세요!"
+msgstr "There's a new rhythm this year. It's a bit faster than last year's, so listen closely to the drum!"
+
+msgid "참, 다들 한 해 동안 몰래 연습했대요. 작년 기록으로는 어림없을걸요?"
+msgstr "Oh, and everyone's been practising in secret all year. Last year's record won't be enough!"
+
+msgid "올해는 심사위원이 바뀌었어요. 눈이 더 높아졌다던데요?"
+msgstr "We have new judges this year. I hear they are harder to please!"
+
+msgid "작년에 띄운 소원은 이루어졌나요? 올해도 하늘이 맑아서 다행이에요."
+msgstr "Did last year's wish come true? I'm glad the sky is clear again this year."
+
+msgid "고개 너머 봄 장터에 우리 마을 이름으로 한 수레 보내기로 했어요. 한 철 동안 천천히 모아 주세요!"
+msgstr "We're sending a cartload to the spring market over the hill in our village's name. Take the whole season to gather it!"
+
+msgid "강 아랫마을 천렵 잔치 음식을 맡았어요! 재료가 산더미처럼 필요해요. 되는 대로 조금씩 가져다주세요."
+msgstr "I'm cooking for the river feast downstream! I need a mountain of ingredients. Bring them little by little, whenever you can."
+
+msgid "읍내 큰 상점에서 한가위 선물 바구니를 주문했어요. 우리 가게가 생긴 뒤로 제일 큰 주문이에요!"
+msgstr "A big shop in town ordered harvest gift baskets. It's the largest order my store has ever had!"
+
+msgid "눈에 갇힌 윗마을에 겨울 날 것을 올려 보내려 하네. 땔감이랑 먹을 것을 넉넉히 모아 주게."
+msgstr "I'm sending winter supplies up to the snowed-in upper village. Gather plenty of firewood and food for me."
