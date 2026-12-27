@@ -35,6 +35,9 @@ func _build() -> void:
 	_place_markers()
 	_register_decor_blocks()
 	_dress()
+	var cursor_mat := _cursor.mesh.surface_get_material(0) as StandardMaterial3D
+	cursor_mat.albedo_texture = cursor_texture()
+	cursor_mat.albedo_color = Color(1.0, 0.97, 0.85, 0.95)
 	for i in 4:
 		var ghost := _cursor.duplicate() as MeshInstance3D
 		ghost.transparency = 0.55
@@ -62,10 +65,48 @@ func _refresh_cursor() -> void:
 	_on_target_changed(_player.target_cell)
 
 
+## 겨눈 칸 표시를 보일지: 밭·온실 안, 꾸미기 물건을 들었을 때, 물뿌리개·낚싯대로 물을 겨눌 때.
+## 길이나 마당처럼 할 일이 없는 칸에는 띄우지 않는다(누르면 될 것처럼 보이지 않게).
+func _cursor_matters(cell: Vector2i, item: ItemData) -> bool:
+	if _grid.in_area(cell):
+		return true
+	if item == null:
+		return false
+	if item.kind == ItemData.Kind.DECOR:
+		return true
+	return _grid.is_water(cell) and item.tool in [ItemData.Tool.WATERING_CAN, ItemData.Tool.ROD]
+
+
+## 칸 표시 그림: 둥근 모서리 테두리는 또렷하게, 안은 아주 옅게(흙과 작물 색이 그대로 보이게).
+static var _cursor_tex: ImageTexture
+
+
+static func cursor_texture() -> ImageTexture:
+	if _cursor_tex:
+		return _cursor_tex
+	const N := 64
+	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	for y in N:
+		for x in N:
+			var p := (Vector2(x, y) + Vector2(0.5, 0.5)) / N * 2.0 - Vector2.ONE
+			# 둥근 네모까지의 거리(안쪽 음수)
+			var q := p.abs() - Vector2(0.70, 0.70)
+			var d := Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - 0.22
+			var line := 1.0 - smoothstep(0.045, 0.075, absf(d + 0.06))
+			var fill := 0.16 * (1.0 - smoothstep(-0.06, -0.02, d))
+			# 테두리 네 변 가운데는 비워 모서리 괄호처럼 보이게
+			var corner := smoothstep(0.22, 0.34, minf(absf(p.x), absf(p.y)))
+			img.set_pixel(x, y, Color(1, 1, 1, maxf(line * lerpf(0.35, 1.0, corner), fill)))
+	img.generate_mipmaps()
+	_cursor_tex = ImageTexture.create_from_image(img)
+	return _cursor_tex
+
+
 func _on_target_changed(cell: Vector2i) -> void:
 	_cursor.position = Player.cell_center(cell) + Vector3(0.0, 0.06, 0.0)
 	# 손본 괭이·물뿌리개를 들고 있으면 함께 닿는 칸도 흐리게 보여 준다.
 	var item := Inventory.selected_item()
+	_cursor.visible = _cursor_matters(cell, item)
 	var cells: Array[Vector2i] = []
 	if item and item.kind == ItemData.Kind.TOOL and item.tool in [ItemData.Tool.HOE, ItemData.Tool.WATERING_CAN]:
 		cells = _player.reach_cells(cell, PlayerState.reach(item.id)).slice(1)

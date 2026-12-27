@@ -68,6 +68,9 @@ func _build() -> void:
 
 func _apply_ground() -> void:
 	var mesh := get_node_or_null("Ground/Mesh") as MeshInstance3D
+	if mesh:
+		# 주인공 초롱 빛은 땅을 비추지 않는다(대신 빛 웅덩이 그림, PlayerLantern).
+		mesh.layers = PlayerLantern.GROUND_LAYER
 	if mesh == null:
 		return
 	var mat := mesh.mesh.surface_get_material(0) as ShaderMaterial
