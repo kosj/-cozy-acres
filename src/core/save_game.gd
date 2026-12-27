@@ -7,6 +7,8 @@ extends Node
 ##   save_0.json      아침 저장(잠자리에 들 때). 임시 파일에 다 쓴 뒤 바꿔치기해서, 쓰다가 꺼져도 앞 저장이 남는다.
 ##   save_0.bak.json  그 앞날 아침 저장. save_0.json 이 망가졌을 때만 쓴다.
 ##   save_0.day.json  오늘 하던 자리(시각·장소·자리까지). 다음 아침 저장이 되면 지운다.
+## 웹에서는 하던 자리를 브라우저 localStorage 에도 한 벌 둔다. user:// 파일은 게임이 다음 화면을 그릴 때에야
+## IndexedDB 로 옮겨지는데, 가려진 탭은 화면을 그리지 않아서 그대로 닫히면 파일이 남지 않는다. localStorage 는 바로 남는다.
 ## 읽을 수 없는 파일은 지우지 않고 save_0.broken.json 으로 옮겨 둔다(나중에라도 살려 볼 수 있게).
 ##
 ## 저장 대상 시스템은 "saveable" 그룹에 들어가서 다음을 구현한다:
@@ -29,6 +31,28 @@ var recovered := false
 
 ## 불러온 데이터 중 아직 씬에 등장하지 않은 시스템 몫. 해당 시스템이 _ready에서 claim()으로 가져간다.
 var _pending: Dictionary = {}
+
+
+func _ready() -> void:
+	if not OS.has_feature("web"):
+		return
+	JavaScriptBridge.eval("""window.cozyAcresShelf = (function () {
+		var key = 'cozyacres.today';
+		return {
+			put: function (text) { try { localStorage.setItem(key, text); } catch (e) { this.clear(); } },  // 못 쓰면 옛 자리도 남기지 않는다
+			take: function () { try { return localStorage.getItem(key) || ''; } catch (e) { return ''; } },
+			clear: function () { try { localStorage.removeItem(key); } catch (e) {} }
+		};
+	})()""", true)
+	_shelf = JavaScriptBridge.get_interface("cozyAcresShelf")
+	# 지난번에 탭을 닫을 때 파일로 다 옮기지 못한 자리를 파일로 되살린다(늘 파일보다 새것이거나 같다).
+	var text := str(_shelf.take()) if _shelf else ""
+	if not parse(text).is_empty():
+		_write(TODAY_PATH % 0, text, 0)
+
+
+## 웹의 localStorage 자리(다른 곳에서는 null)
+var _shelf: JavaScriptObject
 
 
 ## 이어 할 수 있는(읽을 수 있는) 저장이 있는지
@@ -72,7 +96,10 @@ func save(slot: int = 0) -> bool:
 func save_today(where: Dictionary, slot: int = 0) -> bool:
 	var data := _collect()
 	data["session"] = where
-	return _write(TODAY_PATH % slot, JSON.stringify(data), slot)
+	var text := JSON.stringify(data)
+	if _shelf and slot == 0:
+		_shelf.put(text)
+	return _write(TODAY_PATH % slot, text, slot)
 
 
 func load_slot(slot: int = 0) -> bool:
@@ -174,6 +201,8 @@ func _write_main(text: String, slot: int) -> bool:
 
 
 func _remove(path: String) -> void:
+	if _shelf and path == TODAY_PATH % 0:
+		_shelf.clear()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
 
@@ -240,9 +269,15 @@ func pick_file(done: Callable) -> void:
 		var window := JavaScriptBridge.get_interface("window")
 		window.cozyAcresPicked = _picked
 		JavaScriptBridge.eval("""(function () {
+			// 문서에 붙여 둔다: 사파리는 붙어 있지 않은 입력칸을 고르는 사이에 치워 버릴 수 있다.
+			var old = document.getElementById('cozy-acres-file');
+			if (old) old.remove();
 			var input = document.createElement('input');
+			input.id = 'cozy-acres-file';
 			input.type = 'file';
 			input.accept = '.json,application/json';
+			input.style.display = 'none';
+			document.body.appendChild(input);
 			input.onchange = function () {
 				var file = input.files[0];
 				if (file) file.text().then(function (text) { window.cozyAcresPicked(text); });

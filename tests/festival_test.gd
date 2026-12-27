@@ -26,6 +26,12 @@ func _ready() -> void:
 			await _play(id, skill)
 	if &"melon" in only:
 		await _first_click()
+		await _from_bag(&"melon", "수박", &"watermelon")
+		await _from_bag(&"melon", "그냥 놀러 왔어요", &"")
+		await _from_bag(&"melon", "", &"")
+	if &"harvest" in only:
+		await _from_bag(&"harvest", "호박", &"pumpkin")
+		await _from_bag(&"harvest", "", &"")
 	if &"stars" in only:
 		await _leave_midway()
 	print("FESTIVAL TEST %s" % ("OK" if _failures == 0 else "FAILED (%d)" % _failures))
@@ -158,6 +164,64 @@ func _advance(dialogs: Node) -> bool:
 			return true
 	dialogs.call("_advance")
 	return true
+
+
+## 작물을 손에 들지 않고(괭이) 솔에게 간다. pick: 가방에서 고를 작물 이름의 앞부분, "" 이면 가방에 작물이 하나도 없다.
+## given: 없어져야 하는 작물. 놀이는 시작만 보고 점수 0.7 로 끝난 셈 친다.
+func _from_bag(id: StringName, pick: String, given: StringName) -> void:
+	var who := "%s 빈손(%s)" % [id, pick if pick != "" else "가방에도 작물 없음"]
+	await _open(id)
+	Inventory.slots[4] = {}
+	if pick != "":
+		Inventory.slots[12] = {"id": &"potato", "count": 1}
+		Inventory.slots[13] = {"id": &"watermelon" if id == &"melon" else &"pumpkin", "count": 2}
+	Inventory.select(0)
+	var sol: Npc = _town.get_node("Npcs/sol")
+	_player.global_position = sol.global_position + Vector3(0, 0, 1.0)
+	var money := PlayerState.money
+	var dialogs := get_tree().get_first_node_in_group(&"dialogs")
+	sol.interact(_player)
+	var first := ""
+	var t := 0.0
+	while _player.playing == null and t < 3.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var chosen := false
+		var buttons := dialogs.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree())
+		if pick != "" and buttons.size() >= 3:
+			for b: Button in buttons:
+				if b.text.begins_with(pick):
+					first = (buttons[0] as Button).text
+					b.pressed.emit()
+					chosen = true
+					break
+		if not chosen:
+			_advance(dialogs)
+	if id == &"harvest" and pick == "":
+		_expect(_player.playing == null and not Festivals.has_played() and not get_tree().paused, "%s: 낼 작물이 없으면 시작하지 않고, 나중에 다시 올 수 있다" % who)
+		return
+	_expect(_player.playing != null, "%s: 놀이가 시작된다" % who)
+	if _player.playing == null:
+		return
+	if pick != "":
+		_expect(first.begins_with("수박" if id == &"melon" else "호박"), "%s: 가장 좋은 작물이 맨 앞 (%s)" % [who, first])
+	var game := _player.playing
+	_player.playing = null
+	EventBus.stage_changed.emit(false)
+	game.finished.emit(0.7)
+	game.queue_free()
+	t = 0.0
+	while t < 0.8:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if _advance(dialogs):
+			t = 0.0
+	_expect(Festivals.has_played(), "%s: 놀이를 한 것으로 남는다" % who)
+	if given != &"":
+		_expect(Inventory.count_of(given) == 1 and Inventory.count_of(&"potato") == 1, "%s: 고른 작물만 하나 준다" % who)
+		_expect(PlayerState.money == money + (700 if id == &"melon" else 1500), "%s: 상금 %d" % [who, PlayerState.money - money])
+	else:
+		_expect(PlayerState.money == money + 200 and Inventory.item_at(0) != null, "%s: 뱉은 만큼만 상금 %d, 손에 든 도구는 그대로" % [who, PlayerState.money - money])
 
 
 ## 설명 창을 넘긴 클릭이 첫 번째 뱉기로 세어지지 않는다.

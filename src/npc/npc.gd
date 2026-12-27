@@ -569,13 +569,17 @@ func _romance(dialogs: Node, item: ItemData) -> void:
 
 ## 축제 놀거리: 할 수 있으면 놀이(FestivalGame) 한 판을 하고, 그 점수로 보상을 받는다.
 func _festival_game(dialogs: Node, player: Player) -> void:
-	var slot := Inventory.selected
-	var why := Festivals.why_not(slot)
+	var why := Festivals.why_not()
 	if why != "":
 		await dialogs.show_dialogue(data, why)
 		return
 	var id: StringName = Festivals.today()["id"]
 	var wish := -1
+	var slot := -1
+	if id in Festivals.WITH_CROP:
+		slot = await _festival_crop(dialogs, id)
+		if slot == NO_GAME:
+			return
 	if id == &"stars":
 		var wishes := PackedStringArray()
 		for w: Array in Festivals.WISHES:
@@ -583,21 +587,48 @@ func _festival_game(dialogs: Node, player: Player) -> void:
 		wish = await dialogs.choose(data, tr("등에 무슨 소원을 적을까요?"), wishes)
 		if wish < 0:
 			return  # 창을 닫았으면 다음에 다시 고른다
+	elif id == &"melon" and slot < 0:
+		await dialogs.show_dialogue(data, tr("수박은 넉넉하니 걱정 말고, 씨나 뱉어 볼까요? 숨을 가득 모았다가 뱉으면 멀리 가요. 세 번 중 가장 먼 걸로 쳐요!"))
 	else:
 		await dialogs.show_dialogue(data, tr(Festivals.RULES[id]))
-	var item := Inventory.item_at(slot)
+	var item := Inventory.item_at(slot) if slot >= 0 else null
 	var score: float = await FestivalGame.begin(player, id, item).finished
 	# 놀이 동안 가방에서 자리를 바꿨을 수 있다: 보태기로 한 작물을 다시 찾는다
-	if id in [&"melon", &"harvest"] and Inventory.item_at(slot) != item:
+	if item and Inventory.item_at(slot) != item:
 		slot = range(Inventory.SIZE).find_custom(func(i: int) -> bool: return Inventory.item_at(i) == item)
-		if slot < 0:
-			return
 	var res := Festivals.play_host(slot, score, wish)
 	for l: String in res["lines"]:
 		await dialogs.show_dialogue(data, l)
 	if res["toast"] != "":
 		AudioDirector.play_ui("ui_quest_done")
 		EventBus.toast.emit(res["toast"])
+
+
+const NO_GAME := -2
+
+
+## 축제에 낼 작물이 든 가방 칸. 작물을 들고 왔으면 그것, 아니면 가방에서 고르게 한다.
+## 낼 것 없이 놀면(수박 잔치) -1, 그만두면 NO_GAME.
+func _festival_crop(dialogs: Node, id: StringName) -> int:
+	if Festivals.is_crop(Inventory.selected_item()):
+		return Inventory.selected
+	var slots := Festivals.entries()
+	if slots.is_empty():
+		return -1
+	var options := PackedStringArray()
+	for i in slots:
+		var item := Inventory.item_at(i)
+		options.append("%s · %sG" % [tr(item.display_name), Look.number(item.sell_price)])
+	var ask := tr("품평회에 어떤 작물을 낼까요?")
+	if id == &"melon":
+		ask = tr("잔치에 보탤 작물이 있나요? 없어도 괜찮아요!")
+		options.append(tr("그냥 놀러 왔어요"))
+	else:
+		options.append(tr("다음에 할게요"))
+	var pick: int = await dialogs.choose(data, ask, options)
+	if pick < 0 or (id != &"melon" and pick >= slots.size()):
+		return NO_GAME
+	return slots[pick] if pick < slots.size() else -1
 
 
 func _giftable(item: ItemData) -> bool:
