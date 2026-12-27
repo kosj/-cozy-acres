@@ -83,12 +83,26 @@ var stage_speed := 0.0
 var _mouse_cell := Vector2i.ZERO
 
 
+## 창(대화·상점…)이 닫혀 게임이 다시 움직인 때. 대화를 닫은 E 키나 터치 "행동" 단추는 같은 프레임에 여기서도
+## "방금 눌림"으로 보여, 그대로 두면 바로 또 말을 걸어 대화가 끝나지 않는다. 연달아 누르던 마지막 한 번도 함께 거른다.
+const AFTER_WINDOW_MS := 220
+var _resumed_at := -AFTER_WINDOW_MS
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		_resumed_at = Time.get_ticks_msec()
+
+
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set(&"see_through_at", Vector3(0, -1000, 0))
 
 
 func _ready() -> void:
 	add_to_group(&"player")
+	# 비스듬히 부딪히면 늘 옆으로 미끄러진다. 엔진 기본값(15도 안쪽이면 멈춤)에서는 터치 스틱으로 돌 모서리에
+	# 닿았을 때 스틱을 밀고 있어도 그 자리에 붙어 버렸다.
+	wall_min_slide_angle = 0.0
 	_anim = _visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim:
 		for anim_name in [ANIM_IDLE, ANIM_WALK]:
@@ -293,10 +307,12 @@ func _process(delta: float) -> void:
 		_play(ANIM_IDLE)
 
 	# 터치 버튼은 입력 이벤트 없이 액션 상태만 바꾸므로 여기서 눌림을 확인한다.
-	if Input.is_action_just_pressed(&"use_tool"):
-		_press(&"use_tool")
-	if Input.is_action_just_pressed(&"interact"):
-		_press(&"interact")
+	# 창을 닫은 그 누름은 넘긴다(AFTER_WINDOW_MS).
+	if Time.get_ticks_msec() - _resumed_at >= AFTER_WINDOW_MS:
+		if Input.is_action_just_pressed(&"use_tool"):
+			_press(&"use_tool")
+		if Input.is_action_just_pressed(&"interact"):
+			_press(&"interact")
 	_update_mouse_cell()
 	_update_target()
 	_keep_working()
@@ -631,7 +647,12 @@ func _use_tool_item(item: ItemData, cell: Vector2i) -> void:
 	var action := grid.tool_action(item.tool, cell)
 	if action == &"":
 		# 아무 일도 없는 칸이어도 휘두르는 동작은 보여 준다(기력은 쓰지 않는다).
-		_act(&"swing", item.tool, func() -> void: EventBus.tool_used.emit(item.tool, cell, false))
+		var blocked := grid.debris_at(cell)
+		_act(&"swing", item.tool, func() -> void:
+			EventBus.tool_used.emit(item.tool, cell, false)
+			# 다른 도구가 필요한 나뭇가지·돌이면 무엇으로 치우는지 알려 준다.
+			if Hints.NUDGES.has(blocked):
+				Hints.nudge(blocked))
 		return
 	var cost := grid.energy_cost(action, cell)
 	if action == &"clear" and PlayerState.no_energy(item.id):
@@ -681,6 +702,10 @@ func _use_watering_can(cell: Vector2i) -> void:
 		AudioDirector.play_sfx("sfx_water_empty")
 		return
 	if not grid.can_water(cell):
+		if grid.is_tilled(cell):
+			Hints.nudge(&"wet")
+		elif grid.in_area(cell):
+			Hints.nudge(&"untilled")
 		return
 	if not PlayerState.use_energy(Balance.data.tool_energy):
 		EventBus.toast.emit(tr("너무 지쳤어요. 오늘은 쉬세요"))

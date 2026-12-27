@@ -21,6 +21,10 @@ var _pause: Button
 var _pack_chip: PanelContainer
 var _pack_label: Label
 var _pack_t := 0.0
+## 창이 닫혀 게임이 다시 움직인 프레임
+var _resumed_frame := -10
+## 왼쪽 위 버튼 사이 간격(좁은 세로 화면에서 줄인다)
+var _gap := 10.0
 
 
 func _ready() -> void:
@@ -118,16 +122,21 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"hotbar_prev"):
 		Inventory.select_prev()
 		AudioDirector.play_ui("ui_hotbar_select")
-	if Input.is_action_just_pressed(&"notebook") and not World.is_busy():
+	# 가방 키로 가방을 닫은 그 누름이 같은 프레임에 또 가방을 열지 않게 넘긴다. 바로 다음에 누른 다른 키는 듣는다.
+	if World.is_busy() or Engine.get_process_frames() - _resumed_frame <= 1:
+		return
+	if Input.is_action_just_pressed(&"notebook"):
 		_open_social()
-	if Input.is_action_just_pressed(&"bag") and not World.is_busy():
+	if Input.is_action_just_pressed(&"bag"):
 		_open_bag()
-	if Input.is_action_just_pressed(&"journal") and not World.is_busy():
+	if Input.is_action_just_pressed(&"journal"):
 		_open_journal()
 
 
 ## 세로 화면: 알림이 떠 있는 동안 창이 열리거나 닫히면(게임이 멈추거나 풀리면) 알림 자리를 다시 잡는다.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		_resumed_frame = Engine.get_process_frames()
 	if (what == NOTIFICATION_PAUSED or what == NOTIFICATION_UNPAUSED) and is_node_ready() and Platform.is_portrait() and _toast.is_showing():
 		_place_toast.call_deferred()
 
