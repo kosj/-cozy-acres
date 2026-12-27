@@ -125,6 +125,7 @@ godot --headless --path . res://tests/progress_test.tscn           # 게시판 �
 godot --headless --path . res://tests/flow_test.tscn               # 새 게임·이어 하기·하던 자리에서 잇기·망가진 저장 되돌리기
 godot --headless --path . res://tests/feel_test.tscn               # 누른 채 이어서 일하기, 미리 누르기, 돌에 걸리지 않기, 대화·가방 닫기, 알림 쌓기
 godot --headless --path . res://tests/ui_fit_test.tscn             # 휴대폰(세로·가로)과 컴퓨터 크기에서 모든 창이 화면 안에 들어가는지 (--lang=en)
+python3 tests/web/engine_classes.py --godot godot                    # 배포용으로 줄인 웹 엔진에 없는 클래스를 쓰지 않는지
 godot --headless --path . res://tests/festival_test.tscn           # 네 축제 놀이를 처음부터 보상까지 (2~3분, -- --only=flower 로 나눠 돌리기)
 godot --headless --path . res://tests/fuzz_test.tscn -- --seed=1   # 무작위로 누르며 오류·불변식 검사
 godot --headless --path . --fixed-fps 60 --max-fps 0 res://tests/playthrough.tscn -- --days=113 --report=/tmp/play.md  # 보통 플레이어 봇이 한 해를 끝까지 플레이(약 15분, --no-fishing 비교, --trace-npc=mira)
