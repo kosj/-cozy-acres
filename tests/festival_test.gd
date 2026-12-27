@@ -172,6 +172,7 @@ func _from_bag(id: StringName, pick: String, given: StringName) -> void:
 	var who := "%s 빈손(%s)" % [id, pick if pick != "" else "가방에도 작물 없음"]
 	await _open(id)
 	Inventory.slots[4] = {}
+	Inventory.slots[11] = {"id": &"mandarin_fish", "count": 1}  # 비싸지만 작물이 아니다
 	if pick != "":
 		Inventory.slots[12] = {"id": &"potato", "count": 1}
 		Inventory.slots[13] = {"id": &"watermelon" if id == &"melon" else &"pumpkin", "count": 2}
@@ -189,6 +190,7 @@ func _from_bag(id: StringName, pick: String, given: StringName) -> void:
 		var chosen := false
 		var buttons := dialogs.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree())
 		if pick != "" and buttons.size() >= 3:
+			_expect(not buttons.any(func(b: Button) -> bool: return b.text.begins_with("쏘가리")), "%s: 물고기는 작물로 내놓지 않는다" % who)
 			for b: Button in buttons:
 				if b.text.begins_with(pick):
 					first = (buttons[0] as Button).text

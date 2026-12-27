@@ -99,7 +99,7 @@ msgstr ""
 msgid "내일은 마을 %s 날이에요"
 msgstr ""
 
-#: src/core/festivals.gd:158 src/core/festivals.gd:311 src/core/mail.gd:94 src/npc/relationships.gd:158
+#: src/core/festivals.gd:158 src/core/festivals.gd:312 src/core/mail.gd:94 src/npc/relationships.gd:158
 msgid "%s %d개"
 msgstr ""
 
@@ -119,111 +119,111 @@ msgstr ""
 msgid "품평회에 낼 작물이 없네요. 하나 거둬서 %d시 전에 다시 와 주세요!"
 msgstr ""
 
-#: src/core/festivals.gd:216
+#: src/core/festivals.gd:217
 msgid "자, 손을 잡고 분수 둘레를 돌아요! 하나, 둘, 셋!"
 msgstr ""
 
-#: src/core/festivals.gd:218
+#: src/core/festivals.gd:219
 msgid "발이 북소리에 딱딱 맞았어요! 올해 춤꾼은 농부님이에요. 이 등, 가져가서 걸어 두세요."
 msgstr ""
 
-#: src/core/festivals.gd:220
+#: src/core/festivals.gd:221
 msgid "신나게 돌았네요! 다들 얼굴이 발그레해졌어요."
 msgstr ""
 
-#: src/core/festivals.gd:222
+#: src/core/festivals.gd:223
 msgid "발은 좀 꼬였지만, 웃느라 배가 다 아파요!"
 msgstr ""
 
-#: src/core/festivals.gd:223
+#: src/core/festivals.gd:224
 msgid "올봄도 모두 건강하게 지내길 바라요."
 msgstr ""
 
-#: src/core/festivals.gd:224
+#: src/core/festivals.gd:225
 msgid "모두와 춤을 췄어요! 주민 모두와 조금 더 가까워졌어요"
 msgstr ""
 
-#: src/core/festivals.gd:228
+#: src/core/festivals.gd:229
 msgid "소원 등을 띄웠어요! 주민 모두와 조금 더 가까워졌어요"
 msgstr ""
 
-#: src/core/festivals.gd:231
+#: src/core/festivals.gd:232
 msgid "등이 별처럼 작아졌네요."
 msgstr ""
 
-#: src/core/festivals.gd:231 src/core/festivals.gd:232
+#: src/core/festivals.gd:232 src/core/festivals.gd:233
 msgid "올해 소원도, 내년 소원도 꼭 이루어지길."
 msgstr ""
 
-#: src/core/festivals.gd:232
+#: src/core/festivals.gd:233
 msgid "등에 소원을 적어 하늘로 띄워요. 무슨 소원을 빌었나요?"
 msgstr ""
 
-#: src/core/festivals.gd:238
+#: src/core/festivals.gd:239
 msgid "와, 수박이네요! 오늘 잔치의 주인공이에요."
 msgstr ""
 
-#: src/core/festivals.gd:238
+#: src/core/festivals.gd:239
 msgid "고마워요! 잔칫상이 더 풍성해졌어요."
 msgstr ""
 
-#: src/core/festivals.gd:244
+#: src/core/festivals.gd:245
 msgid "수박은 넉넉해요. 시원하게 한 쪽 들고 가세요!"
 msgstr ""
 
-#: src/core/festivals.gd:250
+#: src/core/festivals.gd:251
 msgid "세상에, 바우 어르신 기록을 넘었어요! 올해 수박씨 장사는 농부님이에요. 상으로 평상을 드릴게요."
 msgstr ""
 
-#: src/core/festivals.gd:252
+#: src/core/festivals.gd:253
 msgid "아깝다! 바우 어르신만 넘으면 장사였는데요. 정말 잘 뱉었어요."
 msgstr ""
 
-#: src/core/festivals.gd:254
+#: src/core/festivals.gd:255
 msgid "제법 멀리 갔네요! 하늘이는 이겼어요."
 msgstr ""
 
-#: src/core/festivals.gd:256
+#: src/core/festivals.gd:257
 msgid "하하, 씨가 발등에 떨어졌네요. 그래도 수박은 맛있죠?"
 msgstr ""
 
-#: src/core/festivals.gd:261
+#: src/core/festivals.gd:262
 msgid "수박 잔치에서 신나게 놀았어요!"
 msgstr ""
 
-#: src/core/festivals.gd:263
+#: src/core/festivals.gd:264
 msgid "잔치에 %s을(를) 보탰어요! +%sG"
 msgstr ""
 
-#: src/core/festivals.gd:276
+#: src/core/festivals.gd:277
 msgid "음, 빛깔도 좋고 알도 굵네요…"
 msgstr ""
 
-#: src/core/festivals.gd:280
+#: src/core/festivals.gd:281
 msgid "선보이는 솜씨에 심사위원들이 반했어요. 한 등 올려 드리죠!"
 msgstr ""
 
-#: src/core/festivals.gd:282
+#: src/core/festivals.gd:283
 msgid "선보이는 솜씨까지 흠잡을 데가 없네요!"
 msgstr ""
 
-#: src/core/festivals.gd:286
+#: src/core/festivals.gd:287
 msgid "%s은(는) %s! 축하해요!"
 msgstr ""
 
-#: src/core/festivals.gd:287
+#: src/core/festivals.gd:288
 msgid "수확 품평회 %s! +%sG"
 msgstr ""
 
-#: src/core/festivals.gd:297
+#: src/core/festivals.gd:298
 msgid "상품: %s"
 msgstr ""
 
-#: src/core/festivals.gd:303
+#: src/core/festivals.gd:304
 msgid "소원 등을 띄웠어요! 주민 모두와 훨씬 가까워졌어요"
 msgstr ""
 
-#: src/core/festivals.gd:312
+#: src/core/festivals.gd:313
 msgid "등 밑에 놓여 있던 것: %s"
 msgstr ""
 
