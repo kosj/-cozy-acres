@@ -154,6 +154,19 @@ async def run(args):
                 await page.wait_for_timeout(500)
             ok_music = st.get("url", "").startswith("music/mus_") and not st.get("paused", True) and st.get("t", 0) > 0
             print(f"배경음(브라우저 audio): {ok_music} {st}")
+        # 탭을 가리는 순간 하던 자리가 localStorage 에 남아야 한다. 가려진 탭은 화면을 그리지 않아 파일(IndexedDB)로는
+        # 옮겨지지 않은 채 닫힐 수 있고, 엔진은 웹에서 앱이 뒤로 갔다는 알림을 주지 않는다(src/core/world.gd, save_game.gd).
+        ok_hidden = True
+        if ok_enter:
+            import json as _json
+            text = await game.evaluate("""() => {
+              Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true });
+              document.dispatchEvent(new Event('visibilitychange'));
+              return localStorage.getItem('cozyacres.today') || '{}';
+            }""")
+            here = _json.loads(text).get("session", {})
+            ok_hidden = here.get("location") == "town"
+            print(f"탭을 가리면 하던 자리가 남음: {ok_hidden} {here}")
         # 기기에 남기는 파일은 게임 이름 폴더(/userfs/CozyAcres/, 프로젝트 설정 custom_user_dir_name) 안에 있어야 한다.
         # itch.io 는 모든 HTML 게임이 같은 주소라 맨 위(/userfs/settings.cfg 등)에 두면 다른 Godot 게임과 겹친다.
         ok_storage = True
@@ -184,7 +197,7 @@ async def run(args):
     print(f"콘솔 {len(logs)}줄, 오류 {len(bad)}줄")
     for line in bad[:20]:
         print("  ", line[:240])
-    return ok_farm and ok_shell and ok_town and ok_enter and ok_storage and ok_music and not bad
+    return ok_farm and ok_shell and ok_town and ok_enter and ok_storage and ok_music and ok_hidden and not bad
 
 
 def main():

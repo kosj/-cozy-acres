@@ -76,6 +76,18 @@ func _ready() -> void:
 	EventBus.time_changed.connect(func(m: int) -> void:
 		if m % 120 == 0 and m > GameClock.DAY_START_MINUTES:
 			keep_today())
+	# 웹에는 앱이 뒤로 갔다는 알림(APPLICATION_FOCUS_OUT)이 오지 않는다. 탭을 가리거나 닫을 때를 브라우저에게 직접 듣는다.
+	if OS.has_feature("web"):
+		_on_hidden = JavaScriptBridge.create_callback(func(_args: Array) -> void: keep_today())
+		JavaScriptBridge.get_interface("window").cozyAcresHidden = _on_hidden
+		JavaScriptBridge.eval("""document.addEventListener('visibilitychange', function () {
+			if (document.visibilityState === 'hidden') window.cozyAcresHidden();
+		});
+		window.addEventListener('pagehide', function () { window.cozyAcresHidden(); });""", true)
+
+
+## 붙잡아 두지 않으면 사라지는 브라우저 콜백
+var _on_hidden: JavaScriptObject
 
 
 func _notification(what: int) -> void:

@@ -45,6 +45,8 @@ const RULES := {
 	&"melon": "수박은 한 통 받았으니, 이제 씨를 뱉어 볼까요? 숨을 가득 모았다가 뱉으면 멀리 가요. 세 번 중 가장 먼 걸로 쳐요!",
 	&"harvest": "심사위원은 셋이에요. 한 사람씩, 가장 좋아 보이는 순간에 작물을 번쩍 들어 보이세요!",
 }
+## 가방에서 작물을 하나 골라 내는 축제(수박 잔치는 없어도 놀 수 있고, 품평회는 있어야 한다)
+const WITH_CROP := [&"melon", &"harvest"]
 ## 별빛 축제 소원: [글, 이루어지는 것]
 const WISHES := [
 	["내년 농사도 풍년이게 해 주세요", {"items": {&"strawberry_seeds": 5, &"turnip_seeds": 10}}],
@@ -129,7 +131,9 @@ func _announce() -> void:
 		return
 	var tomorrow := of_season()
 	if not tomorrow.is_empty() and GameClock.day + 1 == int(tomorrow["day"]):
-		EventBus.toast.emit(tr("내일은 마을 %s 날이에요") % name_of(tomorrow))
+		# 작물이 쓰이는 축제는 저녁에 다 출하해 버리기 전에 알려 준다
+		var note := tr("내일은 마을 %s 날이에요. 작물을 하나 챙겨 두세요") if tomorrow["id"] in WITH_CROP else tr("내일은 마을 %s 날이에요")
+		EventBus.toast.emit(note % name_of(tomorrow))
 
 
 ## 축제 날 처음 말을 걸 때: 호감도를 더하고, 별빛 축제면 그 사람이 주는 선물을 받는다. 알림 글(없으면 "").
@@ -158,19 +162,36 @@ func on_first_talk(npc_id: StringName) -> String:
 
 
 ## 지금 놀거리를 할 수 없는 까닭(할 수 있으면 "").
-func why_not(item_index: int) -> String:
+func why_not() -> String:
 	var f := today()
 	if f.is_empty() or not is_on():
 		return tr("축제는 %s에 열려요.") % hours_of(of_season())
 	if has_played():
 		return tr("올해 놀거리는 벌써 했어요. 남은 축제도 즐기세요!")
-	var item := Inventory.item_at(item_index)
-	var crop := item != null and item.kind == ItemData.Kind.PRODUCE
-	if f["id"] == &"melon" and not crop:
-		return tr("잔치에 보탤 작물을 손에 들고 와 주세요.")
-	if f["id"] == &"harvest" and not crop:
-		return tr("품평회에 낼 작물을 손에 들고 와 주세요.")
+	if f["id"] == &"harvest" and entries().is_empty():
+		return tr("품평회에 낼 작물이 없네요. 하나 거둬서 %d시 전에 다시 와 주세요!") % (int(f["end"]) / 60)
 	return ""
+
+
+func is_crop(item: ItemData) -> bool:
+	return item != null and item.kind == ItemData.Kind.PRODUCE
+
+
+## 낼 만한 작물이 든 가방 칸들: 종류마다 하나, 비싼 것부터(수박 잔치에서는 수박이 맨 앞).
+func entries(limit: int = 3) -> PackedInt32Array:
+	var seen := {}
+	var out: Array[int] = []
+	for i in Inventory.SIZE:
+		var item := Inventory.item_at(i)
+		if is_crop(item) and not seen.has(item.id):
+			seen[item.id] = true
+			out.append(i)
+	var melon_first: bool = today().get("id", &"") == &"melon"
+	var worth := func(i: int) -> int:
+		var item := Inventory.item_at(i)
+		return 1000000 if melon_first and item.id == &"watermelon" else item.sell_price
+	out.sort_custom(func(a: int, b: int) -> bool: return worth.call(a) > worth.call(b))
+	return PackedInt32Array(out.slice(0, limit))
 
 
 ## 솔에게 하는 놀거리의 보상. 결과 {"lines": [대사…], "toast": 알림}. 할 수 없으면 lines 에 까닭 한 줄.
@@ -178,11 +199,13 @@ func why_not(item_index: int) -> String:
 ## wish: 별빛 축제에서 고른 소원(WISHES 번호, -1 이면 없음).
 func play_host(item_index: int, score: float = -1.0, wish: int = -1) -> Dictionary:
 	var f := today()
-	var why := why_not(item_index)
+	var why := why_not()
 	if why != "" and not (score >= 0.0 and not f.is_empty() and not has_played()):
 		return {"lines": [why], "toast": ""}
 	var id: StringName = f["id"]
 	var item := Inventory.item_at(item_index)
+	if not is_crop(item):
+		item = null
 	match id:
 		&"flower":
 			# 못 춰도 함께 춘 것만으로 가까워지고, 잘 추면 조금 더
@@ -208,12 +231,17 @@ func play_host(item_index: int, score: float = -1.0, wish: int = -1) -> Dictiona
 			return {"lines": [tr("등이 별처럼 작아졌네요."), tr("올해 소원도, 내년 소원도 꼭 이루어지길.")] if wish >= 0 else
 				[tr("등에 소원을 적어 하늘로 띄워요. 무슨 소원을 빌었나요?"), tr("올해 소원도, 내년 소원도 꼭 이루어지길.")], "toast": toast}
 		&"melon":
-			if item == null:
+			if item == null and score < 0.0:
 				return {"lines": [], "toast": ""}
-			Inventory.remove_at(item_index, 1)
-			var big := item.id == &"watermelon"
+			var big := item != null and item.id == &"watermelon"
 			var money := 500 if big else 200
 			var thanks := tr("와, 수박이네요! 오늘 잔치의 주인공이에요.") if big else tr("고마워요! 잔칫상이 더 풍성해졌어요.")
+			if item:
+				Inventory.remove_at(item_index, 1)
+			else:
+				# 빈손으로 놀러만 와도 된다. 보탠 몫만 없다.
+				money = 0
+				thanks = tr("수박은 넉넉해요. 시원하게 한 쪽 들고 가세요!")
 			var lines := PackedStringArray([thanks])
 			if score >= 0.0:
 				# 이웃 셋의 기록 가운데 몇을 이겼는지로 상금이 붙는다
@@ -228,9 +256,14 @@ func play_host(item_index: int, score: float = -1.0, wish: int = -1) -> Dictiona
 					lines = PackedStringArray([tr("하하, 씨가 발등에 떨어졌네요. 그래도 수박은 맛있죠?")])
 				lines.append(thanks)
 			PlayerState.add_money(money)
-			_all_closer(1.0 if big else 0.5)
+			_all_closer(1.0 if big else (0.5 if item else 0.25))
 			_mark_played(score)
-			return {"lines": lines, "toast": _with_prize(tr("잔치에 %s을(를) 보탰어요! +%sG") % [tr(item.display_name), Look.number(money)], id, score)}
+			var toast := tr("수박 잔치에서 신나게 놀았어요!")
+			if item:
+				toast = tr("잔치에 %s을(를) 보탰어요! +%sG") % [tr(item.display_name), Look.number(money)]
+			elif money > 0:
+				toast += " +%sG" % Look.number(money)
+			return {"lines": lines, "toast": _with_prize(toast, id, score)}
 		&"harvest":
 			if item == null:
 				return {"lines": [], "toast": ""}

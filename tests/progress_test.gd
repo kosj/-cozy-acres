@@ -905,7 +905,7 @@ func _test_festivals() -> void:
 	var m0 := PlayerState.money
 	res = Festivals.play_host(5)
 	_expect(PlayerState.money == m0 + 1500 and Inventory.count_at(5) == 1, "품평회에 호박을 내면 1등 1,500G (%d)" % (PlayerState.money - m0))
-	# 여름 수박 잔치: 손에 든 게 없으면 못 한다
+	# 여름 수박 잔치: 놀이 없이는 작물이 있어야 보탠다(빈손 놀이는 festival_test)
 	_set_date(1, 20)
 	GameClock.year = 1
 	GameClock.minutes = 12 * 60

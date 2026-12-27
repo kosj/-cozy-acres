@@ -516,6 +516,9 @@ msgstr "Today is the %s in the village plaza (%s)"
 msgid "내일은 마을 %s 날이에요"
 msgstr "Tomorrow is the village %s"
 
+msgid "내일은 마을 %s 날이에요. 작물을 하나 챙겨 두세요"
+msgstr "Tomorrow is the village %s. Set aside a crop to bring"
+
 msgid "축제는 %s에 열려요."
 msgstr "The festival runs %s."
 
@@ -540,8 +543,20 @@ msgstr "May this year's wish and next year's both come true."
 msgid "소원 등을 띄웠어요! 주민 모두와 조금 더 가까워졌어요"
 msgstr "You floated a wish lantern! You feel a little closer to all the villagers"
 
-msgid "잔치에 보탤 작물을 손에 들고 와 주세요."
-msgstr "Please bring a crop in your hands to add to the feast."
+msgid "잔치에 보탤 작물이 있나요? 없어도 괜찮아요!"
+msgstr "Do you have a crop to add to the feast? It's fine if you don't!"
+
+msgid "그냥 놀러 왔어요"
+msgstr "I'm just here for fun"
+
+msgid "수박은 넉넉하니 걱정 말고, 씨나 뱉어 볼까요? 숨을 가득 모았다가 뱉으면 멀리 가요. 세 번 중 가장 먼 걸로 쳐요!"
+msgstr "There's plenty of watermelon, so don't worry! Shall we spit some seeds? Take a deep breath first and they'll fly far. Your best of three tries counts!"
+
+msgid "수박은 넉넉해요. 시원하게 한 쪽 들고 가세요!"
+msgstr "There's plenty of watermelon. Have a nice cold slice!"
+
+msgid "수박 잔치에서 신나게 놀았어요!"
+msgstr "You had a great time at the watermelon feast!"
 
 msgid "와, 수박이네요! 오늘 잔치의 주인공이에요."
 msgstr "Wow, a watermelon! It's the star of today's feast."
@@ -552,8 +567,14 @@ msgstr "Thank you! The feast table looks even richer now."
 msgid "잔치에 %s을(를) 보탰어요! +%sG"
 msgstr "You added %s to the feast! +%sG"
 
-msgid "품평회에 낼 작물을 손에 들고 와 주세요."
-msgstr "Please bring the crop you want to enter in your hands."
+msgid "품평회에 어떤 작물을 낼까요?"
+msgstr "Which crop will you enter in the fair?"
+
+msgid "다음에 할게요"
+msgstr "Maybe later"
+
+msgid "품평회에 낼 작물이 없네요. 하나 거둬서 %d시 전에 다시 와 주세요!"
+msgstr "You don't have a crop to enter. Pick one and come back before %d:00!"
 
 msgid "음, 빛깔도 좋고 알도 굵네요…"
 msgstr "Hmm, good color, nice and plump…"
