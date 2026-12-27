@@ -11,6 +11,7 @@ walk_speed = 1.55
 walk_anim_speed = 0.77
 role = "국숫집 주인"
 color = Color(0.36, 0.55, 0.78, 1)
+voice_pitch = 1.04
 loved = PackedStringArray("mandarin_fish", "pumpkin", "shiitake", "bibimbap")
 liked = PackedStringArray("potato", "garlic", "carrot", "corn", "crucian_carp", "wild_chive", "sweet_potato", "eggplant", "tomato")
 disliked = PackedStringArray("stone", "pinecone")

@@ -695,7 +695,9 @@ func show_dialogue(npc: NpcData, text: String, hearts_before: float = -1.0) -> v
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vbox.add_child(hint)
 	_typing = create_tween()
-	_typing.tween_property(_talk_label, "visible_ratio", 1.0, maxf(text.length() * TYPE_SECONDS, 0.15))
+	var letters := _talk_label.text
+	_said = 0
+	_typing.tween_method(func(ratio: float) -> void: _type_to(ratio, letters, npc), 0.0, 1.0, maxf(text.length() * TYPE_SECONDS, 0.15))
 	AudioDirector.play_ui("ui_dialog_blip")
 	await _closed
 	_typing = null
@@ -731,6 +733,27 @@ func choose(npc: NpcData, text: String, options: PackedStringArray) -> int:
 	_closed.disconnect(closer)
 	_end(panel)
 	return index
+
+
+## 글자가 ratio 만큼 찍힌 모습. SAY_EVERY 글자마다 그 주민의 웅얼거림을 한 번 낸다.
+func _type_to(ratio: float, letters: String, npc: NpcData) -> void:
+	if not is_instance_valid(_talk_label):
+		return
+	_talk_label.visible_ratio = ratio
+	var shown := int(ratio * letters.length())
+	if shown < _said + SAY_EVERY:
+		return
+	# 방금 찍힌 글자들 가운데 모음이 있는 첫 글자(띄어쓰기·문장 부호에서는 쉰다)
+	for i in range(_said, shown):
+		if AudioDirector.vowel_of(letters[i]) != "":
+			AudioDirector.say_letter(letters[i], npc)
+			break
+	_said = shown
+
+
+## 웅얼거림 사이 글자 수(0.028초 × 4 ≒ 0.11초마다 한 번)
+const SAY_EVERY := 4
+var _said := 0
 
 
 func _begin_talk(npc: NpcData) -> PanelContainer:

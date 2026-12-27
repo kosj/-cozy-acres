@@ -182,7 +182,7 @@ func play_ambience(id: String, fade: float = DEFAULT_FADE) -> void:
 
 
 ## 효과음. pitch_jitter로 같은 소리를 반복할 때 단조로움을 줄인다.
-func play_sfx(id: String, volume_db: float = 0.0, pitch_jitter: float = 0.06) -> void:
+func play_sfx(id: String, volume_db: float = 0.0, pitch_jitter: float = 0.06, pitch: float = 1.0) -> void:
 	var stream := _stream(id)
 	if stream == null or not unlocked:
 		return
@@ -190,8 +190,35 @@ func play_sfx(id: String, volume_db: float = 0.0, pitch_jitter: float = 0.06) ->
 	_sfx_next = (_sfx_next + 1) % SFX_VOICES
 	p.stream = stream
 	p.volume_db = volume_db
-	p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+	p.pitch_scale = pitch * (1.0 + randf_range(-pitch_jitter, pitch_jitter))
 	p.play()
+
+
+## 주민의 목소리(인사·감탄). 같은 소리를 주민마다 다른 높이로 낸다.
+func play_voice(id: String, npc: NpcData, volume_db: float = -3.0) -> void:
+	play_sfx(id, volume_db, 0.04, npc.voice_pitch if npc else 1.0)
+
+
+## 대화 글이 찍힐 때 나는 한 글자 웅얼거림. 글자의 모음을 따라간다(모음이 없는 글자면 조용하다).
+func say_letter(letter: String, npc: NpcData) -> void:
+	var v := vowel_of(letter)
+	if v != "":
+		play_sfx("vo_say_%s" % v, SAY_DB, 0.05, npc.voice_pitch if npc else 1.0)
+
+
+const SAY_DB := -7.0
+## 한글 가운뎃소리 21개(ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ) → 가까운 소리 다섯
+const JUNG := "aeaeoeoeoaeeouoeiuuii"
+
+
+static func vowel_of(letter: String) -> String:
+	if letter.is_empty():
+		return ""
+	var code := letter.unicode_at(0)
+	if code >= 0xAC00 and code <= 0xD7A3:
+		return JUNG[((code - 0xAC00) / 28) % 21]
+	var low := letter.to_lower()
+	return low if low in ["a", "e", "i", "o", "u"] else ("i" if low == "y" else "")
 
 
 func play_ui(id: String) -> void:

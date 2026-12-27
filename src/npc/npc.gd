@@ -305,7 +305,7 @@ func interact(player: Node3D) -> void:
 		# 인사(talk)는 따로 남겨 둔다: 그날 하트 이야기가 기다리면 다시 말을 걸 때 나온다.
 		var before := Relationships.hearts_f(data.id)
 		var note := WinterDays.give_porridge(data.id)
-		AudioDirector.play_sfx("vo_npc_hey")
+		AudioDirector.play_voice("vo_npc_hey", data)
 		await dialogs.show_dialogue(data, Dialogue.pick(data.id, "dongji_got"), before)
 		AudioDirector.play_ui("ui_quest_done")
 		EventBus.toast.emit(note)
@@ -473,7 +473,7 @@ func _talk(dialogs: Node) -> void:
 	var first_today := Relationships.has_met(id) and not Relationships.talked_today.has(id)
 	Relationships.talk(id)
 	var fest_note := Festivals.on_first_talk(id) if first_today else ""
-	AudioDirector.play_sfx("vo_npc_hey")
+	AudioDirector.play_voice("vo_npc_hey", data)
 	# 3·6하트가 되고 그날 처음 말을 걸면 평소 인사 대신 그 사람 이야기와 선물
 	var ev := Relationships.pending_event(id) if first_today else 0
 	var story := Dialogue.lines(id, "ev_h%d" % ev) if ev > 0 else PackedStringArray()
@@ -496,7 +496,7 @@ func _gift(dialogs: Node, item: ItemData) -> void:
 	if reaction == &"":
 		return
 	Inventory.remove_at(Inventory.selected, 1)
-	AudioDirector.play_sfx(GIFT_VOICE.get(reaction, "vo_npc_hmm"))
+	AudioDirector.play_voice(GIFT_VOICE.get(reaction, "vo_npc_hmm"), data)
 	var line := Dialogue.pick(data.id, "gift_%s" % reaction)
 	var bday := _birthday() and reaction != &"disliked"
 	if bday and not Dialogue.lines(data.id, "birthday_gift").is_empty():
@@ -553,7 +553,7 @@ func _romance(dialogs: Node, item: ItemData) -> void:
 	var accepted := key == "bouquet_yes" or key == "propose_yes"
 	if accepted:
 		Inventory.remove_item(item.id, 1)
-		AudioDirector.play_sfx("vo_npc_yay")
+		AudioDirector.play_voice("vo_npc_yay", data)
 	var lines := Dialogue.lines(data.id, key)
 	if lines.is_empty():
 		lines = Dialogue.lines(&"_any", key)

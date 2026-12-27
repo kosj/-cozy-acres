@@ -16,6 +16,9 @@ extends Resource
 ## 걷기 동작이 발 미끄러짐 없이 맞는 이동 속도(m/s).
 @export var walk_anim_speed := 1.4
 
+## 목소리 높이(1 = 기준). 인사·감탄과 대화 글이 찍힐 때 나는 웅얼거림에 쓴다.
+@export_range(0.5, 1.6) var voice_pitch := 1.0
+
 @export_group("생일·결혼")
 ## 생일: 계절(0 봄 ~ 3 겨울, -1 없음)과 날. 그날 선물은 호감도가 세 배로 오른다.
 @export var birthday_season := -1
