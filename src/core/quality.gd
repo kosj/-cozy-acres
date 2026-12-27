@@ -23,6 +23,7 @@ const PRESETS := {
 		"shadow_splits": 1,
 		"foliage_density": 0.5,
 		"lantern_light": false,
+		"ground_detail": false,
 		"target_fps": 30.0,
 	},
 	Preset.MEDIUM: {
@@ -35,6 +36,7 @@ const PRESETS := {
 		"shadow_splits": 2,
 		"foliage_density": 0.75,
 		"lantern_light": true,
+		"ground_detail": true,
 		"target_fps": 50.0,
 	},
 	Preset.HIGH: {
@@ -47,6 +49,7 @@ const PRESETS := {
 		"shadow_splits": 2,
 		"foliage_density": 1.0,
 		"lantern_light": true,
+		"ground_detail": true,
 		"target_fps": 55.0,
 	},
 }

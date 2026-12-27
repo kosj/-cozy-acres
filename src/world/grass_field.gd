@@ -12,12 +12,20 @@ extends MultiMeshInstance3D
 ## 비울 원들 (x, z, 반지름)
 @export var exclude_circles: Array[Vector3] = []
 
+## 풀이 무리 지어 자라는 정도: 무리 안은 촘촘하고 키가 크고, 밖은 성기고 짧다.
+const CLUMP_SCALE := 0.11
+const CLUMP_TALL := 1.5
+## 무리 한가운데에 섞이는 강아지풀 수(HIGH 기준)
+const FOXTAILS := 220
+
 ## 이 묶음의 노드가 clears_grass(Vector2) -> bool 로 원·사각형이 아닌 모양(연못 등)을 비운다.
 const CLEAR_GROUP := &"grass_clear"
 const SHADER := preload("res://assets/shaders/grass_blades.gdshader")
 const BLADES := 6
 
 var _clearers: Array[Node] = []
+var _clumps := FastNoiseLite.new()
+var _foxtails: MultiMeshInstance3D
 
 
 func _ready() -> void:
@@ -25,6 +33,13 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	material_override = mat
+	_clumps.seed = seed
+	_clumps.frequency = CLUMP_SCALE
+	_foxtails = MultiMeshInstance3D.new()
+	_foxtails.name = "Foxtails"
+	_foxtails.material_override = mat
+	_foxtails.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_foxtails)
 	EventBus.quality_changed.connect(func(_p: int) -> void: rebuild())
 	rebuild()
 
@@ -39,18 +54,40 @@ func rebuild() -> void:
 	while transforms.size() < count and tries < count * 4:
 		tries += 1
 		var p := Vector2(rng.randf_range(extent.position.x, extent.end.x), rng.randf_range(extent.position.y, extent.end.y))
-		if _excluded(p):
+		var clump := clump_at(p)
+		# 무리 밖은 셋 중 하나꼴로만 남긴다
+		if rng.randf() > lerpf(0.35, 1.0, clump) or _excluded(p):
 			continue
-		var s := rng.randf_range(0.7, 1.25)
+		var s := rng.randf_range(0.7, 1.15) * lerpf(0.85, CLUMP_TALL, clump * clump)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.2), s))
 		transforms.append(Transform3D(basis, Vector3(p.x, 0.0, p.y)))
+	multimesh = _multi(_tuft_mesh(), transforms)
+	# 강아지풀: 풀이 가장 우거진 곳에만
+	var tails: Array[Transform3D] = []
+	var want := int(FOXTAILS * float(Quality.value("foliage_density")))
+	tries = 0
+	while tails.size() < want and tries < want * 40:
+		tries += 1
+		var p := Vector2(rng.randf_range(extent.position.x, extent.end.x), rng.randf_range(extent.position.y, extent.end.y))
+		if clump_at(p) < 0.72 or _excluded(p):
+			continue
+		tails.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.2)), Vector3(p.x, 0.0, p.y)))
+	_foxtails.multimesh = _multi(_foxtail_mesh(), tails)
+
+
+## 그 자리의 풀이 우거진 정도(0 성김 ~ 1 무리 한가운데)
+func clump_at(p: Vector2) -> float:
+	return smoothstep(-0.1, 0.45, _clumps.get_noise_2d(p.x, p.y))
+
+
+func _multi(mesh: Mesh, transforms: Array[Transform3D]) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _tuft_mesh()
+	mm.mesh = mesh
 	mm.instance_count = transforms.size()
 	for i in transforms.size():
 		mm.set_instance_transform(i, transforms[i])
-	multimesh = mm
+	return mm
 
 
 func _excluded(p: Vector2) -> bool:
@@ -84,4 +121,41 @@ func _tuft_mesh() -> ArrayMesh:
 			st.set_color(Color(1, 1, 1, v[1]))
 			st.set_normal(Vector3.UP)
 			st.add_vertex(v[0])
+	return st.commit()
+
+
+## 강아지풀 한 포기: 가는 줄기 셋과 통통한 이삭(네모뿔 둘을 맞붙인 모양). 버텍스 색 r = 0 이 이삭이다.
+func _foxtail_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var add := func(p: Vector3, tip: float, head: bool) -> void:
+		st.set_color(Color(0.0 if head else 1.0, 1, 1, tip))
+		st.set_normal(Vector3.UP)
+		st.add_vertex(p)
+	for i in 3:
+		var angle := TAU * i / 3.0 + rng.randf_range(-0.4, 0.4)
+		var dir := Vector3(cos(angle), 0, sin(angle))
+		var side := dir.cross(Vector3.UP) * 0.012
+		var base := dir * 0.05
+		var top := base + dir * rng.randf_range(0.05, 0.12) + Vector3(0, rng.randf_range(0.4, 0.55), 0)
+		add.call(base - side, 0.0, false)
+		add.call(base + side, 0.0, false)
+		add.call(top, 0.8, false)
+		# 이삭은 바깥으로 고개를 숙인다
+		var axis := (dir * 0.55 + Vector3.UP).normalized()
+		var a := axis.cross(dir.cross(Vector3.UP)).normalized() * 0.034
+		var b := dir.cross(Vector3.UP).normalized() * 0.034
+		var mid := top + axis * 0.07
+		var end := top + axis * 0.17
+		var ring := [mid + a, mid + b, mid - a, mid - b]
+		for k in 4:
+			var n: Vector3 = ring[(k + 1) % 4]
+			add.call(top, 0.8, true)
+			add.call(ring[k], 0.9, true)
+			add.call(n, 0.9, true)
+			add.call(ring[k], 0.9, true)
+			add.call(end, 1.0, true)
+			add.call(n, 0.9, true)
 	return st.commit()

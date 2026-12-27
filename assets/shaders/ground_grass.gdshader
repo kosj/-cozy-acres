@@ -30,6 +30,9 @@ uniform vec4 forest_color : source_color = vec4(0.25, 0.36, 0.17, 1.0);
 // 풀밭 군데군데 아주 작은 흰·노란 꽃점(멀리서 보면 들판이 반짝인다). 0이면 없다.
 uniform float speck_amount : hint_range(0.0, 2.0) = 1.0;
 
+// 가까이에서 보이는 풀밭 결(무더기 얼룩·풀잎 자국·클로버). 낮은 화질에서는 0(location.gd).
+uniform float detail : hint_range(0.0, 1.0) = 1.0;
+
 // 계절(SeasonLook): 풀색과 눈
 global uniform vec4 season_grass;
 global uniform float season_snow;
@@ -89,6 +92,41 @@ void fragment() {
 	// 아주 잔 얼룩
 	c *= 0.94 + ca_noise(p * 2.2) * 0.12;
 	float rough = 1.0;
+
+	if (detail > 0.0) {
+		// 풀 무더기: 얼룩의 가장자리를 잔 노이즈로 뜯어서, 흐릿한 바탕이 아니라 붓으로 찍은 것처럼 보이게 한다
+		float fine = ca_noise(p * vec2(10.0, 7.0));
+		float big = ca_noise(p * 0.55 + 23.0) + (fine - 0.5) * 0.34;
+		float deep = smoothstep(0.62, 0.67, big);
+		c = mix(c, color_a.rgb * 0.9, deep * 0.42 * detail);
+		c = mix(c, color_b.rgb * 1.07, (1.0 - smoothstep(0.27, 0.32, big)) * 0.4 * detail);
+		// 풀잎 자국: 25cm 칸마다 드물게 짧은 획 둘(카메라가 늘 남쪽에서 보므로 세로획이 선 풀처럼 보인다)
+		vec2 bg = p * 4.0;
+		vec2 bc = floor(bg);
+		float bh = ca_hash(bc + 31.7);
+		if (bh > 0.52) {
+			vec2 bp = fract(bg) - 0.5 - (vec2(ca_hash(bc + 4.9), ca_hash(bc + 6.1)) - 0.5) * 0.45;
+			float up = clamp(0.5 - bp.y / 0.5, 0.0, 1.0);  // 0 뿌리 ~ 1 끝
+			float lean = (bh - 0.76) * 0.5 * up;
+			float w = 0.055 * (1.0 - up * 0.75);
+			float s1 = 1.0 - smoothstep(w, w + 0.035, abs(bp.x - lean));
+			float s2 = 1.0 - smoothstep(w, w + 0.035, abs(bp.x + 0.13 + lean * 1.4));
+			float in_y = step(abs(bp.y), 0.25);
+			c *= 1.0 + max(s1, s2 * step(up, 0.75)) * in_y * mix(-0.14, 0.13, up) * detail;
+		}
+		// 클로버: 짙은 무더기 안에만, 잎 세 장씩
+		if (deep > 0.5) {
+			vec2 kg = p * 5.5;
+			vec2 kc = floor(kg);
+			float kh = ca_hash(kc + 13.3);
+			if (kh > 0.45) {
+				vec2 kp = fract(kg) - 0.5 - (vec2(ca_hash(kc + 7.7), ca_hash(kc + 1.9)) - 0.5) * 0.4;
+				float leaf = min(min(length(kp - vec2(0.0, -0.12)), length(kp - vec2(0.11, 0.07))), length(kp - vec2(-0.11, 0.07)));
+				float lit = 1.0 - smoothstep(0.085, 0.12, leaf);
+				c = mix(c, mix(color_a.rgb, color_b.rgb, kh) * vec3(0.88, 1.08, 0.92), lit * 0.75 * detail);
+			}
+		}
+	}
 
 	// 꽃점: 20cm 칸마다 드물게 하나. 들판 노이즈가 높은 곳에 몰린다.
 	if (speck_amount > 0.0) {
