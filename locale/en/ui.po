@@ -839,3 +839,18 @@ msgstr "Red days: won't finish growing before the season ends, and will wither w
 
 msgid "(온실에서는 괜찮아요)"
 msgstr "(Fine in the greenhouse)"
+
+msgid "나뭇가지는 {slot}도끼로 치워요. 나무를 얻어요"
+msgstr "Clear branches with the {slot}axe. You get wood"
+
+msgid "돌은 {slot}곡괭이로 부숴요. 돌도 쓸 데가 있어요"
+msgstr "Break rocks with the {slot}pickaxe. Stone comes in handy"
+
+msgid "이미 촉촉해요. 물은 하루에 한 번이면 돼요"
+msgstr "Already wet. Once a day is enough"
+
+msgid "물은 괭이로 간 땅에 줘요"
+msgstr "Water goes on soil you have tilled"
+
+msgid "%d번 칸 "
+msgstr "slot %d "

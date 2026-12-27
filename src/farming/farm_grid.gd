@@ -611,14 +611,15 @@ func _add_debris(cell: Vector2i, kind: StringName) -> void:
 		WindMaterial.apply(model, 0.03, 0.3)
 	var node: Node3D = model
 	model.position = Player.cell_center(cell)
-	# 돌과 나뭇가지는 길을 막는다. 잡초는 밟고 지나갈 수 있다.
+	# 돌과 나뭇가지는 길을 막는다. 잡초는 밟고 지나갈 수 있다. 둥글게 막아 조금 비켜 닿으면 돌아서 지나간다.
 	if kind != &"weed":
 		var body := StaticBody3D.new()
 		body.position = Player.cell_center(cell)
 		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(0.7, 0.6, 0.7)
-		shape.shape = box
+		var round := CylinderShape3D.new()
+		round.radius = 0.36
+		round.height = 0.6
+		shape.shape = round
 		shape.position.y = 0.3
 		body.add_child(shape)
 		model.position = Vector3.ZERO

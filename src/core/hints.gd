@@ -14,10 +14,21 @@ const TEXTS := {
 	&"sprinkler": "나무와 돌이 모였네요. 바우에게 가면 스프링클러를 만들어 줘요",
 }
 
+## 해도 아무 일이 없는 일을 했을 때 왜 안 되는지 알려 주는 말. 처음 한 번, 그 뒤로는 NUDGE_EVERY 번 헛손질할 때마다 다시.
+## {slot} 은 그 도구가 든 핫바 칸("3번 칸 "). 가방에 넣어 두었으면 빈다.
+const NUDGES := {
+	&"twig": ["나뭇가지는 {slot}도끼로 치워요. 나무를 얻어요", &"axe"],
+	&"stone": ["돌은 {slot}곡괭이로 부숴요. 돌도 쓸 데가 있어요", &"pickaxe"],
+	&"wet": ["이미 촉촉해요. 물은 하루에 한 번이면 돼요", &""],
+	&"untilled": ["물은 괭이로 간 땅에 줘요", &""],
+}
+const NUDGE_EVERY := 4
+
 var save_key := "hints"
 var shown: Dictionary = {}
 ## 도구를 한 칸씩 눌러 쓴 횟수. HOLD_AFTER 번이면 누르고 있어도 된다고 알려 준다(이미 그렇게 하고 있으면 Player 가 본 것으로 친다).
 var _taps := 0
+var _nudged := {}  # NUDGES id → 헛손질한 횟수
 const HOLD_AFTER := 6
 
 
@@ -35,6 +46,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	shown.clear()
+	_nudged.clear()
 	_taps = 0
 
 
@@ -45,6 +57,21 @@ func show(id: StringName) -> bool:
 	shown[id] = true
 	EventBus.toast.emit(tr(TEXTS[id]))
 	AudioDirector.play_ui("ui_notify")
+	return true
+
+
+## 헛손질했다. 알려 줬으면 true.
+func nudge(id: StringName) -> bool:
+	var n: int = _nudged.get(id, 0)
+	_nudged[id] = n + 1
+	if n % NUDGE_EVERY != 0 or not GameClock.running:
+		return false
+	var slot := ""
+	for i in Inventory.HOTBAR_SIZE:
+		var it := Inventory.item_at(i)
+		if it != null and it.id == NUDGES[id][1]:
+			slot = tr("%d번 칸 ") % (i + 1)
+	EventBus.toast.emit(tr(NUDGES[id][0]).format({"slot": slot}))
 	return true
 
 

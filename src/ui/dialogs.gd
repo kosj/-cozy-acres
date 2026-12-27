@@ -34,6 +34,7 @@ var _shop_refresh := Callable()
 ## 가방 창이 열려 있으면 가방 키로도 닫는다.
 var _bag_open := false
 var _journal_open := false
+var _social_open := false
 ## 일지 목표 목록(패드·키보드 위아래로 굴린다)
 var _journal_scroll: ScrollContainer
 
@@ -589,7 +590,9 @@ func open_social() -> void:
 	foot.add_child(close)
 	close.grab_focus()
 	AudioDirector.play_ui("ui_open")
+	_social_open = true
 	await _closed
+	_social_open = false
 	AudioDirector.play_ui("ui_close")
 	_end(panel)
 
@@ -694,6 +697,10 @@ func show_dialogue(npc: NpcData, text: String, hearts_before: float = -1.0) -> v
 	var hint := Look.body("▼", 16, Look.INK)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vbox.add_child(hint)
+	# 대화창 어디를 눌러도 넘어간다. 창이 누름을 가로채면 창 바깥을 눌러야만 넘어갔다(휴대폰에서 막힌다).
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c: Control in panel.find_children("*", "Control", true, false):
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_typing = create_tween()
 	var letters := _talk_label.text
 	_said = 0
@@ -901,8 +908,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_advance()
 		get_viewport().set_input_as_handled()
 		return
-	# 메뉴 키(Esc·Start)나 패드 B(ui_cancel)로 창을 닫는다. 가방은 가방 키로도 닫는다.
-	if event.is_action_pressed(&"menu") or event.is_action_pressed(&"ui_cancel") or (_bag_open and event.is_action_pressed(&"bag")) or (_journal_open and event.is_action_pressed(&"journal")):
+	# 메뉴 키(Esc·Start)나 패드 B(ui_cancel)로 창을 닫는다. 가방·일지·수첩은 연 키로도 닫는다.
+	if event.is_action_pressed(&"menu") or event.is_action_pressed(&"ui_cancel") or (_bag_open and event.is_action_pressed(&"bag")) or (_journal_open and event.is_action_pressed(&"journal")) or (_social_open and event.is_action_pressed(&"notebook")):
 		_closed.emit(false)
 		_menu_closed.emit(null)
 		get_viewport().set_input_as_handled()
