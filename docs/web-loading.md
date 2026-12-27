@@ -24,6 +24,9 @@
 모델 텍스처를 Basis Universal로 바꿔 한 번 더 줄였다(텍스처가 데스크톱·모바일 두 벌에서 한 벌로, `tools/fix_texture_imports.py`).
 엔진 `index.wasm`은 별도이고 브라우저가 캐시한다. 공식 템플릿은 39.5MB인데, 이 게임이 쓰는 모듈만 넣어 직접 만든 엔진(`tools/web_engine/build.sh`, CI `web_engine.yml`)은 25.3MB다(36% 감소). 직접 만든 엔진이 캐시에 없으면 웹 빌드는 공식 템플릿으로 내보낸다(로그의 `engine: slim/official`).
 
+줄인 엔진에 없는 클래스(예: `FastNoiseLite`, `RichTextLabel`)를 쓰면 에디터·Windows·공식 템플릿에서는 멀쩡하고 배포용 웹에서만 스크립트가 깨진다. `tests/web/engine_classes.py`가 엔진의 모듈별 클래스 목록을 `build.sh`와 대조해 몇 초 만에 찾는다. 공식 템플릿으로 한 브라우저 확인만으로는 알 수 없다.
+`tools/web_engine/` 안의 파일이 바뀌면 캐시 열쇠가 달라져 엔진을 다시 만들 때까지 공식 템플릿을 쓰게 되니, 엔진과 상관없는 파일은 그 폴더에 두지 않는다.
+
 ## 흐름
 
 1. 첫 화면(`boot.gd`)과 농장(`World.enter()`)에서 `ContentPacks.ensure_all()`을 부른다. 첫 화면에서부터 받기 시작한다.

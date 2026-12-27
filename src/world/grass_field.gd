@@ -13,7 +13,9 @@ extends MultiMeshInstance3D
 @export var exclude_circles: Array[Vector3] = []
 
 ## 풀이 무리 지어 자라는 정도: 무리 안은 촘촘하고 키가 크고, 밖은 성기고 짧다.
-const CLUMP_SCALE := 0.11
+const CLUMP_SCALE := 0.4
+## 무리 모양을 정하는 난수판의 한 변(칸 하나 = 1 / CLUMP_SCALE m)
+const CLUMP_CELLS := 32
 const CLUMP_TALL := 1.5
 ## 무리 한가운데에 섞이는 강아지풀 수(HIGH 기준)
 const FOXTAILS := 220
@@ -24,7 +26,7 @@ const SHADER := preload("res://assets/shaders/grass_blades.gdshader")
 const BLADES := 6
 
 var _clearers: Array[Node] = []
-var _clumps := FastNoiseLite.new()
+var _clumps := PackedFloat32Array()
 var _foxtails: MultiMeshInstance3D
 
 
@@ -33,8 +35,10 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	material_override = mat
-	_clumps.seed = seed
-	_clumps.frequency = CLUMP_SCALE
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for i in CLUMP_CELLS * CLUMP_CELLS:
+		_clumps.append(rng.randf())
 	_foxtails = MultiMeshInstance3D.new()
 	_foxtails.name = "Foxtails"
 	_foxtails.material_override = mat
@@ -75,9 +79,19 @@ func rebuild() -> void:
 	_foxtails.multimesh = _multi(_foxtail_mesh(), tails)
 
 
-## 그 자리의 풀이 우거진 정도(0 성김 ~ 1 무리 한가운데)
+## 그 자리의 풀이 우거진 정도(0 성김 ~ 1 무리 한가운데). 난수판의 네 칸을 부드럽게 섞는다.
+## FastNoiseLite 는 쓰지 않는다: 배포용으로 줄인 웹 엔진에 없어 농장이 열리지 않는다(tests/web/engine_classes.py).
 func clump_at(p: Vector2) -> float:
-	return smoothstep(-0.1, 0.45, _clumps.get_noise_2d(p.x, p.y))
+	p = (p * CLUMP_SCALE).rotated(0.6)  # 무리가 가로세로로 줄 서지 않게 판을 기울인다
+	var cell := p.floor()
+	var w := p - cell
+	w = w * w * (Vector2(3, 3) - 2.0 * w)
+	var x := posmod(int(cell.x), CLUMP_CELLS)
+	var z := posmod(int(cell.y), CLUMP_CELLS) * CLUMP_CELLS
+	var x1 := (x + 1) % CLUMP_CELLS
+	var z1 := (z + CLUMP_CELLS) % (CLUMP_CELLS * CLUMP_CELLS)
+	var v := lerpf(lerpf(_clumps[z + x], _clumps[z + x1], w.x), lerpf(_clumps[z1 + x], _clumps[z1 + x1], w.x), w.y)
+	return smoothstep(0.41, 0.89, v)
 
 
 func _multi(mesh: Mesh, transforms: Array[Transform3D]) -> MultiMesh:
