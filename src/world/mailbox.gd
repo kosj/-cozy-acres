@@ -26,31 +26,40 @@ func _ready() -> void:
 	_refresh()
 
 
+## 크래프트지 봉투: 접힌 덮개(세모)와 덮개 끝의 초록 봉랍.
+## 흰 네모 한가운데 빨간 동그라미는 멀리서 일장기로 보여 쓰지 않는다.
 func _make_envelope() -> Node3D:
 	var root := Node3D.new()
 	root.position.y = 1.75
-	var paper := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(0.36, 0.24, 0.03)
-	paper.mesh = box
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("#F4E6C8")
-	m.roughness = 0.9
-	paper.material_override = m
-	root.add_child(paper)
-	var seal := MeshInstance3D.new()
-	var s := CylinderMesh.new()
-	s.top_radius = 0.045
-	s.bottom_radius = 0.045
-	s.height = 0.02
-	seal.mesh = s
-	seal.rotation_degrees.x = 90.0
-	seal.position.z = 0.025
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color("#B83A2B")
-	seal.material_override = sm
-	root.add_child(seal)
+	box.size = Vector3(0.38, 0.26, 0.03)
+	_part(root, box, Color("#D9B07A"))
+	# 덮개는 앞뒤 모두(까딱거리며 돌아서 뒤도 보인다)
+	for side: float in [1.0, -1.0]:
+		var edge := PrismMesh.new()
+		edge.size = Vector3(0.38, 0.17, 0.008)
+		_part(root, edge, Color("#6B4A2B"), Vector3(0, 0.045, 0.017 * side), Vector3(0, 0, 180))
+		var flap := PrismMesh.new()
+		flap.size = Vector3(0.34, 0.145, 0.008)
+		_part(root, flap, Color("#F0D3A0"), Vector3(0, 0.0555, 0.021 * side), Vector3(0, 0, 180))
+		var seal := CylinderMesh.new()
+		seal.top_radius = 0.03
+		seal.bottom_radius = 0.03
+		seal.height = 0.014
+		_part(root, seal, Color("#4F7F3A"), Vector3(0, -0.02, 0.026 * side), Vector3(90, 0, 0))
 	return root
+
+
+func _part(root: Node3D, mesh: Mesh, color: Color, at := Vector3.ZERO, turn := Vector3.ZERO) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.9
+	mi.material_override = m
+	mi.position = at
+	mi.rotation_degrees = turn
+	root.add_child(mi)
 
 
 func _refresh() -> void:
