@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -23,11 +24,13 @@ KRAFT = (212, 181, 135)
 KRAFT_LIGHT = (230, 208, 168)
 # (이름, 쪽지 글, screenshot.tscn 인자)
 CLIPS = [
-    ("sunset", "Grow your farm", "--season=1 --day=12 --time=19:20 --demo --sprinklers --cam=12,6,16:5,0.3,4:45"),
-    ("yard", "Make it home", "--life --spouse=yunseul --season=1 --day=10 --time=07:10 --cam=-0.8,4.2,3.2:-4.6,0.7,-4.4:44"),
+    ("sunset", "Grow your farm", "--nomail --season=1 --day=12 --time=18:40 --demo --field=tomato,corn,eggplant,watermelon "
+     "--at=5.5,5.5 --face=8,6 --cam=13.5,4.6,13:5,0.3,3:45"),
+    ("yard", "Make it home", "--nomail --life --spouse=yunseul --season=1 --day=10 --time=17:20 --at=-2.6,-1.3 --face=-1.6,1 "
+     "--npc=yunseul:-1.7,-1.5:-3,1 --pet=-3.5,-0.7:-2,2 --cam=0.6,3.4,4.6:-2.6,0.7,-3.4:42"),
     ("wedding", "Marry in the square", "--location=town --wedding=yunseul --projects --season=1 --day=10 --time=11:00 "
      "--cam=-4.5,3.6,8.8:0,1.2,3.8:40 --confetti=3 --confetti_wait=0.5"),
-    ("stars", "Festivals all year", "--location=town --season=3 --day=25 --time=20:30 --projects --cam=-3.5,2.6,6.5:0,1.6,0.5:50"),
+    ("stars", "Festivals all year", "--location=town --season=3 --day=25 --time=20:30 --projects --play=stars --after=9"),
 ]
 
 
@@ -35,9 +38,12 @@ def capture(godot, tmp, name, extra):
     out = os.path.join(tmp, name)
     os.makedirs(out, exist_ok=True)
     cmd = ["xvfb-run", "-a", godot, "--path", ROOT, "--rendering-driver", "opengl3", "--resolution", "945x750",
-           "--fixed-fps", "10", "res://tests/screenshot.tscn", "--", "--lang=en", "--quality=high", "--clean", "--quiet",
+           "--fixed-fps", "10", "res://tests/screenshot.tscn", "--", "--fast", "--lang=en", "--quality=high", "--clean", "--quiet",
            "--nohud", *extra.split(), f"--frames={FRAMES}", "--every=1", f"--out={out}/f_%03d.png"]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # 함께 찍어도 저장 폴더가 겹치지 않게 따로 준다
+    env = dict(os.environ, XDG_DATA_HOME=os.path.join(tmp, name + "_user"))
+    os.makedirs(env["XDG_DATA_HOME"])
+    subprocess.run(cmd, check=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return out
 
 
@@ -85,8 +91,9 @@ def main(out):
                         "split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=bayer:bayer_scale=5",
                         os.path.join(tmp, "s0.gif")], check=True)
         parts = [os.path.join(tmp, "s0.gif")]
-        for i, (name, text, extra) in enumerate(CLIPS, 1):
-            src = capture(godot, tmp, name, extra)
+        with ThreadPoolExecutor(2) as pool:
+            shots = list(pool.map(lambda c: capture(godot, tmp, c[0], c[2]), CLIPS))
+        for i, ((name, text, _extra), src) in enumerate(zip(CLIPS, shots), 1):
             seq = os.path.join(tmp, f"seq_{name}")
             os.makedirs(seq)
             for f in range(FRAMES):

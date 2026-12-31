@@ -31,7 +31,7 @@ itch.io → Dashboard → **Create new project**
 - Description: page.md 의 소개 글(한국어 + 영어)
 - Genre: Simulation, Tags: page.md 의 태그 후보
 - Cover image: `docs/itch/cover.png` (`python3 tools/itch_cover.py`, 1260×1000)
-- Screenshots: `docs/itch/ko_*.png` 또는 `en_*.png` (`tools/itch_shots.sh`, 1920×1080)
+- Screenshots: `docs/itch/en/*.png` (`tools/itch_shots.sh`, 1920×1080)
 - Languages: Korean, English / Inputs: Keyboard, Mouse, Xbox controller(게임패드), Touchscreen / Made with: Godot
 - **Generative AI disclosure: Yes.** 어디에 썼는지 고르는 칸은 아래처럼 체크한다.
   - Graphics: 켬. 3D 모델·텍스처, 주민 얼굴 그림, 첫 화면 배경, 채집물 그림을 VARCO 3D로 만들었다(`docs/licenses.md`).
@@ -77,7 +77,7 @@ API 키를 등록하지 않았거나 먼저 한 번 올려 보고 싶을 때.
 4. 나중에 자동 업로드(butler)로 바꾸면 손으로 올린 파일은 지운다(같은 게임이 두 번 보이지 않게).
 
 itch.io 의 HTML zip 조건(파일 1,000개 이하, 풀었을 때 500MB 이하, 파일 하나 200MB 이하, `index.html` 포함)은 넉넉히 맞는다.
-웹 빌드는 파일 12개, 풀었을 때 약 70~85MB(가장 큰 파일은 엔진 `index.wasm` 25~40MB, 묶음 `index.pck`·`town.pck` 각 약 24MB).
+웹 빌드는 파일 20개, 풀었을 때 약 128MB(0.13.0 기준: `index.pck` 53MB, `town.pck` 33MB, 엔진 `index.wasm` 25MB, 배경음 17MB).
 
 ## 4. 올리기 전 확인
 
