@@ -1,6 +1,6 @@
 """itch.io 표지 그림(630×500 비율, 2배 크기 1260×1000)을 만든다.
 
-첫 화면 배경(assets/ui/title_bg.jpg, 게임 안 렌더)에서 오두막 쪽을 잘라 쓰고,
+배경은 게임 안에서 찍은 장면(docs/itch/cover_bg.jpg: 노을 진 집 앞의 농부와 윤슬, 강아지. tools/itch_shots.sh 가 다시 찍는다)이고,
 게임 화면과 같은 종이 카드(크라프트지 + 먹색 테두리)에 제목을 Gaegu Bold 로 얹는다. 순무 그림은 게임 아이콘(assets/ui/icons/turnip.png).
 
   python3 tools/itch_cover.py            # → docs/itch/cover.png
@@ -18,12 +18,7 @@ KRAFT_LIGHT = (230, 208, 168)
 
 
 def cover(out):
-    bg = Image.open(os.path.join(ROOT, "assets/ui/title_bg.jpg")).convert("RGB")
-    # 하늘을 조금 덜어 내고 오두막이 가운데쯤 오게 630:500 비율로 자른다
-    ch = 940
-    cw = round(ch * W / H)
-    x0, y0 = 500, 110
-    bg = bg.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H), Image.LANCZOS)
+    bg = Image.open(os.path.join(ROOT, "docs/itch/cover_bg.jpg")).convert("RGB").resize((W, H), Image.LANCZOS)
     img = bg.convert("RGBA")
 
     # 아래쪽을 살짝 어둡게 해 카드가 떠 보이게
@@ -41,8 +36,8 @@ def cover(out):
     tb = probe.textbbox((0, 0), title, font=font)
     tw, th = tb[2] - tb[0], tb[3] - tb[1]
     ts, gap, pad = 136, 22, 64
-    card_w, card_h = ts + gap + tw + pad * 2, 230
-    cx, cy = (W - card_w) // 2, H - card_h - 64
+    card_w, card_h = ts + gap + tw + pad * 2, 200
+    cx, cy = (W - card_w) // 2, H - card_h - 52  # 발과 강아지를 가리지 않게
     card = Image.new("RGBA", (card_w, card_h), KRAFT + (255,))
     grain_path = os.path.join(ROOT, "assets/ui/paper_grain.png")
     if os.path.exists(grain_path):
@@ -55,8 +50,8 @@ def cover(out):
     turnip = Image.open(os.path.join(ROOT, "assets/ui/icons/turnip.png")).convert("RGBA")
     turnip = turnip.resize((ts, ts), Image.LANCZOS)
     tx = pad
-    card.alpha_composite(turnip, (tx, (card_h - ts) // 2 - 4))
-    d.text((tx + ts + gap - tb[0], (card_h - th) // 2 - tb[1] - 6), title, font=font, fill=INK)
+    card.alpha_composite(turnip, (tx, (card_h - ts) // 2 + 14))
+    d.text((tx + ts + gap - tb[0], (card_h - th) // 2 - tb[1] + 12), title, font=font, fill=INK)
 
     # 그림자 → 살짝 기울여 얹기
     rot = card.rotate(-1.2, resample=Image.BICUBIC, expand=True)

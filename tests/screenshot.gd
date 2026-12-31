@@ -3,6 +3,7 @@ extends Node
 ##   xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 \
 ##       res://tests/screenshot.tscn -- --out=/tmp/shot.png --time=10:00 [--touch] [--quality=low] [--env=속성:값,...]
 ##       [--location=town] [--at=x,z] [--rain] [--talk=npc_id] [--zoom=거리]
+##       [--npc=이름:x,z:보는 곳] [--pet=x,z:보는 곳] [--face=x,z]
 ##       [--step=튜토리얼 단계 id] [--deliver] [--emptycan] [--greenhouse=built|pending]
 ##       [--lang=ko|en] [--text=large] [--shop] [--ui=summary|faint|social|confirm|choose|toast|board|upgrades|bag|ship|journal|chest|crafts]
 ## 지정한 시각으로 맞추고 1.5초 기다린 뒤 화면을 PNG로 저장하고 끝낸다.
@@ -107,6 +108,12 @@ func _ready() -> void:
 	var farm: Node = load("res://scenes/%s.tscn" % location).instantiate()
 	add_child(farm)
 	await get_tree().process_frame
+	# --nomail → 우체통 위 "안 읽은 편지" 봉투를 띄우지 않는다(홍보용 화면)
+	if args.has("nomail"):
+		for box in get_tree().get_nodes_in_group(Interactable.GROUP):
+			if box.has_method("_make_envelope"):
+				Mail.changed.disconnect(Callable(box, "_refresh"))
+				(box.get("_envelope") as Node3D).visible = false
 	if args.has("demo"):
 		_build_demo(farm)
 	# --clean: 할 일 꼬리표를 숨긴다(홍보용 화면)
@@ -210,6 +217,24 @@ func _ready() -> void:
 		GameClock.season = int(args["season"]) as GameClock.Season
 		SeasonLook.apply(GameClock.season)
 	GameClock.running = false
+	# --npc=이름:x,z:보는 곳 x,z[|...], --pet=x,z:보는 곳 x,z, --face=x,z → 주민·강아지를 그 자리에 세우고 주인공이 그쪽을 본다(표지용)
+	for spec in String(args.get("npc", "")).split("|", false):
+		var parts: PackedStringArray = spec.split(":")
+		var at := _xz(parts[1])
+		for npc in get_tree().get_nodes_in_group(Interactable.GROUP):
+			if npc is Npc and npc.data.id == StringName(parts[0]):
+				npc.stand_at(at, _xz(parts[2]) - at)
+	if args.has("pet"):
+		var parts: PackedStringArray = args["pet"].split(":")
+		var dog: PetDog = farm.find_children("*", "PetDog", true, false)[0]
+		dog.global_position = _xz(parts[0])
+		dog.set("_target", dog.global_position)
+		dog.set("_facing", (_xz(parts[1]) - dog.global_position).normalized())
+		dog.set("_think", 999.0)
+		dog.player = null  # 주인공 대신 정한 쪽을 본다
+	if args.has("face"):
+		var fp: Player = farm.get_node("Player")
+		fp.face_direction(_xz(args["face"]) - fp.global_position)
 	# --env=속성:값,... 으로 Environment 값을 덮어써서 조명 실험을 할 수 있다(예: --env=ambient_light_energy:0).
 	if args.has("env"):
 		await get_tree().process_frame
@@ -282,6 +307,8 @@ func _ready() -> void:
 		var fp: Player = farm.get_node("Player")
 		var game := FestivalGame.begin(fp, StringName(args["play"]), ItemDB.item(StringName(args.get("item", "potato"))))
 		add_child(preload("res://tests/festival_bot.gd").new(game, float(args.get("skill", "1"))))
+		if args.has("nohud"):
+			(game.get("_layer") as CanvasLayer).visible = false
 		await get_tree().create_timer(maxf(float(args.get("after", "5")) - 1.5, 0.0)).timeout
 	await get_tree().create_timer(1.5).timeout
 	await _draw_again(fast)
@@ -341,6 +368,11 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+func _xz(text: String) -> Vector3:
+	var p := text.split(",")
+	return Vector3(float(p[0]), 0.0, float(p[1]))
+
+
 ## 여러 성장 단계의 작물과 젖은 흙을 깔아 화면 확인용 농장을 만든다.
 func _build_demo(farm: Node) -> void:
 	var grid: FarmGrid = farm.get_node("FarmGrid")
@@ -365,8 +397,21 @@ func _build_demo(farm: Node) -> void:
 			data["cells"]["%d,%d" % [2 + x, 2 + row]] = {"tilled": true, "watered": x % 2 == 0, "crop": String(crops[row]), "age": age}
 	for x in 4:
 		data["cells"]["%d,6" % (2 + x)] = {"tilled": true, "watered": x < 2, "crop": "", "age": 0}
+	# --field=작물,작물 → 두 줄씩 그 작물이 익어 가는 넓은 밭(홍보용 화면). 가운데 한 줄은 다니는 길로 비운다.
+	if args.has("field"):
+		data["cells"].clear()
+		var kinds: PackedStringArray = args["field"].split(",")
+		for z in range(1, 10):
+			if z == 5:
+				continue
+			var id := kinds[((z - 1) / 2 if z < 5 else (z - 2) / 2) % kinds.size()]
+			for x in range(1, 13):
+				var total := ItemDB.crop(StringName(id)).total_days()
+				data["cells"]["%d,%d" % [x, z]] = {"tilled": true, "watered": true, "crop": id, "age": total if (x * 7 + z * 3) % 5 != 0 else total - 2}
 	for p in [[11, 3, "stone"], [12, 7, "twig"], [9, 9, "weed"], [13, 2, "weed"], [10, 6, "stone"]]:
 		data["debris"]["%d,%d" % [p[0], p[1]]] = p[2]
+	if args.has("field"):
+		data["debris"].clear()
 	if args.has("sprinklers"):
 		data["sprinklers"] = ["8,3", "5,6"]
 	grid.from_dict(data)

@@ -17,8 +17,9 @@ GitHub Actions의 "Web build" 실행 결과(Artifacts)에서 받는다. 태그(v
 
 itch.io 페이지는 영어로 둔다. 입력값 전체는 출시 때 만든 `00_itch-page-fields.txt`(영어)와 같다.
 
-- 화면: `GODOT=... tools/itch_shots.sh` → `docs/itch/en/01_title.png` … `10_winter.png`(1920×1080, 영어 화면, 저장소에는 넣지 않는다).
-  추천 순서: 02_farm, 03_wedding, 06_fishing, 04_night, 05_town, 10_winter, 07_letter, 08_cooking, 09_journal.
+- 화면: `GODOT=... tools/itch_shots.sh` → `docs/itch/en/01_field.png` … `10_journal.png`(1920×1080, 영어 화면, 저장소에는 넣지 않는다).
+  번호 순서대로 올린다. 앞의 세 장(넓은 밭, 집 앞, 별빛 축제)이 페이지에서 먼저 보인다.
+- 표지: `python3 tools/itch_cover.py` → `docs/itch/cover.png`(1260×1000). 배경 `cover_bg.jpg` 는 `tools/itch_shots.sh` 가 다시 찍는다.
 - 움직이는 표지: `GODOT=... python3 tools/itch_cover_gif.py` → `docs/itch/cover.gif`(630×500, 약 1.8MB, 7.6초 반복).
   첫 장은 제목 카드(목록에서는 이 장이 보이고 마우스를 올리면 움직인다), 이어서 농장 노을·마당·혼례·별빛 축제 1.4초씩.
   itch 표지 파일은 3MB까지. GIF가 멈춘 그림으로 보이면 `python3 tools/itch_cover.py`의 정지 표지를 쓴다.
@@ -41,6 +42,7 @@ itch.io 페이지는 영어로 둔다. 입력값 전체는 출시 때 만든 `00
 - 여름엔 윤슬네 낚시 대회, 겨울엔 꽁꽁 언 연못에서 얼음낚시.
 - 계절마다 하루, 광장에서 축제가 열려요: 북소리에 맞춰 춤추는 꽃 축제, 수박씨 멀리 뱉기 수박 잔치, 작물을 뽐내는 수확 품평회, 밤하늘에 소원 등을 띄우는 별빛 축제.
 - 새해 아침에는 지난 한 해를 한 장으로 돌아봐요.
+- 두 번째 해부터는 계절마다 마을의 큰 주문이 들어오고, 다 채우면 그 계절에만 받는 꾸미기 물건을 받아요. 축제도 해마다 조금씩 달라져요.
 - 게시판 부탁을 들어주고, 목수 바우에게 도구를 손보고 스프링클러를 만들어 달라고 해요.
 - 바우에게 맡겨 무너진 온실을 다시 세우면 겨울에도 농사를 지어요.
 - 겨울에는 집 앞에 눈사람을 만들고, 마을 김장을 거들고, 동지에는 이웃에게 팥죽을 날라요.
@@ -48,9 +50,10 @@ itch.io 페이지는 영어로 둔다. 입력값 전체는 출시 때 만든 `00
 - 처음에는 할 일 카드와 땅 위 화살표가 갈 곳까지 길을 알려 줘요.
 - 해 질 녘 금빛 노을과 창문마다 켜지는 불빛, 여름밤 반딧불. 계절과 시간마다 바뀌는 배경음.
 - 하루 길이를 메뉴에서 골라요(14분·10분·7분).
-- 한국어 / English, 키보드·마우스, 게임패드, 터치 모두 지원
+- 한국어 / English, 키보드·마우스, 게임패드, 터치 모두 지원. 휴대폰에서는 글자와 단추가 커져요(설정에서 바꿀 수 있어요).
 
 조작: WASD 걷기, 왼쪽 클릭(C) 도구, 오른쪽 클릭(E) 말 걸기·수확, I 가방, J 일지, N 주민, Esc 메뉴
+휴대폰: 화면 왼쪽을 누르고 끌어 걷기, 오른쪽 단추로 도구와 행동
 
 저장: 잠들 때마다 저장돼요. 브라우저판은 이 브라우저에 남으니, 사이트 데이터를 지우기 전에는 메뉴의 "저장 파일 백업"으로 내려받아 두세요.
 윈도우판: 서명하지 않은 프로그램이라 처음 실행할 때 "Windows의 PC 보호" 창이 뜨면 "추가 정보 → 실행"을 눌러 주세요.
@@ -77,6 +80,7 @@ VILLAGE
 - Help Sol, the village chief, build flower beds, a village gate and a pavilion.
 - A festival to play in the square every season: dance to the drum at the Flower Festival, spit seeds at the Watermelon Feast, show off your crop at the Harvest Fair, and float wish lanterns at the Starlight Festival at night.
 - Look back on your year on a single page every New Year's morning.
+- From your second year, the village posts one big order each season. Fill it to earn a decoration you can only get that season. The festivals change a little every year, too.
 - In winter, build a snowman, help with kimchi-making day and deliver red bean porridge on the solstice.
 
 COZY BY DESIGN
@@ -84,10 +88,11 @@ COZY BY DESIGN
 - Your farm journal tracks goals, collections and what's coming up this season.
 - Golden sunsets, glowing windows at night and fireflies on summer evenings, with music that changes with the season and the hour.
 - Choose how long a day lasts in the menu (14, 10 or 7 minutes).
-- English and Korean. Keyboard and mouse, gamepad or touch.
+- English and Korean. Keyboard and mouse, gamepad or touch. Text and buttons grow on phones, and you can change the size in the settings.
 
 CONTROLS
 WASD to walk, left-click (C) to use a tool, right-click (E) to talk or harvest, I for your bag, J for the journal, N for villagers, Esc for the menu.
+On a phone: drag on the left side of the screen to walk, and use the buttons on the right for tools and actions.
 
 SAVING
 The game saves every time you go to bed. The browser version keeps your save in this browser, so use "Back up save" in the menu before clearing site data.
