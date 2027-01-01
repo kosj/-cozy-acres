@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# itch.io 페이지용 화면을 1920x1080으로 다시 찍는다(영어 화면). 결과: docs/itch/en/*.png, 표지 배경 docs/itch/cover_bg.jpg
+# itch.io 페이지용 화면을 1920x1080으로 다시 찍는다(영어 화면). 결과: docs/itch/en/*.png, 표지 배경 docs/itch/cover_bg.jpg, 게임 창 배경 장면 docs/itch/embed_scene.jpg
 #   GODOT=/path/to/godot tools/itch_shots.sh
 # 번호가 페이지에 올리는 순서다. --clean 은 할 일·새 소식 쪽지를, --quiet 는 알림 글을, --nomail 은 우체통 위 봉투를 지운다.
 # 둘씩 함께 찍는다(저장 폴더를 따로 준다). GPU 없는 컴퓨터에서 약 3분.
@@ -30,10 +30,13 @@ xargs -P 2 -I{} bash -c 'shot {}' <<'LIST'
 09_cooking 1920x1080 --nomail --ui=cooking --season=1 --day=10 --time=17:30
 10_journal 1920x1080 --nomail --ui=journal
 cover_bg 1260x1000 --nohud --nomail --life --spouse=yunseul --season=1 --day=10 --time=17:40 --at=-1.9,-0.7 --face=0.2,4 --npc=yunseul:-1.05,-0.9:-2.6,0.6 --pet=-2.75,-0.3:0,4 --cam=0.2,1.9,4.2:-1.85,0.42,-3:46
+embed_scene 1920x1080 --nohud --nomail --life --spouse=yunseul --season=1 --day=10 --time=18:20 --demo --field=tomato,corn,eggplant,watermelon --at=1.5,0.6 --face=3,8 --npc=yunseul:2.3,0.4:1,3 --pet=0.8,0.9:2,6 --cam=6.5,2.6,10.5:4.2,1.2,0:50
 LIST
-python3 - "$OUT/cover_bg.png" "$PWD/docs/itch/cover_bg.jpg" <<'PY'
+python3 - "$OUT" "$PWD/docs/itch" <<'PY'
 import os, sys
 from PIL import Image
-Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2], quality=92, optimize=True)
-os.remove(sys.argv[1])
+for name in ("cover_bg", "embed_scene"):
+    src = f"{sys.argv[1]}/{name}.png"
+    Image.open(src).convert("RGB").save(f"{sys.argv[2]}/{name}.jpg", quality=92, optimize=True)
+    os.remove(src)
 PY

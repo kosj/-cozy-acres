@@ -32,6 +32,8 @@ itch.io → Dashboard → **Create new project**
 - Genre: Simulation, Tags: page.md 의 태그 후보
 - Cover image: `docs/itch/cover.png` (`python3 tools/itch_cover.py`, 1260×1000)
 - Screenshots: `docs/itch/en/*.png` (`tools/itch_shots.sh`, 1920×1080)
+- Theme(Edit theme): Background image `docs/itch/background.png`(반복), Embed BG `docs/itch/embed_bg.png`(1280×720). 둘 다 `python3 tools/itch_backgrounds.py`.
+  색은 BG `#26352B`, BG2 `#F3E9D2`, Text `#26352B`, Link `#2F6B2F`, Button `#3F7A34`.
 - Languages: Korean, English / Inputs: Keyboard, Mouse, Xbox controller(게임패드), Touchscreen / Made with: Godot
 - **Generative AI disclosure: Yes.** 어디에 썼는지 고르는 칸은 아래처럼 체크한다.
   - Graphics: 켬. 3D 모델·텍스처, 주민 얼굴 그림, 첫 화면 배경, 채집물 그림을 VARCO 3D로 만들었다(`docs/licenses.md`).
